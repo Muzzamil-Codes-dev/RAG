@@ -30,13 +30,13 @@ def defs(*texts: str) -> list[tuple[str, str, str]]:
 
 def test_means_definition() -> None:
     assert defs('1.1 "Product" means the goods listed in Schedule 1. Other text.') == [
-        ("Product", "the goods listed in Schedule 1.", "C001:1")
+        ("Product", "the goods listed in Schedule 1. Other text.", "C001:1")
     ]
 
 
-def test_shall_mean_with_curly_quotes_ends_at_semicolon() -> None:
+def test_shall_mean_keeps_semicolon_continuation() -> None:
     assert defs(f"{LQ}Effective Date{RQ} shall mean the date first written above; and") == [
-        ("Effective Date", "the date first written above;", "C001:1")
+        ("Effective Date", "the date first written above; and", "C001:1")
     ]
 
 
@@ -101,3 +101,40 @@ def test_truncated_context_starts_at_a_word_boundary() -> None:
     text = "x" * 50 + " " + "abcdefg " * 50 + '("Party")'
     [(_, definition, _)] = defs(text)
     assert definition.startswith("abcdefg")
+
+
+def test_explicit_body_stops_at_next_defined_term_not_sentence() -> None:
+    assert defs('"Service" means support. It includes repairs. "Fee" means the annual charge.') == [
+        ("Service", "support. It includes repairs.", "C001:1"),
+        ("Fee", "the annual charge.", "C001:1"),
+    ]
+
+
+def test_definition_has_no_arbitrary_length_cap() -> None:
+    body = "A long definition. " * 110
+    assert defs('"Service" means ' + body)[0][1] == body.strip()
+
+
+def test_single_quoted_parenthetical_party_aliases() -> None:
+    assert [d[0] for d in defs("Acme Ltd ('the Manufacturer') of one part")] == ["Manufacturer"]
+    assert [d[0] for d in defs("Beta Ltd (\u2018the Customer\u2019) of the other part")] == [
+        "Customer"
+    ]
+
+
+def test_unparenthesised_hereinafter_aliases() -> None:
+    result = defs('ACME INC., hereinafter referred to as "Supplier", agrees to supply goods.')
+    assert result == [("Supplier", "ACME INC.", "C001:1")]
+
+
+def test_unquoted_explicit_definition_at_clause_start() -> None:
+    assert defs("(b) Maintenance refers to the services involved in maintenance of equipment.") == [
+        ("Maintenance", "the services involved in maintenance of equipment.", "C001:1")
+    ]
+    assert defs("The Customer refers to the manual when installing equipment.") == []
+
+
+def test_quoted_cross_reference_is_not_a_new_definition_boundary() -> None:
+    assert defs('"Service" means support. The "Fee" is payable separately.')[0][1] == (
+        'support. The "Fee" is payable separately.'
+    )
