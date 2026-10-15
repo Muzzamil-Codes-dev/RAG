@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+dist/
+build/
+
+# Data: raw CUAD and working copies stay local. The manifest is tracked.
+data/*
+!data/manifest.csv
+
+# Indexes and run artefacts
+*.faiss
+*.sqlite
+*.db
+
+# Env
+.env

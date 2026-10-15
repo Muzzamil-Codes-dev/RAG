@@ -1,0 +1,85 @@
+# Contract Intelligence RAG (AJW-inspired)
+
+Portfolio project for AJW Group's AI Engineering leads. Answers questions about a selected contract and cites the exact supporting clause, abstaining when evidence is insufficient. Full design review lives in a Claude Doc ("Contract Intelligence RAG: Technical Design Review"); this file is the working summary.
+
+## Engineering principle
+
+Baseline first, measure, analyse failures, add complexity only when evaluation shows it helps. Every component must justify itself on the dev set or it is removed.
+
+## Priorities (never cut retrieval quality or evaluation to save time)
+
+1. Retrieval quality  2. Exact clause grounding  3. Citation correctness  4. Safe abstention
+Cut agents, UI and extra features first.
+
+## Data
+
+- ~25 contracts from CUAD (github.com/TheAtticusProject/cuad, data.zip). Native PDFs, no OCR.
+- Contract types: supply, maintenance, service, outsourcing. CUAD probably has no lease category; verify, and drop leases if absent.
+- Selection: mix clean and messy formatting; between them cover the 7 register fields; include a few where a field is genuinely absent; include some with redactions.
+- 3 to 5 contracts get a short synthetic amendment changing a labelled term (notice period, term, liability cap).
+- Hold out 5 contracts from parser tuning.
+
+## Gold set (being labelled by hand, ~120 questions)
+
+- Labelled against the PDF, not the parser: contract_id, page, verbatim quote, clause number as written. Clause IDs are mapped automatically after parsing.
+- Split 80 dev / 40 test. Never tune on test; test runs only for the final write-up.
+- Categories: exact 20, paraphrase 20, numeric 15, no-answer 20 (half near-miss), multi-clause 12, clause-number 8, negation 8, comparison 8, portfolio 9.
+
+## Architecture (V1)
+
+Ingestion: PyMuPDF (not LangChain loaders) -> header/footer removal -> clause tree from numbering -> definitions table (rules) -> clause-type classification (LLM, fixed CUAD-aligned taxonomy, scored vs CUAD labels) -> contract register (7 fields: counterparty, effective date, expiry, renewal type, termination notice, liability cap, governing law; each with source clause, stated/derived flag, "unknown" allowed; manually reviewed).
+
+Storage: SQLite. FAISS IndexFlatIP (exact). rank_bm25 with a contract-aware tokeniser (keeps 14.2, 30, £500,000, "thirty (30)").
+
+Query: deterministic routing from the request (1 contract = single, 2 = comparison, 0 = portfolio). Contract IDs always come from the request, never an LLM. Single: filter -> dense + BM25 -> RRF -> cross-encoder rerank -> context (heading paths, definitions, amendment notes) -> generate -> validate -> decide. Portfolio answers come from SQL over the register, never top-k retrieval.
+
+Retrieval unit != citation unit. Citations are always a real clause node.
+
+## Answer schema
+
+No model-reported confidence. Answer = status (answered | partially_answered | insufficient_evidence | conflicting_evidence), answer, claims[], each claim with citations {clause_id, quote}. clause_id is a runtime Literal of the evidence IDs. quote must be a verbatim substring of the clause.
+
+## Validation order
+
+schema -> every claim cited -> quote is substring (normalised) -> numbers/dates/amounts in answer appear in quotes -> status consistency -> LLM entailment judge (validated against human grades). One retry with feedback, then abstain and return the 3 closest clauses. Pre-generation abstain if top rerank score is below a threshold calibrated on dev no-answer questions.
+
+## Experiment ladder (one variable per rung, run within-contract AND corpus-wide)
+
+R0 fixed 500/100 + dense | R1 clause-aware + dense | R2 BM25 only | R3 hybrid RRF k=60 | R3b weighted score fusion | R4 + cross-encoder top 20 | R4b rerank every clause in the contract | R5 alternative embedding. Then G0 top-5 clauses, G1 parent context, G2 definition expansion.
+Chunking comparison (fixed, recursive, clause-aware, semantic): same parser text, clause-level hit mapping (>=50% gold span or full quote), equal token budget, citation resolvability, log chunks over the embedding token limit.
+Each rung is a YAML config in experiments/configs; every run records git SHA, config hash and index version.
+
+## Metrics
+
+Retrieval: Recall@5 (primary), MRR, Recall@1, full recall@5 for multi-clause, corpus-wide Recall@10.
+Generation: answer correctness, citation precision/recall, quote validity, unsupported claim rate, abstention precision/recall, schema success, risk-coverage curve.
+Retention rule: keep a component only if paired wins minus losses on dev exceed the noise band and the no-answer category does not regress.
+
+## Models
+
+Embeddings: local BGE (bge-base-en-v1.5 or current equivalent) primary; one API model as a comparator. Reranker: bge-reranker-base or v2-m3; ms-marco-MiniLM as a second comparison. LLM: API model behind a provider interface (swappable to Bedrock). Temperature 0, pinned versions in evals.
+
+## LangChain / LangGraph
+
+LangChain only for model wrappers + structured output, embedding interface, RecursiveCharacterTextSplitter and SemanticChunker baselines. Own RRF, BM25, FAISS handling and the parser. No LangSmith by default.
+LangGraph only for routing + comparison fan-out + the single retry loop. Nodes are thin; logic lives in plain tested modules.
+
+## Repo layout
+
+src/contract_intel/{domain,ingestion,storage,retrieval,generation,validation,providers,graph,api}, experiments/configs, evaluation/{gold,results}, metrics/baseline.json, tests/{unit,integration,fixtures}, scripts/, data/ (gitignored except fixtures).
+
+## Logging
+
+Log IDs, ranks, scores, versions, tokens, latency per node, validation results, outcome. Never log clause text, prompts, full outputs or raw questions in the main stream.
+
+## CI
+
+Every PR: ruff, mypy (core), unit tests (parser golden tests), integration test (mocked LLM), full retrieval eval vs committed baseline (delta threshold), generation smoke on ~15 questions when generation code changes, Docker build + /health. Nightly: full generation eval. Test split never runs in CI.
+
+## Not in V1
+
+Summaries, risk analysis, obligations register, agents, query rewriting, fine-tuning, OCR, multi-turn, auth (designed for only), custom UI, Kubernetes, Terraform.
+
+## Working style
+
+Ras attempts parts of the code himself when learning; when he asks to write something, explain the reasoning behind corrections rather than replacing his code. Direct feedback, no softening. No em dashes in prose.
