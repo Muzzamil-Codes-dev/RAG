@@ -49,7 +49,9 @@ log = logging.getLogger("retrieval_eval")
 
 def _git_sha() -> dict[str, Any]:
     sha = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout
-    dirty = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True).stdout
+    dirty = subprocess.run(
+        ["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True
+    ).stdout
     return {"git_sha": sha.strip(), "git_dirty": bool(dirty.strip())}
 
 
@@ -116,6 +118,7 @@ def main() -> int:
     ).hexdigest()
 
     started = time.perf_counter()
+    git_state = _git_sha()  # before any output is written
     contract_ids = split_contracts(split)
     corpus = {cid: load_contract(cid) for cid in contract_ids}
     records = _questions(dataset, split)
@@ -192,7 +195,7 @@ def main() -> int:
     )
     run = {
         "run_id": run_id,
-        **_git_sha(),
+        **git_state,
         "config_hash": config_hash,
         "index_version": version,
         "model": em["model"],
