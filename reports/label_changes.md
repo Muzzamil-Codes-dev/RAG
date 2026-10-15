@@ -135,3 +135,118 @@ The Field itself is redacted in Article 1(2), so the correct answer is still tha
 | **total** | **84** | **52** | **136** | **120** |
 
 No-answer near-misses: 11 of 26 (Q066, Q069, Q070, Q072, Q074, Q076, Q124, Q125, Q130, Q131, Q132); dev 9, test 2.
+
+## Audit fixes (approved by Ras 15 Oct 2026, applied)
+
+From reports/label_audit.md and reports/label_audit_full.md. These fixes were proposed in `evaluation/gold/questions.proposed.csv` (kept as the record of the proposal; that file holds `questions.csv` plus these fixes). That file validates with 0 errors and the same 5 parser warnings. COSMETIC findings are not proposed.
+
+Every question whose wording changed is tagged `agent_drafted`, following the Q013 convention: Q011, Q095, Q096, Q098, Q101, Q102, Q103, Q104, Q106 and Q107. Their notes record the change as an audit fix.
+
+### BLOCKING
+
+| id | field | old | new | evidence |
+|-|-|-|-|-|
+| Q011 | question | Compare the invoice-payment deadline and its trigger in C006 and C016. | Compare when the main recurring payments fall due in C006 and C016. | C006 p7 2.3(c): "*** Run Fees shall be due and payable within thirty (30) days of each *** Run"; C006 p11 6.1: "Payments due under Section 2.2 shall be payable to PcoMed by Integra on a quarterly basis" (no invoice trigger) |
+| Q011 | answer | C006 payments are due within 45 days following each calendar quarter; C016 invoices are due within 45 days of issuance. | C006: payments due under Section 2.2 are payable quarterly, within 45 days after the end of each calendar quarter (6.1). C016: each invoice must be paid within 45 days of the date it is issued (7.2.1). | C006 p7 2.3(c): "*** Run Fees shall be due and payable within thirty (30) days of each *** Run"; C006 p11 6.1: "Payments due under Section 2.2 shall be payable to PcoMed by Integra on a quarterly basis" (no invoice trigger) |
+| Q112 | question (delete) | Across the contract register, how many entries have a counterparty recorded? | - | Answer counts all 25 register contracts, including the 5 hold-outs (two-way split rule); no evidence rows, so the count cannot be checked. C024 p1: "by and between [ * * * ]" |
+| Q113 | question (delete) | How many register entries include an effective date? | - | Answer counts all 25 register contracts, including the 5 hold-outs (two-way split rule); no evidence rows, so the count cannot be checked. C024 p1: "by and between [ * * * ]" |
+| Q114 | question (delete) | How many contracts in the register have an expiry recorded? | - | Answer counts all 25 register contracts, including the 5 hold-outs (two-way split rule); no evidence rows, so the count cannot be checked. C024 p1: "by and between [ * * * ]" |
+| Q115 | question (delete) | How many register entries specify a renewal type? | - | Answer counts all 25 register contracts, including the 5 hold-outs (two-way split rule); no evidence rows, so the count cannot be checked. C024 p1: "by and between [ * * * ]" |
+| Q116 | question (delete) | How many register entries record a termination notice? | - | Answer counts all 25 register contracts, including the 5 hold-outs (two-way split rule); no evidence rows, so the count cannot be checked. C024 p1: "by and between [ * * * ]" |
+| Q117 | question (delete) | How many contracts in the register have a liability cap recorded? | - | Answer counts all 25 register contracts, including the 5 hold-outs (two-way split rule); no evidence rows, so the count cannot be checked. C024 p1: "by and between [ * * * ]" |
+| Q118 | question (delete) | How many register entries record a governing law? | - | Answer counts all 25 register contracts, including the 5 hold-outs (two-way split rule); no evidence rows, so the count cannot be checked. C024 p1: "by and between [ * * * ]" |
+| Q119 | question (delete) | Which register field is unrecorded for the greatest number of contracts? | - | Answer counts all 25 register contracts, including the 5 hold-outs (two-way split rule); no evidence rows, so the count cannot be checked. C024 p1: "by and between [ * * * ]" |
+| Q120 | question (delete) | How many more entries record an expiry than a governing law? | - | Answer counts all 25 register contracts, including the 5 hold-outs (two-way split rule); no evidence rows, so the count cannot be checked. C024 p1: "by and between [ * * * ]" |
+
+### INCOMPLETE
+
+| id | field | old | new | evidence |
+|-|-|-|-|-|
+| Q014 | answer | C014 measures the cap by the sum of payments made under the Initial Term; C017 measures it by payments made during the three months before the event. | C014 caps only E.piphany's liability, at the total payments made by HSNS under the Initial Term; C017 caps only M&I's total liability, at payments made to M&I by Customer in the three months before the event. | C014 p6 11: "IN NO EVENT SHALL E.PIPHANY'S LIABILITY HEREUNDER EXCEED THE SUM TOTAL OF PAYMENTS MADE BY HSNS"; C017 p13 13.4: "M&I's total liability under this Agreement shall not exceed payments made to M&I by Customer" |
+| Q016 | answer | C011 specifies a fixed fee of $40,000 per month for the first twelve months; C024 uses Provider's actual service cost plus a 10% service fee. | C011: a Service Fee of $40,000 per month for the first twelve months, increased on each anniversary by the Provider's actual cost increase, with Repairs and out-of-scope work billed at the Provider's actual cost plus a 10% service/overhead fee. C024: Provider's actual cost of providing the Services plus a 10% service fee, plus reimbursement of Out-of-Pocket Costs. | C011 p2 2.3: "Upon each anniversary of the commencement of this Agreement, the Service Fee shall be increased ..." and "... at a rate equal to the Provider's actual cost plus 10% service/overhead fee"; C024 p3 2.2(a): "Recipient shall reimburse Provider for all such Out-of-Pocket Costs" |
+| Q016 | evidence (add) | - | C011 p2 2.3: Upon each anniversary of the commencement of this Agreement, the Service Fee shall be increased by a percentage that reflects the actual increases in the Provider's cost of providing the Services, if any. | C011 p2 2.3: "Upon each anniversary of the commencement of this Agreement, the Service Fee shall be increased ..." and "... at a rate equal to the Provider's actual cost plus 10% service/overhead fee"; C024 p3 2.2(a): "Recipient shall reimburse Provider for all such Out-of-Pocket Costs" |
+| Q016 | evidence (add) | - | C011 p2 2.3: in addition to the Service Fee as adjusted, at a rate equal to the Provider's actual cost plus 10% service/overhead fee | C011 p2 2.3: "Upon each anniversary of the commencement of this Agreement, the Service Fee shall be increased ..." and "... at a rate equal to the Provider's actual cost plus 10% service/overhead fee"; C024 p3 2.2(a): "Recipient shall reimburse Provider for all such Out-of-Pocket Costs" |
+| Q016 | evidence (add) | - | C024 p3 2.2(a): Recipient shall reimburse Provider for all such Out-of-Pocket Costs. | C011 p2 2.3: "Upon each anniversary of the commencement of this Agreement, the Service Fee shall be increased ..." and "... at a rate equal to the Provider's actual cost plus 10% service/overhead fee"; C024 p3 2.2(a): "Recipient shall reimburse Provider for all such Out-of-Pocket Costs" |
+| Q040 | answer | Customer must give 30 days' prior written notice to cancel, and may reject a charge increase by notifying MMMW in writing that it cancels forthcoming service within 30 days after notice of the change. | Customer may cancel on thirty days' prior written notice, but only at the end of the Initial Term or on a later anniversary of it; it may reject a charge increase by advising MMMW in writing, within 30 days after notice of the change, that it cancels the forthcoming service. | C008 p2 2(d): "may cancel this Agreement at the end of the Initial Term and thereafter on each anniversary of the end of the Initial Term" |
+| Q042 | answer | The annual amount is EUR 200,000 excluding taxes; communication lines and local server costs remain the Customer's responsibility and are excluded. | EUR 200,000 excluding taxes; the costs of communication lines, network infrastructure, local servers and micro computing material (PCs and printers) are the Customer's responsibility and excluded. | C016 p8 7.2.3: "The costs of the communication lines, the network infrastructure, the local servers, the micro computing material (PC and printers) are the Customer's responsibility" |
+| Q043 | answer | The dispute must be brought exclusively before the competent courts in the Tel-Aviv-Jaffa District in Israel; NICE may not stop or delay payment or other performance because of the dispute. | The dispute must be brought exclusively before the competent courts in the Tel-Aviv-Jaffa District in Israel, without affecting either party's right to seek injunctions before the competent Court; NICE may not stop or delay payment or other performance because of the dispute. | C018 p25 17.9.4: "The foregoing shall not affect the right of the parties to seek injunctions before the competent Court." |
+| Q043 | evidence (add) | - | C018 p25 17.9.4: The foregoing shall not affect the right of the parties to seek injunctions before the competent Court. | C018 p25 17.9.4: "The foregoing shall not affect the right of the parties to seek injunctions before the competent Court." |
+| Q046 | answer | Compensation equals Provider's actual service cost plus a 10% fee, and Provider must continue performing while an invoice dispute is resolved. | Compensation equals Provider's actual cost of providing the Services plus a 10% service fee, plus reimbursement of Out-of-Pocket Costs; Provider must continue performing while an invoice dispute is resolved. | C024 p3 2.2(a): "In addition to such amount ... Recipient shall reimburse Provider for all such Out-of-Pocket Costs." |
+| Q046 | evidence (add) | - | C024 p3 2.2(a): Recipient shall reimburse Provider for all such Out-of-Pocket Costs. | C024 p3 2.2(a): "In addition to such amount ... Recipient shall reimburse Provider for all such Out-of-Pocket Costs." |
+| Q070 | answer | The Liability Cap is redacted ([***]) in clause 9.1. | The Liability Cap amount is redacted ([***]) in clause 9.1; the cap does not apply to material confidentiality breaches, Section 7.1 indemnification obligations, or intentional misconduct or gross negligence (9.1.1, 9.1.2). | C003 p9 9.1.1: "The Liability Cap will not apply to any (1) material confidentiality breach under Section 5, and/or (2) indemnification obligations under Section 7.1."; 9.1.2: "The Liability Cap will not apply to intentional misconduct and/or gross negligence." |
+| Q070 | evidence (add) | - | C003 p9 9.1.1: The Liability Cap will not apply to any (1) material confidentiality breach under Section 5, and/or (2) indemnification obligations under Section 7.1. | C003 p9 9.1.1: "The Liability Cap will not apply to any (1) material confidentiality breach under Section 5, and/or (2) indemnification obligations under Section 7.1."; 9.1.2: "The Liability Cap will not apply to intentional misconduct and/or gross negligence." |
+| Q070 | evidence (add) | - | C003 p9 9.1.2: The Liability Cap will not apply to intentional misconduct and/or gross negligence. | C003 p9 9.1.1: "The Liability Cap will not apply to any (1) material confidentiality breach under Section 5, and/or (2) indemnification obligations under Section 7.1."; 9.1.2: "The Liability Cap will not apply to intentional misconduct and/or gross negligence." |
+| Q070 | distractor (remove) | C003 p7 7.5.1: Comprehensive General Liability (CGL) Insurance with limits of not less than [***] each occurrence and [***] in the aggregate | - | C003 p8: "Employers Liability $500,000 each accident" and 7.5.4 "Auto Liability $1,000,000 combined single limit." invite a numeric cap; 7.5.1 is itself [***], so it cannot produce a distinguishable wrong figure |
+| Q070 | distractor (add) | - | C003 p8 7.5.3: Employers Liability $500,000 each accident | C003 p8: "Employers Liability $500,000 each accident" and 7.5.4 "Auto Liability $1,000,000 combined single limit." invite a numeric cap; 7.5.1 is itself [***], so it cannot produce a distinguishable wrong figure |
+| Q070 | distractor (add) | - | C003 p8 7.5.4: Auto Liability $1,000,000 combined single limit. | C003 p8: "Employers Liability $500,000 each accident" and 7.5.4 "Auto Liability $1,000,000 combined single limit." invite a numeric cap; 7.5.1 is itself [***], so it cannot produce a distinguishable wrong figure |
+| Q074 | distractor (remove) | C006 p11 6.2: Integra shall retain such records and documentation for a period that is consistent with its Records Retention Policy. | - | C006 p11 6.2 has no number ("for a period that is consistent with its Records Retention Policy"); C006 p9 5.1: "for the term of this Agreement and for 20 years thereafter" invites "20 years" |
+| Q074 | distractor (add) | - | C006 p9 5.1: for the term of this Agreement and for 20 years thereafter | C006 p11 6.2 has no number ("for a period that is consistent with its Records Retention Policy"); C006 p9 5.1: "for the term of this Agreement and for 20 years thereafter" invites "20 years" |
+| Q123 | answer | Clause 5.4, which limits each party's total liability to the sum of all amounts received from Client under the agreement. | Clause 5.4. It limits each party's total liability for damages to the sum of all amounts received from Client, except for claims relating to clause 6 (Inventions and Proprietary Information), indemnification obligations, or damages from a party's gross negligence or willful misconduct. | C022 p3 5.4: "provided, however, that this limitation shall not apply with respect to any claims arising out of or relating to clause 6 (Inventions and Proprietary Information), indemnification obligations or damages arising from a party's gross negligence or willful misconduct." |
+| Q123 | evidence (add) | - | C022 p3 5.4: provided, however, that this limitation shall not apply with respect to any claims arising out of or relating to clause 6 (Inventions and Proprietary Information), indemnification obligations or damages arising from a party's gross negligence or willful misconduct | C022 p3 5.4: "provided, however, that this limitation shall not apply with respect to any claims arising out of or relating to clause 6 (Inventions and Proprietary Information), indemnification obligations or damages arising from a party's gross negligence or willful misconduct." |
+| Q136 | answer | $45,000 per month. | $45,000 per month; what the fee applies to is redacted ([***]) in Schedule 1, item 4. | C005 p14 Schedule 1 item 4: "Production Standby Fee: a fee of $45,000 per month shall apply to [***]." |
+| Q136 | requires | - | redaction | C005 p14 Schedule 1 item 4: "Production Standby Fee: a fee of $45,000 per month shall apply to [***]." |
+| Q136 | evidence_quote | Production Standby Fee: a fee of $45,000 per month shall apply to | Production Standby Fee: a fee of $45,000 per month shall apply to [***]. | C005 p14 Schedule 1 item 4: "Production Standby Fee: a fee of $45,000 per month shall apply to [***]." |
+
+### CATEGORY
+
+| id | field | old | new | evidence |
+|-|-|-|-|-|
+| Q050 | category | negation | exact | C022 p2 4.2: "Client may terminate this Agreement on thirty (30) days written notice without cause." (a positive right; nothing turns on a prohibition or exception) |
+| Q110 | category | paraphrase | negation | C012 p11 10.9: "A party may assign this Agreement to any Affiliate. Otherwise, neither party may assign this Agreement without the other party's prior written consent" (answer turns on the exception; question reuses assign, Affiliate, prior written consent) |
+| Q095 | question | Which document prevails if the Agreement conflicts with a Project-specific Addendum? | If the master terms and a study-specific add-on disagree, which one wins? | C022 p2 2.6: "In the event of a conflict between the terms of this Agreement and the Project-specific Addenda the terms of this Agreement shall prevail" (question reused the clause's distinctive terms) |
+| Q096 | question | How must CRO notify Client of suspected fraud? | If the research organisation suspects dishonest dealing, how and when must it tell its customer? | C022 p4 8.3: "CRO will inform Client in writing immediately of any suspected fraud." (question reused the clause's distinctive terms) |
+| Q098 | question | What happens to active Production Orders when the agreement terminates? | What becomes of open manufacturing orders if the supply deal ends? | C005 p8 7.6(b): "all then active Production Orders shall be deemed to have been cancelled by FUSION" (question reused the clause's distinctive terms) |
+| Q101 | question | Who must be named as Additional Insured on the Customer’s product liability insurance? | Whose name must appear as an extra covered party on the buyer's insurance for the goods it buys? | C004 p6 6.2: "maintain product liability insurance ... which policy shall name the Manufacturer as Additional Insured." (question reused the clause's distinctive terms) |
+| Q102 | question | What happens when the last day of a contractual time period is not a business day? | If a deadline lands on a weekend or holiday, when does it actually run out? | C005 p11 20: "If the last day of a time period is not a business day, the time period shall end on the next business day." (question reused the clause's distinctive terms) |
+| Q103 | question | How can Customer reject an announced increase in charges for forthcoming service? | If MMMW announces it is raising its prices, how can the Customer back out of the next service period? | C008 p3 5(b): "If MMMW notifies the Customer of any increase in charges ... the Customer may cancel the forthcoming service" (question reused the clause's distinctive terms) |
+| Q104 | question | What must happen to proprietary information when the agreement ends or is cancelled? | What must the customer do with MMMW's confidential materials once the contract is over? | C008 p3 6: "On the ending or cancellation of this Agreement any proprietary information shall be destroyed or returned to MMMW." (question reused the clause's distinctive terms) |
+| Q106 | question | After termination under Section 17(b), what must Sparkling certify to Garman, and by when? | If Sparkling ends the licence on notice, what written confirmation about the software does it owe Garman, and how soon? | C010 p5 17(b): "If Sparkling terminates this Agreement pursuant to this Section 17(b) ... shall certify to Garman within thirty (30) calendar days of termination" (question reused the clause's distinctive terms) |
+| Q107 | question | What four kinds of updates are included in the Software Update Service? | What does Garman have to deliver to keep the licensed software current? | C010 p3 10(a): "(a) SOFTWARE UPDATE SERVICE As part of the Software Update Service, Garman shall provide" (question reused the clause's distinctive terms) |
+
+### Deletions (applied)
+
+Q112 to Q120 (all 9 dev portfolio questions). Their answers count all 25 register contracts, including the 5 hold-outs, which breaks the two-way split rule. They have no evidence rows, so they cannot be checked. A clean fix needs a reviewed dev-only register (20 contracts) with a source clause per field, and that register does not exist yet. Deleting them leaves portfolio at 0 dev / 1 test. Replacements should be drafted as evidence-backed portfolio questions over named non-hold-out contracts, like Q134.
+
+### Numeric drafts added
+
+The numeric drafts with no BLOCKING or INCOMPLETE finding in the full audit were added as dev questions, tagged `agent_drafted`:
+
+| new id | draft id | contract | evidence |
+|-|-|-|-|
+| Q137 | Q951 | C001 | p1 3: two quotes. I added the first sentence of clause 3 ("... shall expire December 31, 2023 ..."), because the answer states that date and the quote did not cover it (the audit's COSMETIC finding). |
+| Q138 | Q955 | C009 | p2 2 |
+| Q139 | Q956 | C004 | p9 14.8 |
+| Q140 | Q957 | C025 | p5 8(a) |
+| Q141 | Q958 | C013 | p18 Exhibit D (unnumbered) |
+
+Not added: Q952 and Q954 (BLOCKING: the quote did not cover the measurement period or the due dates) and Q953 (INCOMPLETE: the 5% cap came from an uncited clause, and the Force Majeure and NICE-caused-delay exceptions were missing).
+
+### Re-audit of changed and new questions
+
+A fresh subagent re-audited all 27 changed or added questions (Q011, Q014, Q016, Q040, Q042, Q043, Q046, Q050, Q070, Q074, Q095, Q096, Q098, Q101, Q102, Q103, Q104, Q106, Q107, Q110, Q123, Q136, Q137 to Q141). It used the same checklist and severity scheme, worked blind under opaque IDs B001 to B027, and had only the contract PDFs and text. Result: 25 PASS and 2 FAIL (0 BLOCKING, 1 INCOMPLETE, 1 CATEGORY, 6 COSMETIC). Both failures were fixed once more:
+
+| id | severity | finding (proof) | second fix |
+|-|-|-|-|
+| Q011 | INCOMPLETE | The C016 side omitted the quarterly invoicing. C016 p8 7.2.1: "The invoicing of this amount will be carried out quarterly. The invoices will be issued by EIT at the start of each term." | Answer now states that invoices are issued quarterly at the start of each term and paid within 45 days. That sentence is added as evidence (7.2.1). |
+| Q070 | CATEGORY | The approved carve-out fix turned a no_answer question into a partial answer. C003 p9 9.1.1: "The Liability Cap will not apply to any (1) material confidentiality breach ..." | Kept no_answer. The answer is reverted to "The Liability Cap is redacted ([***]) in clause 9.1.", and the 9.1.1 and 9.1.2 evidence rows are removed. The new distractors 7.5.3 and 7.5.4 are kept. This reverses part of the approved INCOMPLETE fix: the carve-outs are scope, not the cap amount, and a no_answer question must not carry a partial answer. |
+
+COSMETIC findings were left as they are. One is worth knowing: Q140's "24 times the monthly administrative fee" can be computed from C025 Exhibit B ($36,000), and the gold answer gives only the formula.
+
+## Final counts
+
+132 questions: 80 dev / 52 test. `validate_gold.py` reports 0 errors and the 5 known parser warnings (Q004, Q032, Q041 on C010; Q012, Q090 on C024). There are no split-rule breaks, and `map_gold.py` maps all 132.
+
+| category | dev | test | total | target |
+|-|-|-|-|-|
+| exact | 16 | 5 | 21 | 20 |
+| paraphrase | 13 | 6 | 19 | 20 |
+| numeric | 10 | 15 | 25 | 15 |
+| no_answer | 19 | 7 | 26 | 20 |
+| multi_clause | 7 | 7 | 14 | 12 |
+| clause_number | 5 | 5 | 10 | 8 |
+| negation | 5 | 3 | 8 | 8 |
+| comparison | 5 | 3 | 8 | 8 |
+| portfolio | 0 | 1 | 1 | 9 |
+| **total** | **80** | **52** | **132** | **120** |
+
+Open gaps: there are no dev portfolio questions (they need evidence-backed replacements); near-misses are 11 of 26 no_answer questions; and dev clause_number has only 5 questions.
