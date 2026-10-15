@@ -1,0 +1,362 @@
+[
+ {
+  "question_id": "Q901",
+  "question": "How long is the initial term of the C007 agreement, what event starts it, and what happens when the term ends?",
+  "category": "multi_clause",
+  "split": "test",
+  "contract_ids": [
+   "C007"
+  ],
+  "answer": "The term is 3 years from the Effective Date, which is defined as the signing of the agreement, and it extends automatically for 2-year terms unless one of the parties advises otherwise.",
+  "evidence": [
+   {
+    "contract_id": "C007",
+    "page": 5,
+    "quote": "The Term will be 3 years from Effective Date with an automatic 2 year term extensions unless otherwise advised by one of the Parties.",
+    "clause_number": "VI.A"
+   },
+   {
+    "contract_id": "C007",
+    "page": 5,
+    "quote": "Price Increase: Beginning on the second year anniversary of the signing of this Agreement (“Effective Date”)",
+    "clause_number": "V.C"
+   }
+  ],
+  "notes": "agent_drafted; a correct answer must combine VI.A (3-year term, automatic 2-year extensions) with V.C (Effective Date = signing) and must not invent a notice period for non-renewal."
+ },
+ {
+  "question_id": "Q902",
+  "question": "When does the C024 Services Agreement take effect, when does it end, and how much notice does a party need to terminate it early without cause?",
+  "category": "multi_clause",
+  "split": "test",
+  "contract_ids": [
+   "C024"
+  ],
+  "answer": "It is effective as of November 1, 2019 (entered into on October 1, 2019), terminates on December 31, 2020, and either party may terminate it without cause on at least 90 days' prior written notice.",
+  "evidence": [
+   {
+    "contract_id": "C024",
+    "page": 1,
+    "quote": "is entered into on October 1, 2019 and is made effective as of November 1, 2019"
+   },
+   {
+    "contract_id": "C024",
+    "page": 4,
+    "quote": "shall terminate on December 31, 2020, unless terminated earlier in accordance with Section 3.2.",
+    "clause_number": "3.1"
+   },
+   {
+    "contract_id": "C024",
+    "page": 4,
+    "quote": "by providing at least 90 (ninety) days’ prior written notice to the other party",
+    "clause_number": "3.2"
+   }
+  ],
+  "notes": "agent_drafted; a correct answer must distinguish the signing date (October 1, 2019) from the Effective Date (November 1, 2019) and must not confuse the 90-day convenience notice with the 30-day cure period in 3.3."
+ },
+ {
+  "question_id": "Q903",
+  "question": "Which paragraph of the C015 Outsourcing Agreement sets the deadline for commencing a claim against the other party?",
+  "category": "clause_number",
+  "split": "test",
+  "contract_ids": [
+   "C015"
+  ],
+  "answer": "Paragraph 16(M) (Limitations of Actions), which requires any claim to be commenced within two years of when it first accrued.",
+  "evidence": [
+   {
+    "contract_id": "C015",
+    "page": 14,
+    "quote": "Any claim of action of any kind which one party to this Agreement may have against the other party relating to or arising out of this Agreement must be commenced within two (2) years from the date such claim or cause of action shall have first accrued.",
+    "clause_number": "16(M)"
+   }
+  ],
+  "notes": "agent_drafted; the answer must name 16(M) and must not cite 16(C) (arbitration) or 7 (termination for cause)."
+ },
+ {
+  "question_id": "Q904",
+  "question": "Which clause of the C022 Master Service Agreement caps each party's total liability for damages?",
+  "category": "clause_number",
+  "split": "test",
+  "contract_ids": [
+   "C022"
+  ],
+  "answer": "Clause 5.4, which limits each party's total liability to the sum of all amounts received from Client under the agreement.",
+  "evidence": [
+   {
+    "contract_id": "C022",
+    "page": 3,
+    "quote": "each party’s total liability in respect of damages under this Agreement, any regulation or common law shall be limited to the sum of all amounts received from Client in terms of this Agreement",
+    "clause_number": "5.4"
+   }
+  ],
+  "notes": "agent_drafted; the answer must name 5.4 and not 5.5 (exclusion of indirect loss) or 5.6/5.7 (indemnities)."
+ },
+ {
+  "question_id": "Q905",
+  "question": "How many days' notice must a party give to stop the automatic 2-year extension of the C007 agreement?",
+  "category": "no_answer",
+  "split": "test",
+  "contract_ids": [
+   "C007"
+  ],
+  "answer": null,
+  "evidence": [],
+  "notes": "agent_drafted; a correct answer must abstain and must not borrow the 30-day breach cure period from VI.C as a non-renewal notice period.",
+  "near_miss": true,
+  "distractor_evidence": [
+   {
+    "contract_id": "C007",
+    "page": 5,
+    "quote": "The Term will be 3 years from Effective Date with an automatic 2 year term extensions unless otherwise advised by one of the Parties.",
+    "clause_number": "VI.A"
+   },
+   {
+    "contract_id": "C007",
+    "page": 6,
+    "quote": "the failure of the breaching Party to cure (within thirty (30) days after receiving written notice thereof from the non-breaching Party) such breach or default",
+    "clause_number": "VI.C"
+   }
+  ]
+ },
+ {
+  "question_id": "Q906",
+  "question": "What is the monthly Service Fee payable under the C011 Maintenance Agreement in its second year?",
+  "category": "no_answer",
+  "split": "test",
+  "contract_ids": [
+   "C011"
+  ],
+  "answer": null,
+  "evidence": [],
+  "notes": "agent_drafted; a correct answer must abstain and must not report $40,000 (first-year only) or compute an assumed increase as the second-year fee.",
+  "near_miss": true,
+  "distractor_evidence": [
+   {
+    "contract_id": "C011",
+    "page": 2,
+    "quote": "In each of the first twelve months of this Agreement, the Company shall pay to the Provider $40,000 per month in exchange for the Services",
+    "clause_number": "2.3"
+   },
+   {
+    "contract_id": "C011",
+    "page": 2,
+    "quote": "Upon each anniversary of the commencement of this Agreement, the Service Fee shall be increased by a percentage that reflects the actual increases in the Provider’s cost of providing the Services, if any.",
+    "clause_number": "2.3"
+   }
+  ]
+ },
+ {
+  "question_id": "Q907",
+  "question": "What restriction does the C015 Outsourcing Agreement place on either party soliciting or hiring the other party's employees?",
+  "category": "no_answer",
+  "split": "test",
+  "contract_ids": [
+   "C015"
+  ],
+  "answer": null,
+  "evidence": [],
+  "notes": "agent_drafted; a correct answer must abstain and must not reinterpret 16(O) (VIP may use the same personnel for third parties) as a non-solicitation clause.",
+  "near_miss": false
+ },
+ {
+  "question_id": "Q908",
+  "question": "Which of the contracts are governed by Delaware law?",
+  "category": "portfolio",
+  "split": "test",
+  "contract_ids": [],
+  "answer": "C007 and C011 are governed by Delaware law; C015 is governed by Oklahoma law, C022 by Connecticut law and C024 by the laws of the State of Israel.",
+  "evidence": [
+   {
+    "contract_id": "C007",
+    "page": 10,
+    "quote": "This Agreement and the transactions contemplated herein shall be governed by, and construed in accordance with, the laws of the State of Delaware, USA",
+    "clause_number": "XIV.B"
+   },
+   {
+    "contract_id": "C011",
+    "page": 6,
+    "quote": "THIS AGREEMENT AND THE RIGHTS AND OBLIGATIONS OF THE PARTIES HEREUNDER SHALL BE CONSTRUED ACCORDING TO AND GOVERNED BY THE SUBSTANTIVE LAWS OF THE STATE OF DELAWARE",
+    "clause_number": "5.9(a)"
+   },
+   {
+    "contract_id": "C015",
+    "page": 13,
+    "quote": "This Agreement and performance hereunder shall be governed by the laws of the State of Oklahoma without regard to conflict of laws.",
+    "clause_number": "16(G)"
+   },
+   {
+    "contract_id": "C022",
+    "page": 5,
+    "quote": "This Agreement shall be governed by the laws of the State of Connecticut, U.S.A. without regard to conflict of law principles.",
+    "clause_number": "12.7"
+   },
+   {
+    "contract_id": "C024",
+    "page": 8,
+    "quote": "shall be governed by and construed in accordance with the domestic laws of the State of Israel",
+    "clause_number": "7.2"
+   }
+  ],
+  "notes": "agent_drafted; the answer must list exactly C007 and C011 and must not count C007's London arbitration seat or C011's Delaware incorporation recitals as the governing-law basis.",
+  "register_field": "governing_law"
+ },
+ {
+  "question_id": "Q909",
+  "question": "Under the Cremer and Ultragenyx supply agreement, within how many days must a party cure a material breach after receiving notice before the other party may terminate?",
+  "category": "numeric",
+  "split": "dev",
+  "contract_ids": [
+   "C002"
+  ],
+  "answer": "Sixty (60) days of receiving notice of the breach from the non-breaching party.",
+  "evidence": [
+   {
+    "contract_id": "C002",
+    "page": 4,
+    "quote": "If a Party materially breaches an obligation under this Agreement and does not cure such breach within sixty (60) days of receiving notice of such breach from the non-breaching Party",
+    "clause_number": "2)"
+   }
+  ],
+  "notes": "agent_drafted; answer must give sixty (60) days and must not substitute the three calendar month non-renewal notice from Article 5 1)."
+ },
+ {
+  "question_id": "Q910",
+  "question": "How far in advance must a party give notice of non-renewal under the Premier Nutrition and Fonterra master supply agreement?",
+  "category": "numeric",
+  "split": "dev",
+  "contract_ids": [
+   "C003"
+  ],
+  "answer": "No less than 12 months prior to the expiration of the then-current term.",
+  "evidence": [
+   {
+    "contract_id": "C003",
+    "page": 6,
+    "quote": "will automatically renew for additional periods of five (5) years unless one Party notifies the other of its intention not to renew, no less than 12 months prior to the expiration of the then-current term",
+    "clause_number": "6.1"
+   }
+  ],
+  "notes": "agent_drafted; answer must state 12 months and must not confuse it with the five (5) year initial or renewal term in the same clause."
+ },
+ {
+  "question_id": "Q911",
+  "question": "How much must the Customer pay the Manufacturer per printed copy of the How to Achieve Super Health beyond 2000 book?",
+  "category": "numeric",
+  "split": "dev",
+  "contract_ids": [
+   "C004"
+  ],
+  "answer": "AUS $1.00 per book, paid prior to printing.",
+  "evidence": [
+   {
+    "contract_id": "C004",
+    "page": 10,
+    "quote": "The Customer will compensate the Manufacturer the amount of AUS $1.00 per book prior to printing.",
+    "clause_number": "14.10"
+   }
+  ],
+  "notes": "agent_drafted; answer must give AUS $1.00 per book including the Australian currency, not a generic dollar figure."
+ },
+ {
+  "question_id": "Q912",
+  "question": "What is the monthly Production Standby Fee in the CPDC and FUSION supply agreement?",
+  "category": "numeric",
+  "split": "dev",
+  "contract_ids": [
+   "C005"
+  ],
+  "answer": "$45,000 per month.",
+  "evidence": [
+   {
+    "contract_id": "C005",
+    "page": 14,
+    "quote": "Production Standby Fee: a fee of $45,000 per month shall apply to",
+    "clause_number": "4"
+   }
+  ],
+  "notes": "agent_drafted; answer must give $45,000 per month and should not invent what the fee applies to, since that part is redacted."
+ },
+ {
+  "question_id": "Q913",
+  "question": "Within how many days of the invoice date are charges payable under the Medical Manager Midwest and MTS technical infrastructure maintenance agreement?",
+  "category": "numeric",
+  "split": "dev",
+  "contract_ids": [
+   "C008"
+  ],
+  "answer": "Thirty (30) days after the date of the invoice.",
+  "evidence": [
+   {
+    "contract_id": "C008",
+    "page": 3,
+    "quote": "Charges will be invoiced and are payable within thirty (30) days after the date of the invoice.",
+    "clause_number": "(a)"
+   }
+  ],
+  "notes": "agent_drafted; answer must give thirty (30) days from the invoice date and must not cite the thirty day cancellation or price-change notice periods."
+ },
+ {
+  "question_id": "Q914",
+  "question": "What is the cap on FCC's total liability under the FCC and Flotek supply agreement?",
+  "category": "no_answer",
+  "split": "dev",
+  "contract_ids": [
+   "C001"
+  ],
+  "answer": null,
+  "evidence": [],
+  "notes": "agent_drafted; a correct answer must abstain and must not present the $5,000,000 insurance requirement as a liability cap.",
+  "near_miss": true,
+  "distractor_evidence": [
+   {
+    "contract_id": "C001",
+    "page": 3,
+    "quote": "FCC agrees to provide $5,000,000 of commercial liability insurance in support of this indemnity which names Flotek as additional insured, with waiver of subrogation.",
+    "clause_number": "15"
+   }
+  ]
+ },
+ {
+  "question_id": "Q915",
+  "question": "How many days' notice must Integra give to terminate the PcoMed supply agreement for convenience?",
+  "category": "no_answer",
+  "split": "dev",
+  "contract_ids": [
+   "C006"
+  ],
+  "answer": null,
+  "evidence": [],
+  "notes": "agent_drafted; a correct answer must abstain and must not report the 60 day notice, which applies only to termination for uncured material breach.",
+  "near_miss": true,
+  "distractor_evidence": [
+   {
+    "contract_id": "C006",
+    "page": 8,
+    "quote": "the other party shall have the right to terminate this Agreement upon 60 days’ prior written notice, unless such material default or breach is cured during such 60-day period",
+    "clause_number": "(a)"
+   }
+  ]
+ },
+ {
+  "question_id": "Q916",
+  "question": "Which jurisdiction's law governs the XIMAGE and MORPHO maintenance agreement?",
+  "category": "no_answer",
+  "split": "dev",
+  "contract_ids": [
+   "C009"
+  ],
+  "answer": null,
+  "evidence": [],
+  "notes": "agent_drafted; a correct answer must abstain and must not treat the Washington State arbitration seat as a choice of governing law.",
+  "near_miss": true,
+  "distractor_evidence": [
+   {
+    "contract_id": "C009",
+    "page": 5,
+    "quote": "such dispute or controversy shall be submitted to arbitration under the Commercial Rules of Arbitration of the American Arbitration Association sited in Washington State, USA",
+    "clause_number": "16"
+   }
+  ]
+ }
+]

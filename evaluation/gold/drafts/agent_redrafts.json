@@ -1,0 +1,94 @@
+[
+ {
+  "question_id": "Q801",
+  "question": "If the agreement is terminated, for how long can SCIEN still obtain Product and complete its pending sales, and what happens to any stock SCIEN has left afterwards?",
+  "category": "multi_clause",
+  "split": "test",
+  "contract_ids": [
+   "C007"
+  ],
+  "answer": "For three (3) months after termination HEMISPHERX must use reasonable efforts to keep supplying Product to SCIEN at the same Transfer Price and payment terms (VI.D). SCIEN may complete sale contracts it is already bound by, provided it pays the Transfer Price and the sales are completed within three (3) months after termination (VI.E). After that, HEMISPHERX must buy back all of SCIEN's remaining stock of merchantable quality at the price SCIEN paid (VI.E).",
+  "evidence": [
+   {
+    "contract_id": "C007",
+    "page": 6,
+    "quote": "HEMISPHERX agrees to reasonable efforts to make Product available to SCIEN for a period of three (3) months after the termination date at the same Transfer Price and under the same terms of payment",
+    "clause_number": "VI.D"
+   },
+   {
+    "contract_id": "C007",
+    "page": 6,
+    "quote": "provided SCIEN pays the associated Transfer Price and provided all such sales or dispositions are completed within three (3) months after the date of termination",
+    "clause_number": "VI.E"
+   },
+   {
+    "contract_id": "C007",
+    "page": 6,
+    "quote": "Thereafter, HEMISPHERX shall purchase from the SCIEN all remaining stock of Product that is of merchantable quality at the same price as was paid by SCIEN.",
+    "clause_number": "VI.E"
+   }
+  ],
+  "notes": "agent_drafted; a correct answer must cite both VI.D (3-month continued supply) and VI.E (3-month sell-off plus buyback at the price SCIEN paid) and must not confuse these with the 6-month trademark wind-down in XII.M."
+ },
+ {
+  "question_id": "Q802",
+  "question": "Which of the contracts in the register are governed by Delaware law, and what governing law applies to each of the others?",
+  "category": "portfolio",
+  "split": "test",
+  "contract_ids": [],
+  "answer": "Two contracts are governed by Delaware law: C007 and C011. The others are governed by Oklahoma law (C015), Connecticut law (C022) and the laws of the State of Israel (C024).",
+  "evidence": [
+   {
+    "contract_id": "C007",
+    "page": 10,
+    "quote": "This Agreement and the transactions contemplated herein shall be governed by, and construed in accordance with, the laws of the State of Delaware, USA",
+    "clause_number": "XIV.B"
+   },
+   {
+    "contract_id": "C011",
+    "page": 6,
+    "quote": "THIS AGREEMENT AND THE RIGHTS AND OBLIGATIONS OF THE PARTIES HEREUNDER SHALL BE CONSTRUED ACCORDING TO AND GOVERNED BY THE SUBSTANTIVE LAWS OF THE STATE OF DELAWARE",
+    "clause_number": "(a)"
+   },
+   {
+    "contract_id": "C015",
+    "page": 13,
+    "quote": "This Agreement and performance hereunder shall be governed by the laws of the State of Oklahoma without regard to conflict of laws.",
+    "clause_number": "G"
+   },
+   {
+    "contract_id": "C022",
+    "page": 5,
+    "quote": "This Agreement shall be governed by the laws of the State of Connecticut, U.S.A. without regard to conflict of law principles.",
+    "clause_number": "12.7"
+   },
+   {
+    "contract_id": "C024",
+    "page": 8,
+    "quote": "shall be governed by and construed in accordance with the domestic laws of the State of Israel",
+    "clause_number": "7.2"
+   }
+  ],
+  "notes": "agent_drafted; scope: holdout register (C007, C011, C015, C022, C024); a correct answer must name exactly C007 and C011 as Delaware and give the governing law for all three non-matching contracts, without treating C007's London arbitration seat or C015's Texas/Oklahoma venue as the governing law.",
+  "register_field": "governing_law"
+ },
+ {
+  "question_id": "Q803",
+  "question": "After an early termination of the supply agreement, for how long may Integra keep selling Treated Integra Product from its inventory?",
+  "category": "numeric",
+  "split": "dev",
+  "contract_ids": [
+   "C006"
+  ],
+  "answer": "Eighteen (18) months after early termination (unless the termination was based on Integra's breach of Sections 5 or 8), subject to paying PcoMed all amounts due for those sales.",
+  "evidence": [
+   {
+    "contract_id": "C006",
+    "page": 8,
+    "quote": "After early termination of this Agreement (other than a termination based on a breach of Sections 5 or 8 by Integra) and continuing for a period of eighteen (18) months thereafter",
+    "clause_number": "(c)"
+   }
+  ],
+  "notes": "agent_drafted; a correct answer must state eighteen (18) months and should mention the exception for termination based on Integra's breach of Sections 5 or 8, without confusing it with the 60-day breach cure period in 4.3(a) or the 45-day conversion cure period in 3.2."
+ }
+]

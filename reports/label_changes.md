@@ -68,4 +68,49 @@ Notes text was not edited, so Q057/Q058/Q061/Q062 notes still name the old claus
 | Q071 | Approved flip to near_miss=true not applied. C005 3.5 reads "FUSION shall pay such invoice within [***]"; the deadline is redacted in the right clause and no other clause in C005 tempts a wrong answer. My recommendation came from the note ("do not borrow a deadline from another contract"), not the text. | Keep false. Tagged requires=redaction. |
 | Q069 | Near-miss with no identifiable trap clause in C002; the note's "general pharmaceutical purpose" does not point to a specific clause. Validator warns. | Name the trap clause or set near_miss=false. |
 | Q006, Q007, Q008, Q013, Q038, Q039, Q045, Q046, Q048, Q057, Q058, Q059 | 12 dev questions use hold-out contracts (C007, C011, C015, C022, C024), which contradicts "dev on non-hold-out contracts". All except Q013 (which mixes C002 and C007) could legally move to test. | Move the 11 to test and draft fewer new hold-out questions, or replace them in dev. Your call before the test set is frozen. |
-| near-miss count | 6 of 20 (Q066, Q069, Q070, Q072, Q074, Q076) against a target of 10. The 3 drafted near-misses would make 9; Q071 would make 10. | Decide Q071, then review the drafts. |
+| near-miss count | 11 of 26 no_answer questions: Q066, Q069, Q070, Q072, Q074, Q076 plus the drafted Q124, Q125, Q130, Q131, Q132. The no_answer category is now 26 against a target of 20, so "half near-miss" is 13. | Decide Q071 and Q069; consider whether all 26 no_answer questions are needed. |
+
+## Agent-drafted additions
+
+Drafted by fresh subagents that read only the contract PDFs (hold-out PDFs for test, non-hold-out PDFs for dev), with no access to the codebase, results or existing gold set; reviewed by Ras before adding. Every row carries `notes` starting `agent_drafted`. All quotes matched the extracted text on the stated page and all clause numbers agreed with the parser. Source drafts: `evaluation/gold/drafts/agent_drafts.json` and `agent_redrafts.json`.
+
+| new id | draft id | split | category | contract | evidence |
+|-|-|-|-|-|-|
+| Q121 | Q902 | test | multi_clause | C024 | p1 (preamble), p4 3.1, 3.2 |
+| Q122 | Q903 | test | clause_number | C015 | p14 16(M) |
+| Q123 | Q904 | test | clause_number | C022 | p3 5.4 |
+| Q124 | Q905 | test | no_answer, near-miss | C007 | distractors p5 VI.A, p6 VI.C |
+| Q125 | Q906 | test | no_answer, near-miss | C011 | distractors p2 2.3 (two quotes) |
+| Q126 | Q907 | test | no_answer | C015 | none (non-solicitation absent; checked in the full text) |
+| Q127 | Q910 | dev | numeric | C003 | p6 6.1 |
+| Q128 | Q911 | dev | numeric | C004 | p10 14.10 |
+| Q129 | Q913 | dev | numeric | C008 | p3 (a) |
+| Q130 | Q914 | dev | no_answer, near-miss | C001 | distractor p3 15 (insurance, not a liability cap) |
+| Q131 | Q915 | dev | no_answer, near-miss | C006 | distractor p8 (a) (60-day breach termination) |
+| Q132 | Q916 | dev | no_answer, near-miss | C009 | distractor p5 16 (arbitration seat, not governing law) |
+| Q133 | Q801 (redraft of Q901) | test | multi_clause | C007 | p6 VI.D, VI.E (two quotes) |
+| Q134 | Q802 (redraft of Q908) | test | portfolio (governing_law) | hold-out register | C007 p10, C011 p6, C015 p13, C022 p5, C024 p8 |
+| Q135 | Q803 (redraft of Q909) | dev | numeric | C006 | p8 (c) |
+| Q136 | Q912 | dev | numeric | C005 | p14 4 (Schedule 1) |
+
+Not added: Q901 (duplicated Q077's term and extension facts), Q908 (portfolio scope was ambiguous), Q909 (duplicated Q013's C002 cure period); each was replaced by the redraft above.
+
+Notes for the harness:
+- Q134 is a portfolio test question. Its notes say `scope: holdout register (C007, C011, C015, C022, C024)`: it must be answered from a register holding only the five hold-out contracts, per CLAUDE.md.
+- Q134 reuses C015's governing-law clause, which Q018 (exact, test) also cites: the same fact, asked through the register rather than retrieval.
+
+## Counts after these changes
+
+136 questions: 96 dev / 40 test. Test uses only hold-out contracts.
+
+| category | dev | test | total | target |
+|-|-|-|-|-|
+| exact | 16 | 4 | 20 | 20 |
+| paraphrase | 14 | 6 | 20 | 20 |
+| numeric | 5 | 15 | 20 | 15 |
+| no_answer | 22 | 4 | 26 | 20 |
+| multi_clause | 12 | 2 | 14 | 12 |
+| clause_number | 8 | 2 | 10 | 8 |
+| negation | 4 | 4 | 8 | 8 |
+| comparison | 6 | 2 | 8 | 8 |
+| portfolio | 9 | 1 | 10 | 9 |
