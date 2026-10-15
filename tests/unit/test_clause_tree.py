@@ -621,3 +621,21 @@ def test_letter_i_inside_roman_section_is_a_letter() -> None:
     )
     assert by_id(r, "C001:II(I)").parent_id == "C001:II"
     assert "C001:III" in ids(r)
+
+
+def test_schedule_heading_without_identifier_uses_full_title() -> None:
+    r = tree("1. Fees.", "", "SCHEDULE OF CHARGES AND FEES", "1. CONSULTATION $100.00")
+    sched = by_id(r, "C001:ScheduleOfChargesAndFees")
+    assert sched.heading == "SCHEDULE OF CHARGES AND FEES"
+    assert sched.number is None and sched.parent_id is None
+
+
+def test_exhibit_heading_is_the_full_line() -> None:
+    r = tree("1. Scope.", "", "ANNEX 1: DEFINITIONS", "The following definitions apply.")
+    annex = by_id(r, "C001:Annex1")
+    assert (annex.number, annex.heading) == ("Annex 1", "ANNEX 1: DEFINITIONS")
+
+
+def test_bare_exhibit_label_takes_the_title_line_below() -> None:
+    r = tree("1. Scope.", "", "Schedule A:", "Equipment List - Asset Register", "Daru 1721")
+    assert by_id(r, "C001:ScheduleA").heading == "Schedule A: Equipment List - Asset Register"

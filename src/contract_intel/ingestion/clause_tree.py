@@ -268,7 +268,7 @@ def _exhibit_label(text: str, line_index: int) -> tuple[str, str] | None:
     if not m:
         return None
     ident, rest = m.group(2), m.group(3).strip()
-    if line_index < _SEC_PREAMBLE_LINES and ident[:1].isdigit():
+    if line_index < _SEC_PREAMBLE_LINES and m.group(1).lower() == "exhibit" and ident[:1].isdigit():
         return None  # the SEC filing's own exhibit number, e.g. "Exhibit 10.8"
     words = rest.split()
     if len(words) > 12 or rest.endswith((",", ";")):
@@ -279,6 +279,10 @@ def _exhibit_label(text: str, line_index: int) -> tuple[str, str] | None:
         return None
     if words and words[0].lower() in _SMALL_WORDS - {"a"}:
         return None  # "Schedule 1 to the Agreement" reads as a reference
+    if ident.lower() in _SMALL_WORDS - {"a"} or (
+        ident.isalpha() and len(ident) > 1 and not _is_roman_shape(ident)
+    ):
+        return "", text
     return f"{m.group(1).capitalize()} {ident}", rest
 
 
@@ -683,9 +687,11 @@ class _Builder:
         return True
 
     def _open_exhibit(self, label: str, rest: str, line: int, bold: bool) -> None:
-        key = self._unique("".join(label.split()))
-        heading, _ = split_heading(rest, bold) if rest else (None, "")
-        idx = self._add(key, label, heading, None, line, "exhibit")
+        full_title = self.lines[line].line.text.strip()
+        key = self._unique(
+            "".join(label.split()) if label else re.sub(r"\W+", "", full_title.title())
+        )
+        idx = self._add(key, label or None, full_title, None, line, "exhibit")
         self.branch = idx
         self.prefix = key + "/"
         self.stack.clear()
@@ -749,10 +755,13 @@ class _Builder:
         if not self.nodes or self.branch != len(self.nodes) - 1:
             return False
         node = self.nodes[self.branch]
-        if node.heading is not None or node.start_line != i - 1:
+        if node.start_line != i - 1 or node.number is None or i in self.markers:
             return False
-        if _is_heading_line(text, bold):
-            node.heading = text.rstrip(".:")
+        label_line = self.lines[node.start_line].line.text.strip()
+        if re.sub(r"[\s:]", "", label_line).lower() != node.number.replace(" ", "").lower():
+            return False
+        if _is_heading_line(text, bold) or (len(text.split()) <= 8 and _is_title_case(text)):
+            node.heading = f"{label_line} {text}"
             return True
         return False
 

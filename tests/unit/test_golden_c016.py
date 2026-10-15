@@ -34,7 +34,7 @@ def test_annexes_are_top_level_branches() -> None:
         (18, None, 1),
         (19, None, 1),
     ]
-    assert clause(CID, "Annex1").heading == "DEFINITIONS"
+    assert clause(CID, "Annex1").heading == "ANNEX 1: DEFINITIONS"
 
 
 def test_preamble_paragraphs() -> None:
