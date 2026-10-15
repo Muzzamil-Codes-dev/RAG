@@ -4,6 +4,7 @@ from pathlib import Path
 from contract_intel.evaluation.gold import (
     TARGETS,
     category_counts,
+    check_clause_numbers,
     check_quotes,
     load_gold,
     normalise_for_match,
@@ -186,3 +187,108 @@ def test_load_jsonl(tmp_path: Path) -> None:
     path = tmp_path / "gold.jsonl"
     path.write_text(json.dumps(record()) + "\n\n", encoding="utf-8")
     assert load_gold(path) == [record()]
+
+
+# clause numbers
+
+
+def clauses_for(contract_id: str):  # type: ignore[no-untyped-def]
+    from contract_intel.domain.models import Clause
+
+    content = text_for(contract_id)
+    spans = [("C001:1", "1.", 1, 0, 0), ("C001:14.2", "14.2", 1, 1, 2)]
+    out = []
+    for cid, number, level, first, last in spans:
+        a, b = content.lines[first], content.lines[last]
+        out.append(
+            Clause(
+                clause_id=cid,
+                document_id="C001:base",
+                contract_id="C001",
+                number=number,
+                heading=None,
+                heading_path=[],
+                parent_id=None,
+                level=level,
+                text=content.text[a.char_start : b.char_end],
+                page_start=a.line.page,
+                page_end=b.line.page,
+                char_start=a.char_start,
+                char_end=b.char_end,
+                is_redacted=False,
+            )
+        )
+    return out
+
+
+def test_matching_clause_number_passes() -> None:
+    assert check_clause_numbers([record()], text_for, clauses_for) == []
+
+
+def test_clause_number_written_with_section_keyword_and_dot_passes() -> None:
+    ev = {
+        "contract_id": "C001",
+        "page": 2,
+        "quote": "thirty (30) days",
+        "clause_number": "Section 14.2.",
+    }
+    assert check_clause_numbers([record(evidence=[ev])], text_for, clauses_for) == []
+
+
+def test_different_clause_number_is_flagged_with_parser_value() -> None:
+    ev = {"contract_id": "C001", "page": 2, "quote": "thirty (30) days", "clause_number": "14.3"}
+    [issue] = check_clause_numbers([record(evidence=[ev])], text_for, clauses_for)
+    assert issue.level == "warning"
+    assert "'14.3'" in issue.message and "C001:14.2" in issue.message
+
+
+def test_evidence_without_clause_number_is_skipped() -> None:
+    ev = {"contract_id": "C001", "page": 2, "quote": "thirty (30) days"}
+    assert check_clause_numbers([record(evidence=[ev])], text_for, clauses_for) == []
+
+
+def test_number_key_treats_dots_and_brackets_alike_but_not_digits_run_together() -> None:
+    from contract_intel.evaluation.gold import _number_key
+
+    assert _number_key("VI.C") == _number_key("VI(C)")
+    assert _number_key("Article 5(1)") == _number_key("Article5(1)")
+    assert _number_key("Section 14.2.") == _number_key("14.2")
+    assert _number_key("1.1") != _number_key("11")
+
+
+def test_quote_spanning_child_items_matches_their_parent() -> None:
+    from contract_intel.domain.models import Clause
+
+    content = text_for("C001")
+
+    def node(cid: str, parent: str | None, level: int, line: int) -> Clause:
+        pl = content.lines[line]
+        return Clause(
+            clause_id=cid,
+            document_id="C001:base",
+            contract_id="C001",
+            number=cid.split(":")[1],
+            heading=None,
+            heading_path=[],
+            parent_id=parent,
+            level=level,
+            text=pl.line.text,
+            page_start=pl.line.page,
+            page_end=pl.line.page,
+            char_start=pl.char_start,
+            char_end=pl.char_end,
+            is_redacted=False,
+        )
+
+    tree = [
+        node("C001:14", None, 1, 0),
+        node("C001:14(a)", "C001:14", 2, 1),
+        node("C001:14(b)", "C001:14", 2, 2),
+    ]
+    ev = {
+        "contract_id": "C001",
+        "page": 2,
+        "quote": "may terminate on thirty (30) days",
+        "clause_number": "14",
+    }
+    assert check_clause_numbers([record(evidence=[ev])], text_for, lambda _c: tree) == []

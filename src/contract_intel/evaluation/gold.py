@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,6 +18,7 @@ from typing import Any, Literal
 from jsonschema import Draft202012Validator
 from rapidfuzz import fuzz
 
+from contract_intel.domain.models import Clause
 from contract_intel.ingestion.extract import ExtractedText
 
 TARGETS: dict[str, int] = {
@@ -254,3 +256,76 @@ def _closest(
         f"{cid} p{ev['page']}: quote not found: {quote[: _CONTEXT * 2]!r}; "
         f"closest match ({match.score:.0f}%) on page {page}: {found!r}"
     )
+
+
+# clause numbers
+
+_NUMBER_WORDS_RE = re.compile(r"\b(section|article|clause|paragraph|para|sec)\.?", re.IGNORECASE)
+
+
+def _number_key(s: str) -> str:
+    """'Section 14.2.' -> '14.2'; '6 (b)' and '6.b' -> '6.b'; 'VI(C)' and 'VI.C' -> 'vi.c'."""
+    s = _NUMBER_WORDS_RE.sub("", s.lower())
+    s = re.sub(r"[()\s]+", ".", s)
+    return re.sub(r"\.+", ".", s).strip(".")
+
+
+def _subtree_ends(clauses: list[Clause]) -> dict[str, int]:
+    """Each clause's char end including its descendants (parents hold only their own text)."""
+    ends = {c.clause_id: c.char_end for c in clauses}
+    for c in sorted(clauses, key=lambda c: -c.level):
+        if c.parent_id in ends:
+            ends[c.parent_id] = max(ends[c.parent_id], ends[c.clause_id])
+    return ends
+
+
+def check_clause_numbers(
+    records: list[dict[str, Any]],
+    text_for: Callable[[str], ExtractedText],
+    clauses_for: Callable[[str], list[Clause]],
+) -> list[Issue]:
+    """Flag evidence whose clause number differs from the parsed clause at the quote.
+
+    The parsed clause is the deepest one whose subtree contains the whole matched quote, so
+    a quote spanning (1)-(4) is compared with their parent, not with item (1).
+    """
+    issues: list[Issue] = []
+    for rec in records:
+        qid = str(rec.get("question_id", "?"))
+        for ev in rec.get("evidence") or []:
+            written = (ev.get("clause_number") or "").strip()
+            if not written:
+                continue
+            content = text_for(ev["contract_id"])
+            norm, idx = _normalise_with_map(content.text)
+            quote = normalise_for_match(ev["quote"])
+            pos = norm.find(quote)
+            if pos < 0:
+                continue  # reported by check_quotes
+            start, end = idx[pos], idx[pos + len(quote) - 1]
+            clauses = clauses_for(ev["contract_id"])
+            reach = _subtree_ends(clauses)
+            holders = [c for c in clauses if c.char_start <= start and end < reach[c.clause_id]]
+            if not holders:
+                where = f"{ev['contract_id']} p{ev['page']}"
+                issues.append(
+                    Issue("warning", qid, f"{where}: no clause holds the quote; {written!r}")
+                )
+                continue
+            clause = max(holders, key=lambda c: c.level)
+            key = clause.clause_id.split(":", 1)[1]
+            candidates = {
+                _number_key(key),
+                _number_key(key.split("/")[-1]),
+                _number_key(clause.number or ""),
+            }
+            if _number_key(written) not in candidates:
+                issues.append(
+                    Issue(
+                        "warning",
+                        qid,
+                        f"{ev['contract_id']} p{ev['page']}: labelled {written!r}, parser has "
+                        f"{clause.clause_id} (number {clause.number!r}, {clause.node_type})",
+                    )
+                )
+    return issues

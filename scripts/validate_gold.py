@@ -17,20 +17,34 @@ import sys
 from functools import cache
 from pathlib import Path
 
+from contract_intel.domain.models import Clause
 from contract_intel.evaluation.gold import (
     SPLIT_TARGETS,
     Issue,
     category_counts,
+    check_clause_numbers,
     check_quotes,
     load_gold,
     validate_records,
 )
 from contract_intel.ingestion.extract import ExtractedText, extract_pdf
+from contract_intel.ingestion.pipeline import parse_contract
 
 GOLD_DIR = Path("evaluation/gold")
 SCHEMA = GOLD_DIR / "schema.json"
 MANIFEST = Path("data/manifest.csv")
 PDFS = Path("data/contracts")
+
+
+@cache
+def _manifest() -> dict[str, dict[str, str]]:
+    return {r["contract_id"]: r for r in csv.DictReader(MANIFEST.open(encoding="utf-8"))}
+
+
+@cache
+def clauses_for(contract_id: str) -> list[Clause]:
+    row = _manifest()[contract_id]
+    return parse_contract(contract_id, PDFS / f"{contract_id}.pdf", row["contract_type"]).clauses
 
 
 @cache
@@ -87,9 +101,31 @@ def main() -> int:
     checkable = [r for r in records if r.get("question_id") not in bad]
     quotes = check_quotes(checkable, text_for)
     _print_issues("Quotes", quotes)
+    numbers = check_clause_numbers(checkable, text_for, clauses_for)
+    _print_issues("Clause numbers (labelled vs parser at the quote)", numbers)
+
+    holdouts = {cid for cid, r in _manifest().items() if r["holdout"] == "yes"}
+    split_rule = []
+    for r in records:
+        if r.get("split") != "test":
+            continue
+        used = set(r.get("contract_ids") or []) | {
+            e["contract_id"] for e in r.get("evidence") or []
+        }
+        if not used <= holdouts:
+            split_rule.append(
+                Issue(
+                    "error",
+                    str(r.get("question_id")),
+                    f"test question uses non-holdout {sorted(used - holdouts)}",
+                )
+            )
+    _print_issues("Split rule (test questions use only holdout contracts)", split_rule)
+    structure += split_rule
     if bad:
         print(f"  ({len(bad)} questions with structural errors were not quote-checked)")
 
+    quotes = quotes + numbers
     errors = sum(1 for i in structure + quotes if i.level == "error")
     print(f"\n{errors} errors, {len(structure) + len(quotes) - errors} warnings")
     return 1 if errors else 0

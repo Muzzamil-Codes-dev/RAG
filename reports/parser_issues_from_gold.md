@@ -1,0 +1,12 @@
+# Parser issues found from the gold set
+
+Each case: Ras's label matches the PDF (checked on the rendered page), but the parsed clause tree puts the text in the wrong clause. Parser version at check time: see `contract_intel.ingestion.version.PARSER_VERSION`. Hold-out contracts are marked; per CLAUDE.md they are reported, not used to tune the parser.
+
+| Contract | Hold-out | Page | Questions | Expected (PDF) | Parser produced | Failure class |
+|-|-|-|-|-|-|-|
+| C010 | no | 5 | Q004, Q032, Q041 | "This Source Code shall remain the property of Garman unless Sparkling exercises its option to purchase as specified in the Source Code Agreement." is an unindented continuation of 16(a), after the (1)-(5) list and "(collectively, the "Codes")", before (b). Clause 16(a). | Text sits in C010:16(a)(4), the last list item. | Trailing paragraph after a list is attached to the last item instead of the parent. |
+| C024 | **yes** | 3 | Q012, Q090 | "(b) (i) Provider shall provide Recipient with monthly invoices ... and (ii) payments pursuant to this Agreement shall be made within fifteen (15) days ..." The quote is item (ii) of 2.2(b). Clause 2.2(b)(ii). | Whole paragraph is C024:2.2(b); no (i)/(ii) children. | Inline enumerations inside a paragraph are not split (markers are only read at line start). |
+
+Not a parser problem: Q107 (C010, 10(a)) quotes across items (1)-(4). The clause tree is correct; the first version of the clause-number check compared only a node's own text, and now uses the subtree span, so this no longer flags.
+
+Impact: for these 5 questions the clause ID mapped from the quote location will cite the wrong unit (16(a)(4) instead of 16(a); 2.2(b) instead of 2.2(b)(ii)). Retrieval recall is unaffected when scored by text span, but clause-level citation precision will count them wrong until the mapping or parser is fixed.
