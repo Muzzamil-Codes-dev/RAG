@@ -12,13 +12,17 @@ from typing import Any
 
 from contract_intel.evaluation.retrieval_metrics import GoldTarget, Retrieved, is_hit
 
+# Assigned cause-first, in this order of precedence: parsing, label, chunking, metadata,
+# lexical, context; otherwise ranking (gold at ranks 6-10) or embedding (beyond 10).
 FAILURE_CATEGORIES = (
     "parsing",  # text or clause tree wrong, so the gold clause is mis-bounded or misplaced
-    "chunking",  # no chunk can satisfy the hit rule, or the fact is split across chunks
-    "metadata",  # needs headings, party names, definitions or other context a chunk lacks
-    "lexical",  # exact terms (numbers, clause numbers, names) a lexical retriever would match
-    "embedding",  # dense similarity misses the meaning; the chunk is hittable but ranks far down
-    "ranking",  # gold is close (ranks 6-10) and a reranker could plausibly lift it
+    "chunking",  # gold quote split across a chunk boundary, or no chunk satisfies the hit rule
+    "metadata",  # contract identity in the query (name, parties) pulls the title/preamble
+    # chunk, or the clause needs headings or definitions the chunk lacks
+    "lexical",  # a distinctive exact term (heading, defined term, phrase) identifies the gold
+    # clause, but the clause is a small part of its chunk and dense similarity misses it
+    "embedding",  # gold ranks beyond 10 with no more specific cause
+    "ranking",  # gold ranks 6-10 with no more specific cause
     "context",  # answer needs content outside the retrieved window (cross-references)
     "generation",  # reserved for generation runs
     "label",  # the gold label itself is questionable

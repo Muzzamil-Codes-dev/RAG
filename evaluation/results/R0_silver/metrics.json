@@ -1,0 +1,173 @@
+{
+  "absent_top_scores": {},
+  "chunks": {
+    "max_tokens": 512,
+    "over_token_limit": 0,
+    "over_token_limit_ids": [],
+    "total": 464
+  },
+  "corpus": {
+    "by_category": {
+      "silver_cap_on_liability": {
+        "full_recall@5": null,
+        "mrr": 0.08506030701754386,
+        "n": 16,
+        "recall@1": 0.0,
+        "recall@10": 0.16354166666666667,
+        "recall@1500tok": 0.05416666666666667,
+        "recall@5": 0.06979166666666667
+      },
+      "silver_effective_date": {
+        "full_recall@5": null,
+        "mrr": 0.11354424122590212,
+        "n": 17,
+        "recall@1": 0.058823529411764705,
+        "recall@10": 0.23529411764705882,
+        "recall@1500tok": 0.11764705882352941,
+        "recall@5": 0.17647058823529413
+      },
+      "silver_expiration_date": {
+        "full_recall@5": null,
+        "mrr": 0.09310645494856021,
+        "n": 19,
+        "recall@1": 0.05263157894736842,
+        "recall@10": 0.21052631578947367,
+        "recall@1500tok": 0.10526315789473684,
+        "recall@5": 0.10526315789473684
+      },
+      "silver_governing_law": {
+        "full_recall@5": null,
+        "mrr": 0.10736331569664903,
+        "n": 18,
+        "recall@1": 0.05555555555555555,
+        "recall@10": 0.2222222222222222,
+        "recall@1500tok": 0.1111111111111111,
+        "recall@5": 0.1111111111111111
+      },
+      "silver_notice_period_to_terminate_renewal": {
+        "full_recall@5": null,
+        "mrr": 0.02638888888888889,
+        "n": 9,
+        "recall@1": 0.0,
+        "recall@10": 0.1111111111111111,
+        "recall@1500tok": 0.0,
+        "recall@5": 0.0
+      },
+      "silver_renewal_term": {
+        "full_recall@5": null,
+        "mrr": 0.11382783882783884,
+        "n": 14,
+        "recall@1": 0.07142857142857142,
+        "recall@10": 0.2857142857142857,
+        "recall@1500tok": 0.07142857142857142,
+        "recall@5": 0.14285714285714285
+      },
+      "silver_termination_for_convenience": {
+        "full_recall@5": null,
+        "mrr": 0.06413526949241234,
+        "n": 7,
+        "recall@1": 0.0,
+        "recall@10": 0.2857142857142857,
+        "recall@1500tok": 0.0,
+        "recall@5": 0.0
+      }
+    },
+    "distractor_retrieved@5": {
+      "n": 0,
+      "rate": null
+    },
+    "overall": {
+      "full_recall@5": null,
+      "mrr": 0.09272815969719994,
+      "n": 100,
+      "recall@1": 0.04,
+      "recall@10": 0.21616666666666667,
+      "recall@1500tok": 0.07866666666666666,
+      "recall@5": 0.10116666666666667
+    }
+  },
+  "scored_units": 100,
+  "units": 100,
+  "unmapped_evidence": {},
+  "unscored_answered": [],
+  "within": {
+    "by_category": {
+      "silver_cap_on_liability": {
+        "full_recall@5": null,
+        "mrr": 0.8125,
+        "n": 16,
+        "recall@1": 0.4708333333333333,
+        "recall@10": 0.9229166666666666,
+        "recall@1500tok": 0.7552083333333334,
+        "recall@5": 0.8072916666666666
+      },
+      "silver_effective_date": {
+        "full_recall@5": null,
+        "mrr": 0.6137254901960785,
+        "n": 17,
+        "recall@1": 0.29411764705882354,
+        "recall@10": 0.9411764705882353,
+        "recall@1500tok": 0.8235294117647058,
+        "recall@5": 0.8823529411764706
+      },
+      "silver_expiration_date": {
+        "full_recall@5": null,
+        "mrr": 0.501608187134503,
+        "n": 19,
+        "recall@1": 0.3157894736842105,
+        "recall@10": 0.8947368421052632,
+        "recall@1500tok": 0.5526315789473685,
+        "recall@5": 0.6052631578947368
+      },
+      "silver_governing_law": {
+        "full_recall@5": null,
+        "mrr": 0.7065937149270483,
+        "n": 18,
+        "recall@1": 0.6111111111111112,
+        "recall@10": 0.9444444444444444,
+        "recall@1500tok": 0.7222222222222222,
+        "recall@5": 0.7777777777777778
+      },
+      "silver_notice_period_to_terminate_renewal": {
+        "full_recall@5": null,
+        "mrr": 0.5188271604938272,
+        "n": 9,
+        "recall@1": 0.4444444444444444,
+        "recall@10": 0.8888888888888888,
+        "recall@1500tok": 0.5555555555555556,
+        "recall@5": 0.5555555555555556
+      },
+      "silver_renewal_term": {
+        "full_recall@5": null,
+        "mrr": 0.6596681096681097,
+        "n": 14,
+        "recall@1": 0.5714285714285714,
+        "recall@10": 0.8928571428571429,
+        "recall@1500tok": 0.7142857142857143,
+        "recall@5": 0.7142857142857143
+      },
+      "silver_termination_for_convenience": {
+        "full_recall@5": null,
+        "mrr": 0.6952380952380952,
+        "n": 7,
+        "recall@1": 0.5714285714285714,
+        "recall@10": 0.9285714285714286,
+        "recall@1500tok": 0.7142857142857143,
+        "recall@5": 0.7857142857142857
+      }
+    },
+    "distractor_retrieved@5": {
+      "n": 0,
+      "rate": null
+    },
+    "overall": {
+      "full_recall@5": null,
+      "mrr": 0.644540404040404,
+      "n": 100,
+      "recall@1": 0.4553333333333333,
+      "recall@10": 0.9176666666666666,
+      "recall@1500tok": 0.6958333333333333,
+      "recall@5": 0.7391666666666667
+    }
+  }
+}

@@ -1,0 +1,19 @@
+chunking:
+  overlap: 100
+  size: 500
+  strategy: fixed
+dataset: gold
+description: fixed 500-token chunks with 100 overlap, dense retrieval with bge-base-en-v1.5,
+  no BM25, no reranker
+embedding:
+  batch_size: 16
+  model: BAAI/bge-base-en-v1.5
+  query_prefix: 'Represent this sentence for searching relevant passages: '
+metrics:
+  budget_tokens: 1500
+  hit_min_fraction: 0.5
+retrieval:
+  method: dense
+  top_k: 20
+run_name: R0
+split: dev

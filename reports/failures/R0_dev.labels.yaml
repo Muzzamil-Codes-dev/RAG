@@ -1,0 +1,66 @@
+# R0_dev failure labels. Cause-first precedence: parsing, label, chunking, metadata, lexical,
+# context; otherwise ranking (gold at ranks 6-10) or embedding (beyond 10). Ranks are full
+# within-contract ranks of the first chunk that hits the gold clause.
+Q002:
+  failure_category: lexical
+  reason: "'Certificate of Analysis' occurs only in the 141-char clause 1.6, which is a small part of its chunk; gold ranks 11 of 19"
+Q003:
+  failure_category: chunking
+  reason: "the 2.1 sentence on documentation fees straddles a chunk boundary; the rank-1 chunk holds 71% of the quote, and the chunk with all of 2.1 ranks 6"
+Q009:C025:
+  failure_category: embedding
+  reason: "the query is mostly contract IDs plus 'notice to prevent renewal'; the renewal-notice sentence in clause 2 ranks 19 of 26"
+Q010:C004:
+  failure_category: ranking
+  reason: "the six-month termination notice sits under heading '1.3 Renewal'; 7.3 'Rights to termination' ranks first and gold ranks 9 of 10"
+Q015:C006:
+  failure_category: lexical
+  reason: "the 123-char '12.3 Governing Law' clause is an exact heading match but a small part of a boilerplate chunk; gold ranks 12 of 37"
+Q015:C014:
+  failure_category: embedding
+  reason: "the California governing-law sentence opens the 2,779-char clause 13 GENERAL, whose chunk is dominated by other boilerplate; gold ranks 15 of 33"
+Q024:
+  failure_category: lexical
+  reason: "same clause as Q002: 'Certificate of Analysis' only in the 141-char clause 1.6; shipment and food-safety chunks outrank it; gold ranks 7 of 19"
+Q025:
+  failure_category: metadata
+  reason: "'the master supply agreement' in the query pulls the title chunk to rank 1; 12.1 Governing Law ranks 6"
+Q026:
+  failure_category: chunking
+  reason: "same split as Q003: the rank-1 chunk holds 71% of the documentation-fees quote; the chunk with all of 2.1 ranks 6"
+Q029:
+  failure_category: ranking
+  reason: "the US-dollar payment sentence is buried in the 1,510-char reporting clause 6.1; an 'exchange or collection charges' chunk ranks first; gold ranks 9 of 37"
+Q034:
+  failure_category: chunking
+  reason: "the amendment quote straddles a chunk boundary; the rank-3 chunk holds only its tail ('and executed by both Parties'); the full quote's chunk ranks 6"
+Q042:
+  failure_category: ranking
+  reason: "two-part question: 7.1 (annual amount) ranks 1, but 7.2.3 (excluded infrastructure costs) ranks 7 of 16"
+Q053:
+  failure_category: metadata
+  reason: "'master supply agreement between PNC and Fonterra' pulls the title chunk to rank 1 (score 0.737); 1.8 nonexclusive ranks 6"
+Q063:
+  failure_category: lexical
+  reason: "'Datec Contact Details [*****]' is a 29-char line inside the cover-page notice; only the exact phrase identifies it; gold ranks 13 of 42"
+Q067:
+  failure_category: lexical
+  reason: "the 237-char 'CPDC MAXIMUM LIABILITY' heading is an exact match, but its chunk is dominated by indemnity text; gold ranks 14 of 21"
+Q073:
+  failure_category: chunking
+  reason: "2.1(a) First Payment sits at the tail of a definitions-heavy chunk (rank 18 of 37); the next chunk, starting at 2.1(b), ranks 2"
+Q098:
+  failure_category: ranking
+  reason: "the paraphrase ('open manufacturing orders', 'deal ends') loses to the 7.7 and Production Order chunks; 7.6(b) ranks 8 of 21"
+Q127:
+  failure_category: metadata
+  reason: "'Premier Nutrition and Fonterra master supply agreement' pulls the title chunk to rank 1; 6.1 term and renewal ranks 6"
+Q129:
+  failure_category: metadata
+  reason: "'Medical Manager Midwest and MTS technical infrastructure maintenance agreement' pulls the letterhead chunk to rank 1; 5(a) ranks 7 of 8"
+Q139:
+  failure_category: metadata
+  reason: "'Organic Preparations ... Agape ... ODM agreement' pulls the parties-and-title chunk to rank 1; 14.8 ranks 8 of 10"
+Q140:
+  failure_category: metadata
+  reason: "'transfer agent ... BNY Mellon agreement' pulls the title chunk to rank 1; the cap is the last sentence of the long exculpation clause 8(a), which ranks 15 of 26"

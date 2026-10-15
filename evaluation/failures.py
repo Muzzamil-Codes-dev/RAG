@@ -67,12 +67,10 @@ def main() -> int:
     by_qid = {r["question_id"]: r for r in records}
 
     failures = failed_rows(rows)
-    contracts = {r["contract_id"] for r in failures}
+    failed_records = [by_qid[q] for q in sorted({r["question_id"] for r in failures})]
+    contracts = {cid for rec in failed_records for cid in rec["contract_ids"]}
     corpus = {cid: load_contract(cid) for cid in sorted(contracts)}
-    units = {
-        u.unit_id: u
-        for u in build_units([by_qid[q] for q in {r["question_id"] for r in failures}], corpus)
-    }
+    units = {u.unit_id: u for u in build_units(failed_records, corpus)}
     chunk_by_id = {c["chunk_id"]: c for c in chunks}
     per_contract: dict[str, list[Retrieved]] = {}
     for c in chunks:
