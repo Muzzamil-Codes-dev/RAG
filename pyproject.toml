@@ -63,8 +63,8 @@ follow_imports = "skip"
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-# faiss ships no type information.
-module = ["faiss", "faiss.*"]
+# faiss and scipy ship no type information.
+module = ["faiss", "faiss.*", "scipy", "scipy.*"]
 ignore_missing_imports = true
 
 [[tool.uv.index]]
