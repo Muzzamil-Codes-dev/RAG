@@ -1,0 +1,135 @@
+# Parser limitations (V1, parser 2.0.0)
+
+This parser provides citation units, not a complete legal-document model. The Phase 1
+hold-out run is diagnostic only. Retrieval and generation accuracy have not yet been
+measured, and Phase 2 requires approval. The parser was frozen before the five hold-outs
+were rerun once; none of the findings below prompted post-hold-out code changes.
+
+## 1. Indentation does not determine hierarchy
+
+**Example:** In C019, page 22, the (a)-(c) list under 2.19 is attached to 2.19.2.
+The current IDs are `C019:2.19.2(a)` through `C019:2.19.2(c)`, although the visual
+indentation indicates the broader 2.19 parent. Numbering and its sequence determine
+parentage; x coordinates are used for table detection, not clause hierarchy.
+
+**Impact:** The clause text remains searchable, but its parent, heading path and any
+future parent-context expansion can imply the wrong scope. An existing clause ID is
+not proof that the legal hierarchy is correct.
+
+**V2 fix:** Combine numbering with document-relative indentation clusters, font/style
+signals and continuation geometry. Develop and validate against independent annotated
+non-hold-out examples; explicitly test lists following a deeper decimal subsection.
+
+## 2. All-caps blocks without vertical gaps remain one node
+
+**Example:** C013's all-caps block remains a 5,872-character paragraph spanning pages
+14-16, now `C013:p0009` (formerly `C013:p0020`). Without useful gaps or accepted
+numbering, the fallback paragraph builder does not infer boundaries from each capitalised
+line. Capitals alone are not a reliable heading signal in legal drafting.
+
+**Impact:** Several distinct provisions can share one citation unit. Retrieval may surface
+irrelevant neighbouring text, and citation-level scoring can hide a weakly localised answer.
+
+**V2 fix:** Evaluate boundaries using font changes, sentence structure, layout and heading
+classification with independently read PDF goldens. Do not split every all-caps line.
+
+## 3. Long multi-paragraph clauses are single citation units by design
+
+**Example:** C020 clause 4 is 5,668 characters on pages 2-3. It remains `C020:4`.
+C014 clause 14 is also over 4,000 characters. The summary lists every unit over that
+threshold, including hold-out C007's remaining 6,458-character `C007:Exhibit4/7`.
+
+**Impact:** Passing a whole clause to an embedding model can truncate evidence or consume
+too much retrieval context. A citation can correctly identify the clause while still
+needing a short, exact quote to identify the supporting statement.
+
+**V2 fix:** Preserve the real clause as the citation unit. Split only at the retrieval
+layer and map chunk character spans back to clauses. Phase 2 will first measure the
+fixed 500-token/100-overlap baseline and truncation counts; clause-aware alternatives
+must earn their place through evaluation. This retrieval layer is not implemented yet.
+
+## 4. Tables are flattened into row text, not stored as structured tables
+
+**Example:** C025 Exhibit B's fee table on physical pages 14-15 becomes one table node,
+`C025:ExhibitB/table1`, attached to Exhibit B. Regions use PyMuPDF `find_tables()`
+for ruled tables plus column-gap heuristics for unruled EDGAR layouts. Clear recognised
+headers yield `header: value | header: value`. Where headers are absent or ambiguous,
+rows retain `label | value` rather than inventing header names. The conservative header
+heuristic currently requires at least three cells, so two-column headers may remain unnamed.
+
+**Impact:** Row text preserves readable labels and amounts, but loses explicit cell
+coordinates, merged cells, column types and some multi-line associations. A line such
+as `Number of lists or labels | See` can separate the reference from its continuation.
+Number-like table rows are not clause numbers. Signature blocks can be recognised as
+tables; adjacent tables at a page boundary can be incorrectly joined. Regions outside
+the heuristics can still be missed. Character spans refer to flattened parser text,
+not raw PDF byte positions or a reversible cell representation.
+
+**V2 fix:** Retain a cell grid with page bounding boxes, header provenance, row/column
+spans and explicit cross-page continuation evidence. Render retrieval text from that
+structure, while citing the table node and relevant row/cell evidence. Add independent
+fixtures for two-column headers, merged cells, continuations and false-positive regions.
+
+## 5. Definition coverage and alias context remain incomplete
+
+**Examples and patterns added:**
+
+- C004, page 2: single-quoted parenthetical aliases such as `(‘the Manufacturer’)` and
+  `(‘the Customer’)`. Single and double quotes, straight and curly, are now recognised.
+  This is a general party-alias notation, not a contract-specific term list.
+- C008, page 1: unparenthesised `hereinafter referred to as "MMMW"` and `"Customer"`.
+  The explicit alias introducer is general and avoids treating every quoted word as a definition.
+- C008, clause 1(b): `Maintenance refers to ...`. A capitalised term at the start of
+  a clause/line followed by an explicit defining verb is recognised. Ordinary prose such
+  as `The Customer refers to the manual ...` is excluded.
+- Explicit definition bodies now continue to the next recognised definition or the
+  end of their own clause, including multiple sentences. There is no 1,500-character cap.
+
+**Remaining gaps:** Unquoted colon definitions (for example C016 Annex 1's
+`IT Department:`), descriptive `X is ...` prose (C008's support-plan description),
+complex nested quotes, split terms, and definitions spanning multiple clause nodes are
+not comprehensively supported. An unrecognised next definition may be absorbed into the
+previous body. Clause-end extension can include unrelated closing prose. Parenthetical
+and hereinafter aliases use a bounded preceding-text heuristic, not entity resolution:
+C004's Manufacturer context can reduce to `Vanuatu`, and Customer context can include
+the preceding party. Recognising an alias name does not mean its definition text correctly
+identifies the legal entity.
+
+**Impact:** Definition expansion may omit a relevant term, include unrelated material,
+or attach an incomplete entity description. It must retain the source-clause citation and
+must not be treated as a reviewed contract register or trusted entity resolver.
+
+**V2 fix:** Add definition-section/layout detection, quote-pair handling, term-boundary
+annotations and address-aware party extraction. Support cross-clause definitions while
+preserving all source spans. Measure coverage and false positives on independent dev
+examples before enabling definition expansion by default.
+
+## 6. Clause IDs depend on parser_version
+
+**Example:** C013's long block changes from `p0020` to `p0009` when earlier table and
+paragraph boundaries change. A roman-section fix, table detection or a schedule-title
+fix can similarly change numbering keys and descendants without changing the PDF.
+
+**Impact:** Persisting a bare clause ID across parser changes can point to a different
+unit or to nothing. Old embedding indexes and gold mappings cannot silently be reused.
+
+**V2 fix / current safeguard:** Every new parse contains `parser_version=2.0.0`.
+The index-version helper hashes the parser version, complete parsed records and resolved
+index configuration, and refuses missing/mixed parser versions. No FAISS index exists
+yet; Phase 2 must use this helper. Consumers should identify a citation by contract,
+parser version and clause ID, and verify its quote. Gold is labelled by PDF quote/page
+and re-mapped on every parse for this reason. The original gold label files remain
+unchanged; the mapper is Phase 2 work. A later span/geometry fingerprint may support
+cross-version links but must never replace quote verification.
+
+## Hold-out findings retained without further tuning
+
+C007 and C015 exposed the roman-section and exhibit-heading failure classes but were
+not used to develop the fixes. F001, outside the selected 25, drove roman-section work;
+synthetic heading tests and C016 drove title handling. C007 still has 13 duplicate-key
+warnings in Exhibit 4 plus a numbering-gap warning. C015 now has full schedule titles
+but still has a duplicate clause 6 and a numbering gap. C022 retains two numbering gaps.
+
+These are limitations for future independently developed work, not permission to tune
+on the hold-outs. See [the before/after report](../reports/parse/holdout_comparison.md)
+and [the full parse summary](../reports/parse/summary.md). No test-split evaluation was run.
