@@ -1,0 +1,651 @@
+"""Build the clause tree from extracted lines.
+
+A line starts a new clause only when it opens with a numbering marker that is a
+plausible continuation of the numbering so far: the next sibling, the first child, or the
+next sibling of an ancestor. Wrapped lines that happen to start with "30 days" or
+"(b) hereof" therefore stay in the clause they belong to. Exhibits, schedules, annexes
+and appendices start their own top-level branch with fresh numbering. Text with no
+numbering falls back to paragraphs split on vertical gaps.
+"""
+
+from __future__ import annotations
+
+import itertools
+import re
+import statistics
+from collections import Counter
+from dataclasses import dataclass, field
+
+from contract_intel.domain.models import Clause, numbered_clause_id, paragraph_clause_id
+from contract_intel.ingestion.extract import ExtractedText, PlacedLine
+
+REDACTION_RE = re.compile(
+    r"\[\s*\*[\s*]*\]"  # [***], [*], [ * * * ]
+    r"|\{\s*\*[\s*]*\}"  # {***}
+    r"|\*\s\*\s\*"  # * * *
+    r"|\*{3,}"  # ***
+    r"|\[\s*REDACTED\s*\]",
+    re.IGNORECASE,
+)
+
+_ROMAN = {"i": 1, "v": 5, "x": 10, "l": 50, "c": 100}
+_SMALL_WORDS = {"a", "an", "and", "the", "of", "to", "in", "for", "on", "or", "by", "with", "at"}
+_MAX_DECIMAL_GAP = 3
+_MAX_LIST_GAP = 2
+_PARAGRAPH_GAP_FACTOR = 1.6
+_HEADING_MAX_WORDS = 10
+_SEC_PREAMBLE_LINES = 5
+_TOC_MIN_RUN = 6
+_TOC_MAX_WORDS = 12
+
+_DECIMAL_RE = re.compile(r"^(\d{1,3}(?:\.\d{1,3})*)(\.?)(?:\s+(.*))?$")
+_ARTICLE_RE = re.compile(r"^(ARTICLE|Article)\s+([IVXLC]+|\d{1,2})\b[.:]?\s*(.*)$")
+_SECTION_RE = re.compile(r"^(SECTION|Section)\s+(\d{1,3}(?:\.\d{1,3})*)\.?(?:\s+(.*))?$")
+_LIST_RE = re.compile(r"^(\()?([a-zA-Z]{1,4}|\d{1,2})([.)])(?:\s+(.*))?$")
+_EXHIBIT_RE = re.compile(
+    r"^(EXHIBIT|Exhibit|SCHEDULE|Schedule|ANNEX(?:URE)?|Annex(?:ure)?|APPENDIX|Appendix"
+    r"|ATTACHMENT|Attachment)\s+([A-Z0-9]{1,4}(?:[.\-][A-Z0-9]{1,3})?)\b[\s:.\-\u2013\u2014]*(.*)$"
+)
+_WITNESS_RE = re.compile(r"^IN WITNESS WHEREOF", re.IGNORECASE)
+_AS_FOLLOWS_RE = re.compile(r"\bas follows\b", re.IGNORECASE)
+_RECITALS_END_RE = re.compile(r"\bas follows\b|^NOW,? THEREFORE", re.IGNORECASE)
+_RECITALS_MAX_SHARE = 0.4
+
+
+@dataclass(frozen=True)
+class Marker:
+    style: str
+    written: str
+    rest: str
+    decimal: tuple[int, ...] = ()
+    ordinal: int = 0
+    label: str = ""  # the bare numeral/letter, used in IDs
+
+
+@dataclass
+class ParseResult:
+    clauses: list[Clause]
+    styles: Counter[str] = field(default_factory=Counter)
+    warnings: list[str] = field(default_factory=list)
+
+
+def _roman_value(s: str) -> int | None:
+    s = s.lower()
+    if not s or any(c not in _ROMAN for c in s):
+        return None
+    total = 0
+    for a, b in zip(s, s[1:] + " ", strict=True):
+        v = _ROMAN[a]
+        total += -v if b != " " and _ROMAN[b] > v else v
+    return total if 0 < total < 40 else None
+
+
+def _is_roman_shape(s: str) -> bool:
+    return bool(re.fullmatch(r"(x{0,3})(ix|iv|v?i{0,3})", s.lower())) and bool(s)
+
+
+def parse_marker(text: str) -> Marker | None:
+    """Recognise a numbering marker at the start of a line."""
+    if m := _ARTICLE_RE.match(text):
+        num = m.group(2)
+        ordinal = int(num) if num.isdigit() else _roman_value(num)
+        if ordinal and not m.group(3)[:1].islower():
+            return Marker(
+                "article", f"{m.group(1)} {num}", m.group(3).strip(), ordinal=ordinal, label=num
+            )
+    if m := _SECTION_RE.match(text):
+        dec = tuple(int(p) for p in m.group(2).split("."))
+        if (m.group(3) or "")[:1].islower():
+            return None
+        return Marker(
+            "section",
+            f"{m.group(1)} {m.group(2)}",
+            (m.group(3) or "").strip(),
+            decimal=dec,
+            label=m.group(2),
+        )
+    if m := _DECIMAL_RE.match(text):
+        num, dot, rest = m.group(1), m.group(2), (m.group(3) or "").strip()
+        parts = num.split(".")
+        single = len(parts) == 1
+        if single and not dot and rest and not rest[0].isupper():
+            return None
+        if single and not dot and not rest:
+            return None
+        if rest[:1].islower():
+            return None  # "17.1 may only be changed": a wrapped cross-reference
+        return Marker("decimal", num + dot, rest, decimal=tuple(int(p) for p in parts), label=num)
+    if m := _LIST_RE.match(text):
+        open_paren, label, close, rest = m.group(1), m.group(2), m.group(3), (m.group(4) or "")
+        if open_paren and close != ")":
+            return None
+        if not open_paren and close == "." and not (rest[:1].isupper() or rest[:1] == '"'):
+            return None  # "a." lists need a capitalised start to avoid sentence fragments
+        return _list_marker(label, bool(open_paren), close, rest.strip())
+    return None
+
+
+def _list_marker(label: str, open_paren: bool, close: str, rest: str) -> Marker | None:
+    form = "" if open_paren else ("_close" if close == ")" else "_dot")
+    written = f"({label})" if open_paren else f"{label}{close}"
+    if label.isdigit():
+        style = "paren_num" if open_paren else ("num_paren" if close == ")" else "")
+        if not style:
+            return None
+        return Marker(style, written, rest, ordinal=int(label), label=label)
+    if _is_roman_shape(label):
+        value = _roman_value(label)
+        if value:
+            base = "roman" if label.islower() else "upper_roman"
+            return Marker(base + form, written, rest, ordinal=value, label=label)
+    if len(label) == 1:
+        base = "alpha" if label.islower() else "upper_alpha"
+        return Marker(base + form, written, rest, ordinal=ord(label.lower()) - 96, label=label)
+    if len(label) == 2 and label[0] == label[1]:  # (aa), (bb)
+        base = "alpha" if label.islower() else "upper_alpha"
+        return Marker(
+            base + form, written, rest, ordinal=26 + ord(label[0].lower()) - 96, label=label
+        )
+    return None
+
+
+def _letters(s: str) -> str:
+    return "".join(c for c in s if c.isalpha())
+
+
+def _is_title_case(s: str) -> bool:
+    words = [w.strip("\"'()[],") for w in s.split()]
+    significant = [w for w in words if len(w) > 3 and w.lower() not in _SMALL_WORDS]
+    return bool(significant) and all(w[:1].isupper() for w in significant)
+
+
+def _is_caps(s: str) -> bool:
+    letters = _letters(s)
+    return len(letters) >= 3 and letters.isupper()
+
+
+def split_heading(rest: str, bold: bool) -> tuple[str | None, str]:
+    """Split a marker's remaining text into (heading, body)."""
+    rest = rest.strip()
+    if not rest:
+        return None, ""
+    words = rest.split()
+    short = len(words) <= _HEADING_MAX_WORDS
+    if short and _is_caps(rest) and not rest.endswith((",", ";")):
+        return rest.rstrip(".:").strip(), ""
+    if m := re.match(r"^(.{2,80}?)([.:])\s+(\S.*)$", rest):
+        head = m.group(1)
+        if (
+            len(head.split()) <= 8
+            and len(_letters(head)) >= 3
+            and (_is_caps(head) or _is_title_case(head))
+        ):
+            return head.strip(), m.group(3).strip()
+    if short and len(words) <= 6 and _is_title_case(rest) and not rest.endswith((",", ";")):
+        return rest.rstrip(".:").strip(), ""
+    if short and bold:
+        return rest.rstrip(".:").strip(), ""
+    return None, rest
+
+
+def _is_heading_line(text: str, bold: bool) -> bool:
+    words = text.split()
+    if len(words) > 8 or text.endswith((",", ";")):
+        return False
+    return _is_caps(text) or (bold and len(_letters(text)) >= 3)
+
+
+def _exhibit_label(text: str, line_index: int) -> tuple[str, str] | None:
+    m = _EXHIBIT_RE.match(text)
+    if not m:
+        return None
+    ident, rest = m.group(2), m.group(3).strip()
+    if line_index < _SEC_PREAMBLE_LINES and ident[:1].isdigit():
+        return None  # the SEC filing's own exhibit number, e.g. "Exhibit 10.8"
+    words = rest.split()
+    if len(words) > 12 or rest.endswith((",", ";")):
+        return None
+    if any(w[:1].islower() and w.lower() not in _SMALL_WORDS for w in words):
+        return None
+    if any(w.lower() not in _SMALL_WORDS for w in words if w[:1].islower()):
+        return None
+    if words and words[0].lower() in _SMALL_WORDS - {"a"}:
+        return None  # "Schedule 1 to the Agreement" reads as a reference
+    return f"{m.group(1).capitalize()} {ident}", rest
+
+
+def decimal_gap(prev: tuple[int, ...], cur: tuple[int, ...]) -> int | None:
+    """How many numbers were skipped if `cur` can follow `prev`; None if it cannot.
+
+    `cur` may be the first child of `prev` (1.2 -> 1.2.1), its next sibling (1.2 -> 1.3)
+    or the next sibling of an ancestor (1.2.3 -> 1.3, 1.2.3 -> 2.1). Small gaps are allowed.
+    """
+    n = len(prev)
+    if cur[:n] == prev and len(cur) > n:
+        first, rest = cur[n], cur[n + 1 :]
+        if 1 <= first <= _MAX_DECIMAL_GAP and all(x == 1 for x in rest):
+            return first - 1
+        return None
+    for k in range(min(n, len(cur))):
+        if cur[:k] != prev[:k]:
+            break
+        step = cur[k] - prev[k]
+        if 1 <= step <= _MAX_DECIMAL_GAP and all(x == 1 for x in cur[k + 1 :]):
+            return step - 1
+    return None
+
+
+def longest_chain(items: list[tuple[int, ...]]) -> list[int]:
+    """Indices of the longest subsequence where each item can follow the previous one.
+
+    Ties prefer fewer skipped numbers. One stray number (a wrapped cross-reference)
+    therefore cannot block the real numbering that follows it.
+    """
+    if not items:
+        return []
+    score: list[float] = []
+    back: list[int | None] = []
+    for j, cur in enumerate(items):
+        best, arg = 1.0, None
+        for i in range(j):
+            gap = decimal_gap(items[i], cur)
+            if gap is not None and score[i] + 1 - 0.1 * gap > best:
+                best, arg = score[i] + 1 - 0.1 * gap, i
+        score.append(best)
+        back.append(arg)
+    node: int | None = max(range(len(items)), key=lambda k: score[k])
+    chain = []
+    while node is not None:
+        chain.append(node)
+        node = back[node]
+    return chain[::-1]
+
+
+@dataclass
+class _Node:
+    key: str | None  # None for unnumbered paragraphs
+    number: str | None
+    heading: str | None
+    parent: int | None
+    start_line: int
+    style: str
+
+
+@dataclass
+class _Frame:
+    style: str
+    node: int
+    decimal: tuple[int, ...] = ()
+    ordinal: int = 0
+
+
+class _Builder:
+    def __init__(self, contract_id: str, lines: list[PlacedLine]) -> None:
+        self.contract_id = contract_id
+        self.lines = lines
+        self.nodes: list[_Node] = []
+        self.styles: Counter[str] = Counter()
+        self.warnings: list[str] = []
+        self.branch: int | None = None  # exhibit node index
+        self.prefix = ""
+        self.stack: list[_Frame] = []
+        self.numbered_in_branch = False
+        self.heading_para: int | None = None
+        self.used_keys: Counter[str] = Counter()
+        self.para_count = 0
+        self.gap = self._typical_gap()
+        self.exhibits: dict[int, tuple[str, str]] = {}
+        self.markers: dict[int, Marker] = {}
+        self.accepted: set[int] = set()
+        self.recitals_end: int | None = None
+        self._plan()
+
+    def _first_on_page(self, i: int) -> bool:
+        return i == 0 or self.lines[i - 1].line.page != self.lines[i].line.page
+
+    def _drop_table_of_contents(self) -> None:
+        """A dense run of heading-only numbered lines whose numbers recur later is a ToC."""
+        numbered = sorted(
+            i for i, m in self.markers.items() if m.style in ("decimal", "section", "article")
+        )
+        runs: list[list[int]] = []
+        for i in numbered:
+            m = self.markers[i]
+            if len(m.rest.split()) > _TOC_MAX_WORDS:
+                continue
+            prev = self.markers[runs[-1][-1]] if runs else None
+            follows = (
+                prev is not None
+                and decimal_gap(prev.decimal or (prev.ordinal,), m.decimal or (m.ordinal,))
+                is not None
+            )
+            if runs and runs[-1][-1] == i - 1 and follows:
+                runs[-1].append(i)
+            else:
+                runs.append([i])
+        for run in runs:
+            if len(run) < _TOC_MIN_RUN:
+                continue
+            later = {self.markers[i].written for i in numbered if i > run[-1]}
+            listed = [self.markers[i].written for i in run]
+            if sum(w in later for w in listed) >= len(listed) / 2:
+                for i in run:
+                    del self.markers[i]
+                self.warnings.append(
+                    f"table of contents detected on lines {run[0]}-{run[-1]}; not parsed as clauses"
+                )
+
+    def _find_recitals_end(self) -> int | None:
+        """Line closing numbered recitals ("...agree as follows:").
+
+        Only counts when the recitals are numbered from 1 and the operative clauses
+        restart at 1 straight after; "as follows" inside an ordinary clause does not.
+        """
+        limit = max(int(len(self.lines) * _RECITALS_MAX_SHARE), 60)
+        for i, pl in enumerate(self.lines[:limit]):
+            if not _RECITALS_END_RE.search(pl.line.text):
+                continue
+            for j in range(i, min(i + 4, len(self.lines))):
+                if _AS_FOLLOWS_RE.search(self.lines[j].line.text):
+                    i = j
+                    break
+            before = [self._decimal_at(k) for k in range(i)]
+            after = next(
+                (d for k in range(i + 1, len(self.lines)) if (d := self._decimal_at(k))), None
+            )
+            if (1,) in before and after in ((1,), (1, 1)):
+                return i
+        return None
+
+    def _decimal_at(self, k: int) -> tuple[int, ...] | None:
+        m = parse_marker(self.lines[k].line.text)
+        return m.decimal if m is not None and m.decimal else None
+
+    def _plan(self) -> None:
+        """Find exhibit branches, then the longest consistent numbering chain in each."""
+        self.recitals_end = self._find_recitals_end()
+        if self.recitals_end is not None:
+            self.prefix = "Recitals/"
+        branch_of: list[int] = []
+        branch = 0
+        for i, pl in enumerate(self.lines):
+            if self.recitals_end is not None and i == self.recitals_end + 1:
+                branch += 1
+            ex = _exhibit_label(pl.line.text, i)
+            if ex is not None and (self._gap_before(i) or self._first_on_page(i)):
+                self.exhibits[i] = ex
+                branch += 1
+            elif (m := parse_marker(pl.line.text)) is not None:
+                self.markers[i] = m
+            branch_of.append(branch)
+
+        self._drop_table_of_contents()
+
+        for b in range(branch + 1):
+            for styles in (("decimal", "section"), ("article",)):
+                lines = [
+                    i for i, m in self.markers.items() if branch_of[i] == b and m.style in styles
+                ]
+                values = [self.markers[i].decimal or (self.markers[i].ordinal,) for i in lines]
+                chain = longest_chain(values)
+                self.accepted.update(lines[k] for k in chain)
+                for a, c in itertools.pairwise(chain):
+                    if decimal_gap(values[a], values[c]):
+                        self.warnings.append(
+                            f"numbering gap before {self.markers[lines[c]].written!r}"
+                            f" (line {lines[c]})"
+                        )
+
+    def _typical_gap(self) -> float:
+        diffs = [
+            b.line.y0 - a.line.y0
+            for a, b in zip(self.lines, self.lines[1:], strict=False)
+            if a.line.page == b.line.page and b.line.y0 > a.line.y0
+        ]
+        if len(diffs) >= 4:
+            return statistics.quantiles(diffs, n=4)[0]  # line spacing, not paragraph gaps
+        return min(diffs) if diffs else 12.0
+
+    def _gap_before(self, i: int) -> bool:
+        if i == 0:
+            return True
+        a, b = self.lines[i - 1].line, self.lines[i].line
+        if a.page != b.page:
+            return False
+        return b.y0 - a.y0 > self.gap * _PARAGRAPH_GAP_FACTOR
+
+    # node creation
+
+    def _unique(self, key: str) -> str:
+        self.used_keys[key] += 1
+        n = self.used_keys[key]
+        if n == 1:
+            return key
+        self.warnings.append(f"duplicate clause key {key!r}; stored as {key}~{n}")
+        return f"{key}~{n}"
+
+    def _add(
+        self,
+        key: str | None,
+        number: str | None,
+        heading: str | None,
+        parent: int | None,
+        line: int,
+        style: str,
+    ) -> int:
+        self.nodes.append(_Node(key, number, heading, parent, line, style))
+        return len(self.nodes) - 1
+
+    def _key_of(self, node: int) -> str:
+        n = self.nodes[node]
+        if n.key is not None:
+            return n.key
+        return f"p{self._para_ordinal(node):04d}"
+
+    def _para_ordinal(self, node: int) -> int:
+        return sum(1 for n in self.nodes[: node + 1] if n.key is None)
+
+    def _new_paragraph(self, line: int, heading: str | None) -> None:
+        if heading is not None:
+            parent = self.branch
+        else:
+            parent = self.heading_para if self.heading_para is not None else self.branch
+        idx = self._add(None, None, heading, parent, line, "paragraph")
+        if heading is not None:
+            self.heading_para = idx
+
+    # numbering
+
+    def _open_decimal(self, m: Marker, line: int, bold: bool) -> None:
+        dec = m.decimal
+        while self.stack:
+            top = self.stack[-1]
+            if top.style == "decimal" and dec[: len(top.decimal)] == top.decimal:
+                break
+            if top.style == "article" and top.ordinal == dec[0]:
+                break
+            self.stack.pop()
+        parent = self.stack[-1].node if self.stack else self.branch
+        heading, _ = split_heading(m.rest, bold)
+        key = self._unique(self.prefix + ".".join(str(d) for d in dec))
+        idx = self._add(key, m.written, heading, parent, line, m.style)
+        self.stack.append(_Frame("decimal", idx, decimal=dec))
+
+    def _open_article(self, m: Marker, line: int, bold: bool) -> bool:
+        self.stack.clear()
+        heading, _ = split_heading(m.rest, bold)
+        key = self._unique(self.prefix + "Article" + m.label)
+        idx = self._add(key, m.written, heading, self.branch, line, "article")
+        self.stack.append(_Frame("article", idx, ordinal=m.ordinal))
+        return True
+
+    def _resolve_list_style(self, m: Marker) -> Marker:
+        """(i), (v), (x) are letters when they continue a letter list."""
+        if not m.style.startswith(("roman", "upper_roman")) or len(m.label) != 1:
+            return m
+        alpha_style = m.style.replace("roman", "alpha")
+        letter = ord(m.label.lower()) - 96
+        for f in reversed(self.stack):
+            if f.style == alpha_style and letter - f.ordinal == 1:
+                return Marker(alpha_style, m.written, m.rest, ordinal=letter, label=m.label)
+        return m
+
+    def _open_list(self, m: Marker, line: int, bold: bool) -> bool:
+        m = self._resolve_list_style(m)
+        for depth in range(len(self.stack) - 1, -1, -1):
+            f = self.stack[depth]
+            if f.style == m.style:
+                step = m.ordinal - f.ordinal
+                if not 1 <= step <= _MAX_LIST_GAP:
+                    return False
+                del self.stack[depth:]
+                break
+        else:
+            if m.ordinal != 1:
+                return False
+        if self.stack:
+            parent: int | None = self.stack[-1].node
+        elif self.nodes and (self.numbered_in_branch or self.nodes[-1].key is None):
+            parent = len(self.nodes) - 1
+        else:
+            parent = self.branch
+        parent_key = self._key_of(parent) if parent is not None else self.prefix.rstrip("/")
+        heading, _ = split_heading(m.rest, bold)
+        key = self._unique(f"{parent_key}({m.label})")
+        idx = self._add(key, m.written, heading, parent, line, m.style)
+        self.stack.append(_Frame(m.style, idx, ordinal=m.ordinal))
+        return True
+
+    def _open_exhibit(self, label: str, rest: str, line: int, bold: bool) -> None:
+        key = self._unique("".join(label.split()))
+        heading, _ = split_heading(rest, bold) if rest else (None, "")
+        idx = self._add(key, label, heading, None, line, "exhibit")
+        self.branch = idx
+        self.prefix = key + "/"
+        self.stack.clear()
+        self.numbered_in_branch = False
+        self.heading_para = None
+
+    # main loop
+
+    def run(self) -> None:
+        for i, pl in enumerate(self.lines):
+            text, bold = pl.line.text, pl.line.bold
+            if self.recitals_end is not None and i == self.recitals_end + 1:
+                self.prefix = ""
+                self.stack.clear()
+                self.numbered_in_branch = False
+            if (ex := self.exhibits.get(i)) is not None:
+                self._open_exhibit(ex[0], ex[1], i, bold)
+                self.styles["exhibit"] += 1
+                continue
+            if self._exhibit_title(i, text, bold):
+                continue
+            if _WITNESS_RE.match(text):
+                self.stack.clear()
+                self.heading_para = None
+                self._new_paragraph(i, None)
+                continue
+            if (m := self.markers.get(i)) is not None and self._try_marker(m, i, bold):
+                self.styles[self.nodes[-1].style] += 1
+                self.numbered_in_branch = True
+                self.heading_para = None
+                continue
+            self._plain_line(i, text, bold)
+
+    def _exhibit_title(self, i: int, text: str, bold: bool) -> bool:
+        """The line after a bare exhibit label is its title when it looks like one."""
+        if not self.nodes or self.branch != len(self.nodes) - 1:
+            return False
+        node = self.nodes[self.branch]
+        if node.heading is not None or node.start_line != i - 1:
+            return False
+        if _is_heading_line(text, bold):
+            node.heading = text.rstrip(".:")
+            return True
+        return False
+
+    def _try_marker(self, m: Marker, i: int, bold: bool) -> bool:
+        if m.style in ("decimal", "section"):
+            if i not in self.accepted:
+                return False
+            self._open_decimal(m, i, bold)
+            return True
+        if m.style == "article":
+            return i in self.accepted and self._open_article(m, i, bold)
+        return self._open_list(m, i, bold)
+
+    def _plain_line(self, i: int, text: str, bold: bool) -> None:
+        if not self.nodes:
+            self._new_paragraph(i, text if _is_heading_line(text, bold) else None)
+            return
+        if self.numbered_in_branch:
+            return  # continuation of the current numbered clause
+        if (
+            self.branch is not None
+            and self.branch == len(self.nodes) - 1
+            and not self._gap_before(i)
+        ):
+            return  # exhibit preamble text stays with the exhibit node
+        if _is_heading_line(text, bold) and self._gap_before(i):
+            self._new_paragraph(i, text)
+        elif self._gap_before(i):
+            self._new_paragraph(i, None)
+
+    # output
+
+    def clauses(self) -> list[Clause]:
+        out: list[Clause] = []
+        ids: list[str] = []
+        levels: list[int] = []
+        labels: list[list[str]] = []
+        for idx, node in enumerate(self.nodes):
+            if node.key is None:
+                self.para_count += 1
+                cid = paragraph_clause_id(self.contract_id, self.para_count)
+            else:
+                cid = numbered_clause_id(self.contract_id, node.key)
+            ids.append(cid)
+            parent = node.parent
+            level = levels[parent] + 1 if parent is not None else 1
+            levels.append(level)
+            label = " ".join(p for p in (node.number, node.heading) if p)
+            path = (labels[parent] if parent is not None else []) + ([label] if label else [])
+            labels.append(path)
+
+            end_line = (
+                self.nodes[idx + 1].start_line - 1
+                if idx + 1 < len(self.nodes)
+                else len(self.lines) - 1
+            )
+            first, last = self.lines[node.start_line], self.lines[end_line]
+            text = "\n".join(pl.line.text for pl in self.lines[node.start_line : end_line + 1])
+            out.append(
+                Clause(
+                    clause_id=cid,
+                    document_id=f"{self.contract_id}:base",
+                    contract_id=self.contract_id,
+                    number=node.number,
+                    heading=node.heading,
+                    heading_path=path,
+                    parent_id=ids[parent] if parent is not None else None,
+                    level=level,
+                    text=text,
+                    page_start=first.line.page,
+                    page_end=last.line.page,
+                    char_start=first.char_start,
+                    char_end=last.char_end,
+                    is_redacted=bool(REDACTION_RE.search(text)),
+                )
+            )
+        return out
+
+
+def build_clause_tree(contract_id: str, content: ExtractedText) -> ParseResult:
+    builder = _Builder(contract_id, content.lines)
+    builder.run()
+    clauses = builder.clauses()
+    for c in clauses:
+        if content.text[c.char_start : c.char_end] != c.text:
+            raise AssertionError(f"{c.clause_id} text does not match its char span")
+    return ParseResult(clauses=clauses, styles=builder.styles, warnings=builder.warnings)

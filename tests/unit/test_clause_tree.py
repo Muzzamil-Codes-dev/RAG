@@ -1,0 +1,326 @@
+from contract_intel.domain.models import Clause
+from contract_intel.ingestion.clause_tree import (
+    ParseResult,
+    build_clause_tree,
+    parse_marker,
+    split_heading,
+)
+from contract_intel.ingestion.extract import Line, build_text
+
+# parse_marker
+
+
+def test_decimal_marker_with_trailing_dot() -> None:
+    m = parse_marker("3.2.1. EIT is in charge")
+    assert m is not None
+    assert (m.style, m.written, m.rest) == ("decimal", "3.2.1.", "EIT is in charge")
+    assert m.decimal == (3, 2, 1)
+
+
+def test_decimal_marker_without_dot() -> None:
+    m = parse_marker("14.2 Notices")
+    assert m is not None and m.decimal == (14, 2)
+
+
+def test_article_marker_with_roman_numeral() -> None:
+    m = parse_marker("ARTICLE IV PAYMENT")
+    assert m is not None
+    assert (m.style, m.written, m.ordinal, m.rest) == ("article", "ARTICLE IV", 4, "PAYMENT")
+
+
+def test_section_marker_feeds_decimal_numbering() -> None:
+    m = parse_marker("Section 2.3 Fees")
+    assert m is not None
+    assert (m.style, m.written, m.decimal) == ("section", "Section 2.3", (2, 3))
+
+
+def test_paren_letter_and_roman_markers() -> None:
+    a = parse_marker("(a) the Services")
+    i = parse_marker("(iv) any claim")
+    assert a is not None and (a.style, a.ordinal) == ("alpha", 1)
+    assert i is not None and (i.style, i.ordinal) == ("roman", 4)
+
+
+def test_close_paren_number_marker() -> None:
+    m = parse_marker("9) Cremer's liability")
+    assert m is not None and (m.style, m.ordinal) == ("num_paren", 9)
+
+
+def test_plain_number_followed_by_lowercase_is_not_marker() -> None:
+    assert parse_marker("30 days after the Effective Date") is None
+
+
+def test_year_like_number_is_not_marker() -> None:
+    assert parse_marker("2019. All rights reserved") is None
+
+
+# split_heading
+
+
+def test_caps_rest_is_heading() -> None:
+    assert split_heading("TERMINATION", bold=False) == ("TERMINATION", "")
+
+
+def test_inline_title_case_heading_ending_in_period() -> None:
+    assert split_heading("Notices. Any notice shall be in writing.", bold=False) == (
+        "Notices",
+        "Any notice shall be in writing.",
+    )
+
+
+def test_sentence_is_not_heading() -> None:
+    assert split_heading("The Supplier shall deliver the Products.", bold=False) == (
+        None,
+        "The Supplier shall deliver the Products.",
+    )
+
+
+def test_trailing_colon_heading() -> None:
+    assert split_heading("SERVERS:", bold=False) == ("SERVERS", "")
+
+
+# build_clause_tree
+
+
+def tree(*rows: str | tuple[str, dict[str, object]]) -> ParseResult:
+    """Lines 12pt apart on page 1 unless overridden; '' inserts a paragraph gap."""
+    lines = []
+    y = 50.0
+    page = 1
+    for row in rows:
+        text, kw = (row, {}) if isinstance(row, str) else row
+        if text == "":
+            y += 30
+            continue
+        page = int(kw.get("page", page))  # type: ignore[call-overload]
+        y = float(kw.get("y", y))  # type: ignore[arg-type]
+        bold = bool(kw.get("bold", False))
+        lines.append(Line(page=page, x0=72, y0=y, x1=500, y1=y + 10, text=text, bold=bold))
+        y += 12
+    return build_clause_tree("C001", build_text(lines, page_count=page))
+
+
+def ids(result: ParseResult) -> list[str]:
+    return [c.clause_id for c in result.clauses]
+
+
+def by_id(result: ParseResult, clause_id: str) -> Clause:
+    return next(c for c in result.clauses if c.clause_id == clause_id)
+
+
+def test_decimal_hierarchy() -> None:
+    r = tree(
+        "1. DEFINITIONS", "1.1 Term means x.", "1.2 Fee means y.", "2. TERM", "2.1 Starts now."
+    )
+    assert ids(r) == ["C001:1", "C001:1.1", "C001:1.2", "C001:2", "C001:2.1"]
+    assert by_id(r, "C001:1.2").parent_id == "C001:1"
+    assert by_id(r, "C001:1.2").level == 2
+    assert by_id(r, "C001:2").heading == "TERM"
+
+
+def test_continuation_lines_belong_to_clause() -> None:
+    r = tree("1. Payment. The Customer shall pay", "30 days after invoice.", "2. Term. Ends.")
+    assert by_id(r, "C001:1").text == "1. Payment. The Customer shall pay\n30 days after invoice."
+
+
+def test_article_parents_decimal_sections() -> None:
+    r = tree("ARTICLE IV PAYMENT", "4.1 Fees are due.", "4.2 Taxes are extra.")
+    assert ids(r) == ["C001:ArticleIV", "C001:4.1", "C001:4.2"]
+    assert by_id(r, "C001:4.1").parent_id == "C001:ArticleIV"
+    assert by_id(r, "C001:ArticleIV").heading == "PAYMENT"
+
+
+def test_section_keyword_uses_decimal_id() -> None:
+    r = tree("Section 2.1 Fees.", "Section 2.2 Taxes.")
+    assert ids(r) == ["C001:2.1", "C001:2.2"]
+    assert by_id(r, "C001:2.2").number == "Section 2.2"
+
+
+def test_lettered_and_roman_sub_items_nest() -> None:
+    r = tree(
+        "14. TERMINATION",
+        "14.2 Either party may terminate if:",
+        "(a) the other party breaches;",
+        "(i) a payment term; or",
+        "(ii) a delivery term;",
+        "(b) the other party is insolvent.",
+    )
+    assert ids(r)[2:] == ["C001:14.2(a)", "C001:14.2(a)(i)", "C001:14.2(a)(ii)", "C001:14.2(b)"]
+    assert by_id(r, "C001:14.2(a)(ii)").parent_id == "C001:14.2(a)"
+    assert by_id(r, "C001:14.2(b)").parent_id == "C001:14.2"
+
+
+def test_i_after_h_is_a_letter_not_roman() -> None:
+    items = [f"({c}) item {c};" for c in "abcdefghij"]
+    r = tree("1. List:", *items)
+    assert ids(r)[-2:] == ["C001:1(i)", "C001:1(j)"]
+    assert by_id(r, "C001:1(i)").parent_id == "C001:1"
+
+
+def test_out_of_sequence_letter_is_continuation_text() -> None:
+    r = tree("1. As set out in Section 4.2", "(b) hereof, the Supplier shall comply.")
+    assert ids(r) == ["C001:1"]
+
+
+def test_out_of_sequence_decimal_is_continuation_text() -> None:
+    r = tree("1. Term. This lasts until", "15. December 2025 unless renewed.", "2. Fees.")
+    assert ids(r) == ["C001:1", "C001:2"]
+
+
+def test_small_numbering_gap_is_accepted_with_warning() -> None:
+    r = tree("2. Services", "2.1 One.", "2.2 Two.", "2.4 Four.")
+    assert "C001:2.4" in ids(r)
+    assert any("gap" in w for w in r.warnings)
+
+
+def test_exhibit_starts_new_top_level_branch() -> None:
+    r = tree("1. Scope.", "2. Term.", "", "EXHIBIT A", "SERVICE LEVELS", "1. Availability.")
+    assert ids(r) == ["C001:1", "C001:2", "C001:ExhibitA", "C001:ExhibitA/1"]
+    exhibit = by_id(r, "C001:ExhibitA")
+    assert exhibit.parent_id is None and exhibit.level == 1
+    assert by_id(r, "C001:ExhibitA/1").parent_id == "C001:ExhibitA"
+
+
+def test_sec_exhibit_label_at_document_start_is_not_branch() -> None:
+    r = tree("Exhibit 10.8", "SUPPLY AGREEMENT", "", "1. Scope.")
+    assert "C001:Exhibit10.8" not in ids(r)
+
+
+def test_exhibit_reference_inside_sentence_is_not_branch() -> None:
+    r = tree("1. Lead times will be as detailed in", "APPENDIX C and shall be reviewed.")
+    assert ids(r) == ["C001:1"]
+
+
+def test_unnumbered_preamble_becomes_paragraphs() -> None:
+    r = tree(
+        "SUPPLY AGREEMENT",
+        "",
+        "This Agreement is made",
+        "between A and B, each",
+        "a company.",
+        "",
+        "WHEREAS A makes products",
+        "and B wishes to buy",
+        "them.",
+        "",
+        "1. Scope.",
+    )
+    assert ids(r) == ["C001:p0001", "C001:p0002", "C001:p0003", "C001:1"]
+    assert by_id(r, "C001:p0001").heading == "SUPPLY AGREEMENT"
+
+
+def test_redaction_markers_set_is_redacted() -> None:
+    r = tree(
+        "1. Price is [***].",
+        "2. Volume is {***}.",
+        "3. Term is * * *.",
+        "4. Cap is [ * * * ].",
+        "5. Plain.",
+    )
+    assert [c.is_redacted for c in r.clauses] == [True, True, True, True, False]
+
+
+def test_clause_text_matches_char_span_and_pages() -> None:
+    r = tree(
+        "1. Start.", ("1.1 Spans", {"page": 1}), ("onto page two.", {"page": 2, "y": 50}), "2. End."
+    )
+    c = by_id(r, "C001:1.1")
+    assert c.text == "1.1 Spans\nonto page two."
+    assert (c.page_start, c.page_end) == (1, 2)
+    assert c.char_end - c.char_start == len(c.text)
+
+
+def test_heading_path_includes_ancestors() -> None:
+    r = tree("14. TERMINATION", "14.2 Notice. Either party may terminate.")
+    assert by_id(r, "C001:14.2").heading_path == ["14. TERMINATION", "14.2 Notice"]
+
+
+def test_duplicate_ids_get_suffix_and_warning() -> None:
+    r = tree("1. Scope.", "", "EXHIBIT A", "1. Prices.", "", "EXHIBIT A", "1. Prices again.")
+    assert ids(r) == [
+        "C001:1",
+        "C001:ExhibitA",
+        "C001:ExhibitA/1",
+        "C001:ExhibitA~2",
+        "C001:ExhibitA~2/1",
+    ]
+    assert any("duplicate" in w for w in r.warnings)
+
+
+def test_styles_are_reported() -> None:
+    r = tree("ARTICLE I GENERAL", "1.1 Text.", "(a) item;")
+    assert set(r.styles) == {"article", "decimal", "alpha"}
+
+
+def test_first_number_in_document_need_not_be_one() -> None:
+    r = tree("3. Fees.", "4. Term.")
+    assert ids(r) == ["C001:3", "C001:4"]
+
+
+def test_section_reference_followed_by_lowercase_is_not_marker() -> None:
+    assert parse_marker("Section 17.1 may only be changed further") is None
+
+
+def test_stray_early_number_does_not_block_real_numbering() -> None:
+    r = tree(
+        "WHEREAS the parties agree that",
+        "17.1 Units Shall Be Counted Monthly",
+        "",
+        "1. Scope.",
+        "2. Term.",
+        "3. Fees.",
+    )
+    assert ids(r)[-3:] == ["C001:1", "C001:2", "C001:3"]
+    assert "C001:17.1" not in ids(r)
+
+
+def test_exhibit_label_wrapped_from_sentence_is_not_branch() -> None:
+    r = tree("1. Lead times are as set out in", "APPENDIX C.", "2. Fees.")
+    assert ids(r) == ["C001:1", "C001:2"]
+
+
+def test_numeric_sec_exhibit_label_with_suffix_is_not_branch() -> None:
+    r = tree("Exhibit 10(xiv)", "MASTER SERVICES AGREEMENT", "", "1. Scope.")
+    assert not any("Exhibit10" in i for i in ids(r))
+
+
+def test_table_of_contents_does_not_capture_numbering() -> None:
+    headings = ["DEFINITIONS", "TERM", "FEES", "TERMINATION", "NOTICES", "GENERAL"]
+    toc = [f"{n}. {h}" for n, h in enumerate(headings, start=1)]
+    body = [f"{n}. {h}. The parties agree on {h.lower()}." for n, h in enumerate(headings, start=1)]
+    r = tree("TABLE OF CONTENTS", *toc, "", *body)
+    assert ids(r) == ["C001:p0001"] + [f"C001:{n}" for n in range(1, 7)]
+    assert by_id(r, "C001:p0001").heading == "TABLE OF CONTENTS"
+    assert by_id(r, "C001:3").text == "3. FEES. The parties agree on fees."
+    assert any("table of contents" in w for w in r.warnings)
+
+
+def test_numbered_recitals_get_their_own_branch() -> None:
+    r = tree(
+        "SERVICE AGREEMENT",
+        "",
+        "1. The Trust offers Funds.",
+        "2. The Administrator services Plans.",
+        "Accordingly, the parties hereto agree as follows:",
+        "1. Services. Administrator shall service.",
+        "2. Fees. Trust shall pay.",
+        "3. Term. One year.",
+    )
+    assert ids(r)[-5:] == [
+        "C001:Recitals/1",
+        "C001:Recitals/2",
+        "C001:1",
+        "C001:2",
+        "C001:3",
+    ]
+
+
+def test_as_follows_inside_a_clause_is_not_end_of_recitals() -> None:
+    r = tree(
+        "1. Fees. Fees are payable monthly.",
+        "(a) one half in January;",
+        "2. Pricing. The parties agree as follows:",
+        "(a) prices are fixed;",
+        "3. Term. One year.",
+    )
+    assert not any("Recitals" in i for i in ids(r))
