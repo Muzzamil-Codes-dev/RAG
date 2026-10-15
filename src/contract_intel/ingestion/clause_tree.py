@@ -38,6 +38,9 @@ _SEC_PREAMBLE_LINES = 5
 _TOC_MIN_RUN = 6
 _TOC_MAX_WORDS = 12
 _TOC_MAX_GROUP_LINES = 2
+_MIN_ROMAN_SECTIONS = 3
+_SECTION_STYLES = ("decimal", "section", "article", "roman_section")
+_DOT_LEADER_RE = re.compile(r"(?:\.\s*){3,}\d*\s*$")
 
 _DECIMAL_RE = re.compile(
     r"^(\d{1,3}[A-Z]?(?:\.\d{1,3}[A-Z]?)*)(\.?)(?:\s+(.*)|(?<=\d)([A-Za-z].*))?$"
@@ -199,6 +202,16 @@ def _list_marker(label: str, open_paren: bool, close: str, rest: str) -> Marker 
             base + form, written, rest, ordinal=26 + ord(label[0].lower()) - 96, label=label
         )
     return None
+
+
+def _strip_leader(rest: str) -> str:
+    """'TRAINING . . . . . 5' -> 'TRAINING' (table-of-contents dot leaders)."""
+    return _DOT_LEADER_RE.sub("", rest).strip()
+
+
+def _is_heading_only(rest: str) -> bool:
+    rest = _strip_leader(rest)
+    return bool(rest) and split_heading(rest, False) == (rest.rstrip(".:").strip(), "")
 
 
 def _letters(s: str) -> str:
@@ -382,13 +395,11 @@ class _Builder:
 
     def _drop_table_of_contents(self) -> None:
         """A dense run of heading-only numbered lines whose numbers recur later is a ToC."""
-        numbered = sorted(
-            i for i, m in self.markers.items() if m.style in ("decimal", "section", "article")
-        )
+        numbered = sorted(i for i, m in self.markers.items() if m.style in _SECTION_STYLES)
         runs: list[list[int]] = []
         for i in numbered:
             m = self.markers[i]
-            if len(m.rest.split()) > _TOC_MAX_WORDS:
+            if len(_strip_leader(m.rest).split()) > _TOC_MAX_WORDS:
                 continue
             prev = self.markers[runs[-1][-1]] if runs else None
             follows = (
@@ -446,7 +457,17 @@ class _Builder:
 
     def _plan(self) -> None:
         """Find exhibit branches, then the longest consistent numbering chain in each."""
-        self.recitals_end = self._find_recitals_end()
+        roman_headings = sum(
+            1
+            for pl in self.lines
+            if (m := parse_marker(pl.line.text)) is not None
+            and m.style == "upper_roman_dot"
+            and _is_heading_only(m.rest)
+        )
+        # Numbered recitals are a decimal-restart problem; roman-section documents restart
+        # their item numbering by design, so the recitals split does not apply.
+        if roman_headings < _MIN_ROMAN_SECTIONS:
+            self.recitals_end = self._find_recitals_end()
         if self.recitals_end is not None:
             self.prefix = "Recitals/"
         branch_of: list[int] = []
@@ -459,21 +480,39 @@ class _Builder:
                 self.exhibits[i] = ex
                 branch += 1
             elif (m := parse_marker(pl.line.text)) is not None:
+                if m.style == "upper_roman_dot" and _is_heading_only(m.rest):
+                    # "IV. TRAINING": a candidate top-level section, confirmed by the chain.
+                    m = Marker(
+                        "roman_section",
+                        m.written,
+                        _strip_leader(m.rest),
+                        ordinal=m.ordinal,
+                        label=m.label,
+                    )
                 self.markers[i] = m
             branch_of.append(branch)
 
         self._drop_table_of_contents()
 
         for b in range(branch + 1):
-            for styles in (("decimal", "section"), ("article",)):
+            roman_backbone = False
+            for styles in (("roman_section",), ("article",), ("decimal", "section")):
                 lines = [
                     i for i, m in self.markers.items() if branch_of[i] == b and m.style in styles
                 ]
+                if styles == ("decimal", "section") and roman_backbone:
+                    # Under roman sections, "1." items restart inside each section: they are
+                    # list items, not a competing section numbering.
+                    lines = [i for i in lines if len(self.markers[i].decimal) > 1]
                 values = [marker_number(self.markers[i]) for i in lines]
                 rests = [self.markers[i].rest for i in lines]
                 strong = [r[:1].isupper() or r[:1] == '"' for r in rests]
                 headed = [split_heading(r, False) == (r.rstrip(".:").strip(), "") for r in rests]
                 chain = longest_chain(values, strong, headed)
+                if styles == ("roman_section",):
+                    roman_backbone = len(chain) >= _MIN_ROMAN_SECTIONS
+                    if not roman_backbone:
+                        continue
                 self.accepted.update(lines[k] for k in chain)
                 for a, c in itertools.pairwise(chain):
                     if decimal_gap(values[a], values[c]):
@@ -538,7 +577,7 @@ class _Builder:
         count, so later paragraphs are not swallowed as continuation text.
         """
         node = self.nodes[-1]
-        if node.style in ("decimal", "section", "article") or node.parent == self.branch:
+        if node.style in _SECTION_STYLES or node.parent == self.branch:
             return True
         return any(f.style in ("decimal", "article") for f in self.stack)
 
@@ -573,8 +612,9 @@ class _Builder:
     def _open_article(self, m: Marker, line: int, bold: bool) -> bool:
         self.stack.clear()
         heading, _ = split_heading(m.rest, bold)
-        key = self._unique(self.prefix + "Article" + m.label)
-        idx = self._add(key, m.written, heading, self.branch, line, "article")
+        name = m.label if m.style == "roman_section" else "Article" + m.label
+        key = self._unique(self.prefix + name)
+        idx = self._add(key, m.written, heading, self.branch, line, m.style)
         self.stack.append(_Frame("article", idx, ordinal=m.ordinal))
         return True
 
@@ -702,24 +742,23 @@ class _Builder:
                 self._open_decimal(m, i, bold)
                 return True
             # "1." / "2." items under a decimal clause (8.5 Rebates) are a list, not sections.
-            if (
-                m.style == "decimal"
-                and len(m.decimal) == 1
-                and not m.letters
-                and any(f.style == "decimal" for f in self.stack)
-            ):
+            if m.style == "decimal" and len(m.decimal) == 1 and not m.letters and self.stack:
                 item = Marker("num_dot", m.written, m.rest, ordinal=m.decimal[0], label=m.label)
                 return self._open_list(item, i, bold)
             return False
         if m.style == "article":
             return i in self.accepted and self._open_article(m, i, bold)
+        if m.style == "roman_section":
+            if i in self.accepted:
+                return self._open_article(m, i, bold)
+            m = Marker("upper_roman_dot", m.written, m.rest, ordinal=m.ordinal, label=m.label)
         return self._open_list(m, i, bold)
 
     def _group_heading(self, i: int, text: str, bold: bool) -> bool:
         """An unnumbered heading ("Dispute Resolution") right before a numbered section."""
         nxt = i + 1
         starts_section = nxt in self.exhibits or (
-            nxt in self.accepted and self.markers[nxt].style in ("decimal", "section", "article")
+            nxt in self.accepted and self.markers[nxt].style in _SECTION_STYLES
         )
         return starts_section and self._gap_before(i) and _is_heading_line(text, bold)
 

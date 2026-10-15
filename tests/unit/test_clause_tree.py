@@ -574,3 +574,50 @@ def test_paragraph_after_list_in_unnumbered_region_is_not_swallowed() -> None:
     assert by_id(r, "C001:p0001(ii)").text == "(ii) an accumulation."
     assert by_id(r, "C001:p0002").text == '"Business Hours" means Monday to Friday.'
     assert by_id(r, "C001:p0003").heading == "TABLE OF CONTENTS"
+
+
+def test_roman_sections_with_restarting_items() -> None:
+    r = tree(
+        "I. APPOINTMENT",
+        "A. We grant you a license.",
+        "B. You must meet conditions:",
+        "1. First condition;",
+        "2. Second condition.",
+        "II. TERM AND RENEWAL",
+        "A. The term is ten years.",
+        "B. You may renew if:",
+        "1. You comply;",
+        "III. TRAINING",
+        "A. We train you.",
+    )
+    assert ids(r) == [
+        "C001:I", "C001:I(A)", "C001:I(B)", "C001:I(B)(1)", "C001:I(B)(2)",
+        "C001:II", "C001:II(A)", "C001:II(B)", "C001:II(B)(1)",
+        "C001:III", "C001:III(A)",
+    ]  # fmt: skip
+    assert by_id(r, "C001:II").heading == "TERM AND RENEWAL"
+
+
+def test_roman_table_of_contents_with_dot_leaders_is_skipped() -> None:
+    toc = [f"{x}. {h}. . . . . . . . {n}" for n, (x, h) in enumerate(
+        [("I", "APPOINTMENT"), ("II", "TERM"), ("III", "TRAINING"), ("IV", "MARKS"),
+         ("V", "MANUALS"), ("VI", "FEES")], start=1)]  # fmt: skip
+    body = ["", "I. APPOINTMENT", "A. Text.", "II. TERM", "A. Text.", "III. TRAINING",
+            "A. Text.", "IV. MARKS", "A. Text.", "V. MANUALS", "A. Text.",
+            "VI. FEES", "A. Text."]  # fmt: skip
+    r = tree("TABLE OF CONTENTS", *toc, *body)
+    assert [i for i in ids(r) if "(" not in i and not i.startswith("C001:p")] == [
+        f"C001:{x}" for x in ("I", "II", "III", "IV", "V", "VI")
+    ]
+    assert by_id(r, "C001:I").page_start == 1 and by_id(r, "C001:I").text.startswith(
+        "I. APPOINTMENT"
+    )
+
+
+def test_letter_i_inside_roman_section_is_a_letter() -> None:
+    letters = [f"{c}. Item {c} text." for c in "ABCDEFGH"]
+    r = tree(
+        "I. GENERAL", "II. QUALITY", *letters, "I. All inventory must conform.", "III. INSURANCE"
+    )
+    assert by_id(r, "C001:II(I)").parent_id == "C001:II"
+    assert "C001:III" in ids(r)
