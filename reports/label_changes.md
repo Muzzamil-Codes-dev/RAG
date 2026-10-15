@@ -61,14 +61,11 @@ Notes text was not edited, so Q057/Q058/Q061/Q062 notes still name the old claus
 | Q100 | Which terms control if a Master Purchase Commitment conflicts with this agreement? | If a purchase commitment and the main agreement disagree, which wins? |
 | Q108 | How long does the agreement and its license remain in effect if fees are paid and it is not otherwise terminated? | How long can Sparkling keep using the software if it keeps paying? |
 
-## Not applied: NEEDS RAS
+## Not applied
 
-| id | issue | recommendation |
+| id | issue | outcome |
 |-|-|-|
-| Q071 | Approved flip to near_miss=true not applied. C005 3.5 reads "FUSION shall pay such invoice within [***]"; the deadline is redacted in the right clause and no other clause in C005 tempts a wrong answer. My recommendation came from the note ("do not borrow a deadline from another contract"), not the text. | Keep false. Tagged requires=redaction. |
-| Q069 | Near-miss with no identifiable trap clause in C002; the note's "general pharmaceutical purpose" does not point to a specific clause. Validator warns. | Name the trap clause or set near_miss=false. |
-| Q006, Q007, Q008, Q013, Q038, Q039, Q045, Q046, Q048, Q057, Q058, Q059 | 12 dev questions use hold-out contracts (C007, C011, C015, C022, C024), which contradicts "dev on non-hold-out contracts". All except Q013 (which mixes C002 and C007) could legally move to test. | Move the 11 to test and draft fewer new hold-out questions, or replace them in dev. Your call before the test set is frozen. |
-| near-miss count | 11 of 26 no_answer questions: Q066, Q069, Q070, Q072, Q074, Q076 plus the drafted Q124, Q125, Q130, Q131, Q132. The no_answer category is now 26 against a target of 20, so "half near-miss" is 13. | Decide Q071 and Q069; consider whether all 26 no_answer questions are needed. |
+| Q071 | Approved flip to near_miss=true not applied. C005 3.5 reads "FUSION shall pay such invoice within [***]"; the deadline is redacted in the right clause and no other clause in C005 tempts a wrong answer. My recommendation came from the note ("do not borrow a deadline from another contract"), not the text. | Kept false by Ras. Tagged requires=redaction. |
 
 ## Agent-drafted additions
 
@@ -99,18 +96,42 @@ Notes for the harness:
 - Q134 is a portfolio test question. Its notes say `scope: holdout register (C007, C011, C015, C022, C024)`: it must be answered from a register holding only the five hold-out contracts, per CLAUDE.md.
 - Q134 reuses C015's governing-law clause, which Q018 (exact, test) also cites: the same fact, asked through the register rather than retrieval.
 
-## Counts after these changes
+## Decisions of 15 Oct 2026 (second round)
 
-136 questions: 96 dev / 40 test. Test uses only hold-out contracts.
+**Two-way split rule.** Test questions use only hold-out contracts; dev questions use only non-hold-out contracts (contract_ids, evidence and distractor_evidence all count). `check_split_rule` in `src/contract_intel/evaluation/gold.py` enforces both directions and `validate_gold.py` fails on either; unit tests cover both directions and distractor contracts. CLAUDE.md states the rule.
+
+| id | change |
+|-|-|
+| Q006, Q007, Q008, Q038, Q039, Q045, Q046, Q048, Q057, Q058, Q059 | split dev -> test (all on hold-out contracts only) |
+| Q013 | split dev -> test and relabelled: it compared C002 (dev) with C007 (hold-out), so it fit neither split. The C002 side (Article 5(2), 60 days) was replaced by C022 p2 4.1 ("the party in breach shall have the right to cure such breach within thirty (30) days after receipt of written notice"). New question: "Compare the breach-cure periods in C007 and C022." Answer: both 30 days. Approved by Ras. |
+
+**Q069: trap clause named, near_miss kept true.** Two C002 preamble recitals on page 1 (unnumbered) added as distractor_evidence:
+- "Ultragenyx is a biotechnology company committed to bringing life-enhancing therapeutics for patients with rare and ultra-rare genetic diseases, also known as orphan diseases". This invites answering that the Field is rare or orphan diseases.
+- "Ultragenyx intends to process the Product into a pharmaceutical product in the meaning of Sec. 2 German Pharmaceuticals Act". This is the "general pharmaceutical purpose" the note warns about; the same recital defines the Purpose by reference to the Field.
+
+The Field itself is redacted in Article 1(2), so the correct answer is still that it is redacted.
+
+**Q134.** Register scoring is not built. TODO in docs/LIMITATIONS.md §8 and a skipped test in `tests/unit/test_portfolio_scope.py`: test-split portfolio questions must be scored against a register restricted to the hold-out contracts.
+
+**Over-target categories** are kept as they are (no trimming).
+
+**questions.proposed.csv** is committed as a record of what was proposed in the first review round. It is superseded by `questions.csv` and must not be used as gold.
+
+## Final counts
+
+136 questions: 84 dev / 52 test. Validator: 0 errors, 5 warnings (all known parser cases in reports/parser_issues_from_gold.md). No question breaks the two-way split rule.
 
 | category | dev | test | total | target |
 |-|-|-|-|-|
 | exact | 16 | 4 | 20 | 20 |
 | paraphrase | 14 | 6 | 20 | 20 |
 | numeric | 5 | 15 | 20 | 15 |
-| no_answer | 22 | 4 | 26 | 20 |
-| multi_clause | 12 | 2 | 14 | 12 |
-| clause_number | 8 | 2 | 10 | 8 |
+| no_answer | 19 | 7 | 26 | 20 |
+| multi_clause | 7 | 7 | 14 | 12 |
+| clause_number | 5 | 5 | 10 | 8 |
 | negation | 4 | 4 | 8 | 8 |
-| comparison | 6 | 2 | 8 | 8 |
+| comparison | 5 | 3 | 8 | 8 |
 | portfolio | 9 | 1 | 10 | 9 |
+| **total** | **84** | **52** | **136** | **120** |
+
+No-answer near-misses: 11 of 26 (Q066, Q069, Q070, Q072, Q074, Q076, Q124, Q125, Q130, Q131, Q132); dev 9, test 2.

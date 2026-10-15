@@ -208,6 +208,28 @@ def category_counts(records: list[dict[str, Any]]) -> list[CategoryCount]:
     return rows
 
 
+def check_split_rule(records: list[dict[str, Any]], holdouts: set[str]) -> list[Issue]:
+    """Test questions use only hold-out contracts; dev questions use none.
+
+    A question uses every contract it names and every contract its evidence or
+    distractor evidence comes from.
+    """
+    issues: list[Issue] = []
+    for rec in records:
+        used: set[str] = set(rec.get("contract_ids") or [])
+        used |= {str(e.get("contract_id")) for _, e in _spans(rec)}
+        qid = str(rec.get("question_id", "?"))
+        if rec.get("split") == "test" and not used <= holdouts:
+            issues.append(
+                Issue("error", qid, f"test question uses non-holdout {sorted(used - holdouts)}")
+            )
+        elif rec.get("split") == "dev" and used & holdouts:
+            issues.append(
+                Issue("error", qid, f"dev question uses holdout {sorted(used & holdouts)}")
+            )
+    return issues
+
+
 # quotes
 
 

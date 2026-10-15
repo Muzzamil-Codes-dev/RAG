@@ -6,6 +6,7 @@ from contract_intel.evaluation.gold import (
     category_counts,
     check_clause_numbers,
     check_quotes,
+    check_split_rule,
     load_gold,
     map_gold,
     normalise_for_match,
@@ -370,3 +371,44 @@ def test_mapping_keeps_distractors_out_of_gold_hits() -> None:
     assert mapped["distractor_clause_ids"] == ["C001:14.2"]
     [answered] = map_gold([record(question_id="Q002")], text_for, clauses_for)
     assert answered["gold_clause_ids"] == ["C001:14.2"] and answered["distractor_clause_ids"] == []
+
+
+# split rule (test only on holdout contracts, dev only on non-holdout)
+
+HOLDOUTS = {"C002"}
+DEV_ON_HOLDOUT = ["error: dev question uses holdout ['C002']"]
+
+
+def test_split_rule_accepts_dev_on_non_holdout_and_test_on_holdout() -> None:
+    dev = record()
+    test = record(
+        question_id="Q002",
+        split="test",
+        contract_ids=["C002"],
+        evidence=[{"contract_id": "C002", "page": 1, "quote": "x", "clause_number": "1"}],
+    )
+    assert check_split_rule([dev, test], HOLDOUTS) == []
+
+
+def test_split_rule_rejects_test_question_on_non_holdout() -> None:
+    issues = check_split_rule([record(split="test")], HOLDOUTS)
+    assert messages(issues) == ["error: test question uses non-holdout ['C001']"]
+
+
+def test_split_rule_rejects_dev_question_on_holdout() -> None:
+    r = record(
+        contract_ids=["C001", "C002"],
+        evidence=[{"contract_id": "C002", "page": 1, "quote": "x", "clause_number": "1"}],
+    )
+    assert messages(check_split_rule([r], HOLDOUTS)) == DEV_ON_HOLDOUT
+
+
+def test_split_rule_counts_distractor_contracts() -> None:
+    r = record(
+        category="no_answer",
+        answer=None,
+        evidence=[],
+        near_miss=True,
+        distractor_evidence=[{"contract_id": "C002", "page": 1, "quote": "x", "clause_number": ""}],
+    )
+    assert messages(check_split_rule([r], HOLDOUTS)) == DEV_ON_HOLDOUT

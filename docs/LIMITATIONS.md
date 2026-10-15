@@ -140,6 +140,18 @@ the reference instead of the heading, cites a clause that does not exist (there 
 against the parsed clause tree and report unresolvable references instead of guessing.
 Gold labels use the printed heading number, never a cross-reference.
 
+## 8. TODO: portfolio test questions need a hold-out-only register
+
+**Example:** Q134 (test, portfolio, governing law) asks across the register. Its notes
+scope it to `holdout register (C007, C011, C015, C022, C024)`.
+
+**Impact:** Scored against the full 25-contract register, a test portfolio answer would
+aggregate dev contracts, breaking the split rule. Register scoring does not exist yet.
+
+**TODO:** When portfolio evaluation is built, score test-split portfolio questions against
+a register restricted to the hold-out contracts. `tests/unit/test_portfolio_scope.py`
+holds a skipped test stating this requirement; un-skip it with the implementation.
+
 ## Hold-out findings retained without further tuning
 
 C007 and C015 exposed the roman-section and exhibit-heading failure classes but were

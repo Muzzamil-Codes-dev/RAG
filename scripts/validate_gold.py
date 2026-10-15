@@ -24,6 +24,7 @@ from contract_intel.evaluation.gold import (
     category_counts,
     check_clause_numbers,
     check_quotes,
+    check_split_rule,
     load_gold,
     validate_records,
 )
@@ -105,23 +106,8 @@ def main() -> int:
     _print_issues("Clause numbers (labelled vs parser at the quote)", numbers)
 
     holdouts = {cid for cid, r in _manifest().items() if r["holdout"] == "yes"}
-    split_rule = []
-    for r in records:
-        if r.get("split") != "test":
-            continue
-        used = set(r.get("contract_ids") or []) | {
-            e["contract_id"]
-            for e in (r.get("evidence") or []) + (r.get("distractor_evidence") or [])
-        }
-        if not used <= holdouts:
-            split_rule.append(
-                Issue(
-                    "error",
-                    str(r.get("question_id")),
-                    f"test question uses non-holdout {sorted(used - holdouts)}",
-                )
-            )
-    _print_issues("Split rule (test questions use only holdout contracts)", split_rule)
+    split_rule = check_split_rule(records, holdouts)
+    _print_issues("Split rule (test only holdout contracts, dev none)", split_rule)
     structure += split_rule
     if bad:
         print(f"  ({len(bad)} questions with structural errors were not quote-checked)")
