@@ -1,0 +1,302 @@
+"""PDF text extraction with PyMuPDF.
+
+Produces one normalised full text per contract plus the visual lines it was built from,
+each with page, bbox, font size, bold flag and char offsets into the full text.
+Running headers/footers and page numbers are removed; words split across lines by a
+hyphen are rejoined when the whole word occurs elsewhere in the document.
+"""
+
+from __future__ import annotations
+
+import bisect
+import itertools
+import math
+import re
+from collections import defaultdict
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+
+import pymupdf
+
+# Characters EDGAR PDFs use in place of plain ones.
+_CHAR_MAP = str.maketrans({"\xa0": " ", "\u037e": ";", "\u2009": " ", "\u202f": " "})
+_SOFT_HYPHEN = "\xad"
+_INTERNAL_GAP_RE = re.compile(r"\S {3,}(?=\S)")
+
+_PAGE_OF_RE = re.compile(r"^page\s+\d+(\s+of\s+\d+)?$", re.IGNORECASE)
+_DASHED_NUMBER_RE = re.compile("^[-\u2013\u2014]\\s*\\d{1,3}\\s*[-\u2013\u2014]$")
+_BARE_NUMBER_RE = re.compile(r"^\d{1,3}$")
+_PREFIXED_NUMBER_RE = re.compile(r"^[A-Z]{1,2}\s*-\s*\d{1,3}$")  # exhibit pages: "E - 12"
+
+_EDGE_LINES = 3  # lines from the top/bottom of a page that can be running headers/footers
+_MIN_RUNNING_LETTERS = 4
+_FRAGMENT_Y_TOLERANCE = 2.5
+_COLUMN_GAP_PT = 30.0
+_TABLE_MIN_LINES = 3
+
+
+@dataclass(frozen=True)
+class Line:
+    page: int
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+    text: str
+    size: float = 10.0
+    bold: bool = False
+    indent: int = 0
+    col_gaps: int = 0
+
+
+@dataclass(frozen=True)
+class PageInfo:
+    number: int
+    width: float
+    height: float
+
+
+@dataclass(frozen=True)
+class PlacedLine:
+    line: Line
+    char_start: int
+    char_end: int
+
+
+@dataclass(frozen=True)
+class RemovedLine:
+    line: Line
+    reason: str  # "page_number" | "running"
+
+
+@dataclass
+class ExtractedText:
+    text: str
+    lines: list[PlacedLine]
+    page_count: int
+    _starts: list[int] = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        self._starts = [pl.char_start for pl in self.lines]
+
+    def page_for_offset(self, offset: int) -> int:
+        i = bisect.bisect_right(self._starts, offset) - 1
+        return self.lines[max(i, 0)].line.page
+
+
+@dataclass
+class ExtractedDocument:
+    source: Path
+    pages: list[PageInfo]
+    content: ExtractedText
+    removed: list[RemovedLine]
+    table_pages: list[int]
+
+    @property
+    def text(self) -> str:
+        return self.content.text
+
+
+def normalise_line_text(raw: str) -> tuple[str, int]:
+    """Map EDGAR lookalike characters, collapse whitespace; return text and indent."""
+    s = raw.translate(_CHAR_MAP).replace(_SOFT_HYPHEN, "")
+    indent = len(s) - len(s.lstrip())
+    return " ".join(s.split()), indent
+
+
+def count_internal_gaps(raw: str) -> int:
+    """Runs of 3+ spaces between words, as fixed-width text uses for table columns."""
+    s = raw.translate(_CHAR_MAP).strip()
+    return len(_INTERNAL_GAP_RE.findall(s))
+
+
+def merge_visual_lines(fragments: list[Line]) -> list[Line]:
+    """Join fragments that share a baseline (e.g. "3.2." and "SERVERS:") into one line."""
+    ordered = sorted(fragments, key=lambda f: (f.page, f.y0, f.x0))
+    groups: list[list[Line]] = []
+    for frag in ordered:
+        last = groups[-1] if groups else None
+        if (
+            last
+            and last[0].page == frag.page
+            and abs(last[0].y0 - frag.y0) <= _FRAGMENT_Y_TOLERANCE
+        ):
+            last.append(frag)
+        else:
+            groups.append([frag])
+
+    merged = []
+    for group in groups:
+        group.sort(key=lambda f: f.x0)
+        x_gaps = sum(1 for a, b in itertools.pairwise(group) if b.x0 - a.x1 > _COLUMN_GAP_PT)
+        longest = max(group, key=lambda f: len(f.text))
+        merged.append(
+            Line(
+                page=group[0].page,
+                x0=group[0].x0,
+                y0=min(f.y0 for f in group),
+                x1=max(f.x1 for f in group),
+                y1=max(f.y1 for f in group),
+                text=" ".join(f.text for f in group),
+                size=longest.size,
+                bold=all(f.bold for f in group),
+                indent=group[0].indent,
+                col_gaps=x_gaps + sum(f.col_gaps for f in group),
+            )
+        )
+    return merged
+
+
+def is_page_number(line: Line, page: PageInfo) -> bool:
+    text = line.text.strip()
+    if any(r.match(text) for r in (_PAGE_OF_RE, _DASHED_NUMBER_RE, _PREFIXED_NUMBER_RE)):
+        return True
+    if not _BARE_NUMBER_RE.match(text):
+        return False
+    centre = (line.x0 + line.x1) / 2
+    centred = abs(centre - page.width / 2) < page.width * 0.15
+    in_edge = line.y0 < page.height * 0.08 or line.y1 > page.height * 0.92
+    return centred or in_edge or line.indent >= 20
+
+
+def _running_key(text: str) -> str:
+    return " ".join(re.sub(r"\d+", "#", text.lower()).split())
+
+
+def find_running_lines(lines: list[Line], page_count: int) -> set[int]:
+    """Indices of lines recurring near the top or bottom of many pages."""
+    by_page: dict[int, list[int]] = defaultdict(list)
+    for i, ln in enumerate(lines):
+        by_page[ln.page].append(i)
+
+    seen: dict[tuple[str, str], set[int]] = defaultdict(set)
+    candidates: dict[tuple[str, str], list[int]] = defaultdict(list)
+    for page, idxs in by_page.items():
+        for zone, picked in (("top", idxs[:_EDGE_LINES]), ("bottom", idxs[-_EDGE_LINES:])):
+            for i in picked:
+                key = (zone, _running_key(lines[i].text))
+                seen[key].add(page)
+                candidates[key].append(i)
+
+    threshold = max(2, math.ceil(0.3 * page_count))
+    flagged: set[int] = set()
+    for key, pages in seen.items():
+        letters = sum(c.isalpha() for c in key[1])
+        if len(pages) >= threshold and letters >= _MIN_RUNNING_LETTERS:
+            flagged.update(candidates[key])
+    return flagged
+
+
+def word_vocabulary(lines: list[Line]) -> set[str]:
+    return {w.strip(".,;:()\"'").lower() for ln in lines for w in ln.text.split()}
+
+
+def dehyphenate(lines: list[Line], vocab: set[str]) -> list[Line]:
+    """Rejoin "agree-" / "ment" when "agreement" occurs in the document; keep real hyphens."""
+    out = list(lines)
+    i = 0
+    while i < len(out) - 1:
+        cur, nxt = out[i], out[i + 1]
+        if re.search(r"[a-z]-$", cur.text) and nxt.text[:1].islower():
+            head, _, rest = nxt.text.partition(" ")
+            prefix = cur.text.rsplit(" ", 1)[-1][:-1]
+            bare = head.rstrip(".,;:)")
+            joined = (prefix + bare).lower()
+            hyphenated = f"{prefix}-{bare}".lower()
+            if joined in vocab and hyphenated not in vocab:
+                new_text = cur.text[:-1] + head
+            else:
+                new_text = cur.text + head
+            out[i] = replace(cur, text=new_text)
+            if rest:
+                out[i + 1] = replace(nxt, text=rest)
+            else:
+                del out[i + 1]
+                continue
+        i += 1
+    return out
+
+
+def likely_table_pages(lines: list[Line]) -> list[int]:
+    counts: dict[int, int] = defaultdict(int)
+    for ln in lines:
+        if ln.col_gaps >= 2:
+            counts[ln.page] += 1
+    return sorted(p for p, n in counts.items() if n >= _TABLE_MIN_LINES)
+
+
+def build_text(lines: list[Line], page_count: int) -> ExtractedText:
+    placed = []
+    offset = 0
+    for ln in lines:
+        placed.append(PlacedLine(ln, offset, offset + len(ln.text)))
+        offset += len(ln.text) + 1
+    return ExtractedText("\n".join(ln.text for ln in lines), placed, page_count)
+
+
+def _is_bold(span: dict[str, object]) -> bool:
+    flags = int(span["flags"])  # type: ignore[call-overload]
+    return bool(flags & 16) or "bold" in str(span["font"]).lower()
+
+
+def _read_fragments(doc: pymupdf.Document) -> tuple[list[Line], list[PageInfo]]:
+    fragments: list[Line] = []
+    pages: list[PageInfo] = []
+    for pno, page in enumerate(doc, start=1):
+        pages.append(PageInfo(pno, page.rect.width, page.rect.height))
+        for block in page.get_text("dict")["blocks"]:
+            for pline in block.get("lines", []):
+                spans = [s for s in pline["spans"] if s["text"].strip(" \xa0")]
+                if not spans:
+                    continue
+                raw = "".join(s["text"] for s in pline["spans"])
+                text, indent = normalise_line_text(raw)
+                if not text:
+                    continue
+                size = max(spans, key=lambda s: len(s["text"]))["size"]
+                x0, y0, x1, y1 = pline["bbox"]
+                fragments.append(
+                    Line(
+                        page=pno,
+                        x0=x0,
+                        y0=y0,
+                        x1=x1,
+                        y1=y1,
+                        text=text,
+                        size=round(float(size), 1),
+                        bold=all(_is_bold(s) for s in spans),
+                        indent=indent,
+                        col_gaps=count_internal_gaps(raw),
+                    )
+                )
+    return fragments, pages
+
+
+def extract_pdf(path: Path) -> ExtractedDocument:
+    with pymupdf.open(path) as doc:
+        fragments, pages = _read_fragments(doc)
+
+    lines = merge_visual_lines(fragments)
+    page_info = {p.number: p for p in pages}
+
+    removed: list[RemovedLine] = []
+    kept: list[Line] = []
+    for ln in lines:
+        if is_page_number(ln, page_info[ln.page]):
+            removed.append(RemovedLine(ln, "page_number"))
+        else:
+            kept.append(ln)
+
+    running = find_running_lines(kept, page_count=len(pages))
+    removed += [RemovedLine(kept[i], "running") for i in sorted(running)]
+    body = [ln for i, ln in enumerate(kept) if i not in running]
+
+    tables = likely_table_pages(body)
+    body = dehyphenate(body, word_vocabulary(body))
+    return ExtractedDocument(
+        source=path,
+        pages=pages,
+        content=build_text(body, len(pages)),
+        removed=removed,
+        table_pages=tables,
+    )

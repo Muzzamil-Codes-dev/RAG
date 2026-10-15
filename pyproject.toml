@@ -44,3 +44,9 @@ mypy_path = "src"
 testpaths = ["tests"]
 addopts = "-ra"
 markers = ["integration: slower tests that wire several modules together"]
+
+[[tool.mypy.overrides]]
+# PyMuPDF ships partial, inaccurate hints; treat it as untyped.
+module = ["pymupdf", "pymupdf.*"]
+follow_imports = "skip"
+ignore_missing_imports = true
