@@ -1,5 +1,18 @@
 # Parser issues found from the gold set
 
+**Accepted known parser warnings: 6** (Ras, 15 Oct 2026). `validate_gold.py` reports exactly these as clause-number warnings. Any other warning is new and must be investigated.
+
+| # | Question | Contract | Page | Labelled (PDF) | Parser node | Failure class |
+|-|-|-|-|-|-|-|
+| 1 | Q004 | C010 | 5 | 16(a) | C010:16(a)(4) | trailing paragraph after a list attached to the last item |
+| 2 | Q032 | C010 | 5 | 16(a) | C010:16(a)(4) | same |
+| 3 | Q041 | C010 | 5 | 16(a) | C010:16(a)(4) | same |
+| 4 | Q012 | C024 (hold-out) | 3 | 2.2(b)(ii) | C024:2.2(b) | inline (i)/(ii) enumeration not split |
+| 5 | Q090 | C024 (hold-out) | 3 | 2.2(b)(ii) | C024:2.2(b) | same |
+| 6 | Q143 | C014 | 10 | Exhibit A 6.0 | C014:ExhibitA/4.2 | heading "6.0" without a trailing period not recognised |
+
+Details follow.
+
 Each case: Ras's label matches the PDF (checked on the rendered page), but the parsed clause tree puts the text in the wrong clause. Parser version at check time: see `contract_intel.ingestion.version.PARSER_VERSION`. Hold-out contracts are marked; per CLAUDE.md they are reported, not used to tune the parser.
 
 | Contract | Hold-out | Page | Questions | Expected (PDF) | Parser produced | Failure class |
@@ -9,7 +22,7 @@ Each case: Ras's label matches the PDF (checked on the rendered page), but the p
 
 Not a parser problem: Q107 (C010, 10(a)) quotes across items (1)-(4). The clause tree is correct; the first version of the clause-number check compared only a node's own text, and now uses the subtree span, so this no longer flags.
 
-Impact: for these 5 questions the clause ID mapped from the quote location will cite the wrong unit (16(a)(4) instead of 16(a); 2.2(b) instead of 2.2(b)(ii)). Retrieval recall is unaffected when scored by text span, but clause-level citation precision will count them wrong until the mapping or parser is fixed.
+Impact: for these questions (and Q143 below) the clause ID mapped from the quote location will cite the wrong unit (16(a)(4) instead of 16(a); 2.2(b) instead of 2.2(b)(ii)). Retrieval recall is unaffected when scored by text span, but clause-level citation precision will count them wrong until the mapping or parser is fixed.
 
 ## C014 page 10: Exhibit A "6.0" heading without a trailing period (Q143)
 

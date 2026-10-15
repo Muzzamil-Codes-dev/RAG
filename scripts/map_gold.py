@@ -4,7 +4,9 @@
 
 Writes data/gold/clause_map.jsonl: one row per question with gold_clause_ids (from
 evidence; the retrieval and citation targets) and distractor_clause_ids (from
-distractor_evidence; near-miss trap clauses that never count as a hit). Clause IDs depend
+distractor_evidence; near-miss trap clauses that never count as a hit) and answer_type
+(answered and redacted count for retrieval and citation scoring; only absent is used for
+abstention metrics and threshold calibration). Clause IDs depend
 on parser_version, so this runs after every parse and each row records that version.
 """
 

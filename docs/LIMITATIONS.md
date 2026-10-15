@@ -152,6 +152,16 @@ aggregate dev contracts, breaking the split rule. Register scoring does not exis
 a register restricted to the hold-out contracts. `tests/unit/test_portfolio_scope.py`
 holds a skipped test stating this requirement; un-skip it with the implementation.
 
+## 9. Gold-set gaps open at freeze
+
+Status of `evaluation/gold/questions.csv` after the label audits (reports/label_audit.md, reports/label_audit_full.md, reports/label_changes.md):
+
+- **Dev portfolio questions: 0.** The nine register-count questions (Q112 to Q120) were deleted because they counted hold-out contracts and had no evidence. Dev portfolio questions with one evidence row per aggregated non-hold-out contract must be added before register work starts; until then portfolio behaviour cannot be developed or tuned on dev.
+- **Near-misses: 11 of 26 no_answer questions** (target: half).
+- **Absent questions: 7 (4 dev, 3 test), 6 of them near-misses.** Only `answer_type=absent` questions are used for abstention accuracy and threshold calibration. The other 19 no_answer questions are `redacted`. Four dev questions cannot calibrate a threshold, so the pre-generation abstention threshold is not calibratable on the current gold set until more absent dev questions are added.
+- **Negation 7 and comparison 7**, each one under the target of 8.
+- **Six accepted parser warnings** (reports/parser_issues_from_gold.md): those questions' mapped clause IDs cite a neighbouring unit, so clause-level citation scoring will count them wrong until the parser is fixed.
+
 ## Hold-out findings retained without further tuning
 
 C007 and C015 exposed the roman-section and exhibit-heading failure classes but were

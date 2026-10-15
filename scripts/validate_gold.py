@@ -98,6 +98,17 @@ def main() -> int:
     near = sum(1 for r in no_answer if r.get("near_miss") is True)
     print(f"  no_answer near-miss {near} of {len(no_answer)} (target: half)")
 
+    print("\nanswer_type (dev / test / total)")
+    for kind in ("answered", "redacted", "absent"):
+        dev, test = (
+            sum(1 for r in records if r.get("answer_type") == kind and r.get("split") == s)
+            for s in ("dev", "test")
+        )
+        print(f"  {kind:<14} {dev:>3} / {test:>3} / {dev + test:>3}")
+    absent = [r for r in records if r.get("answer_type") == "absent"]
+    near_absent = sum(1 for r in absent if r.get("near_miss") is True)
+    print(f"  absent near-miss {near_absent} of {len(absent)} (abstention and calibration set)")
+
     bad = {i.question_id for i in structure if i.level == "error"}
     checkable = [r for r in records if r.get("question_id") not in bad]
     quotes = check_quotes(checkable, text_for)

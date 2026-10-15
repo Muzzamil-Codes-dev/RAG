@@ -281,7 +281,7 @@ Q095, Q098, Q102, Q103, Q104 and Q107 already used the reworded questions and st
 
 **Parser warnings: 6.** Q143 adds a sixth known parser case: C014 Exhibit A prints "6.0 ANNUAL MAINTENANCE FEES" without a trailing period, and the parser files it under ExhibitA/4.2. The label is correct; see reports/parser_issues_from_gold.md.
 
-## Final counts
+## Counts after round 3 (superseded below)
 
 133 questions: 81 dev / 52 test.
 - `validate_gold.py`: 0 errors and 6 known parser warnings (Q004, Q032, Q041 on C010; Q012, Q090 on C024; Q143 on C014), with no split-rule breaks.
@@ -305,3 +305,56 @@ Open before freeze:
 - **Dev portfolio:** no questions remain.
 - **Near-misses:** 11 of 26 no_answer questions, below half.
 - **Negation and comparison:** each is one below target.
+
+## Round 4: answer_type and freeze (15 Oct 2026)
+
+**answer_type** (new required column, Ras's decision):
+- **answered:** the value is stated and readable.
+- **redacted:** the value is blacked out. The evidence is the clause containing the redaction, the answer says it is redacted and cites it, and `requires=redaction` is set.
+- **absent:** the information is genuinely missing. The question is no_answer, with a null answer and no evidence.
+
+answered and redacted questions count for retrieval recall and citation scoring. Only absent questions are used for abstention accuracy and threshold calibration. The schema, loader, `validate_gold.py` (counts per split), `map_gold.py` (answer_type on every clause_map row), the unit tests and CLAUDE.md are updated. Assignment:
+- no_answer with `requires=redaction` is redacted (19).
+- Other no_answer questions are absent (7).
+- Everything else is answered (107). This includes Q136, whose fee ($45,000) is readable even though what it applies to is redacted.
+
+| id | field | old | new | reason |
+|-|-|-|-|-|
+| Q070 | answer_type | - | redacted | Ras: the redaction convention replaces the abstention reading |
+| Q070 | answer | "The Liability Cap is redacted ([***]) in clause 9.1." | "The Liability Cap amount is redacted ([***]) in clause 9.1; the cap does not apply to material confidentiality breaches under Section 5, indemnification obligations under Section 7.1, or intentional misconduct or gross negligence (9.1.1, 9.1.2)." | Ras: carve-outs restored |
+| Q070 | evidence (add) | - | C003 p9 9.1.1 and 9.1.2 | supports the carve-outs |
+
+**Q070 blind re-audit:** PASS, with no findings at any severity. All five quotes are on their stated pages, the cap really is redacted, the only readable dollar amounts are the two insurance limits the distractors cite, and the answer includes every carve-out.
+
+Q143 is kept, and 6 known parser warnings are accepted; all six are listed in reports/parser_issues_from_gold.md. KICKOFF.md is deleted (intentional).
+
+## Final counts (frozen)
+
+133 questions: 81 dev / 52 test.
+- `validate_gold.py`: 0 errors, the 6 accepted parser warnings, no split-rule breaks.
+- `map_gold.py`: maps all 133 with parser 2.0.0.
+
+| category | dev | test | total | target |
+|-|-|-|-|-|
+| exact | 16 | 5 | 21 | 20 |
+| paraphrase | 14 | 6 | 20 | 20 |
+| numeric | 12 | 15 | 27 | 15 |
+| no_answer | 19 | 7 | 26 | 20 |
+| multi_clause | 7 | 7 | 14 | 12 |
+| clause_number | 5 | 5 | 10 | 8 |
+| negation | 4 | 3 | 7 | 8 |
+| comparison | 4 | 3 | 7 | 8 |
+| portfolio | 0 | 1 | 1 | 9 |
+| **total** | **81** | **52** | **133** | **120** |
+
+| answer_type | dev | test | total |
+|-|-|-|-|
+| answered | 62 | 45 | 107 |
+| redacted | 15 | 4 | 19 |
+| absent | 4 | 3 | 7 |
+
+Open gaps are recorded in docs/LIMITATIONS.md §9:
+- 0 dev portfolio questions;
+- near-misses 11 of 26;
+- only 4 dev absent questions for abstention calibration;
+- negation and comparison each one under target.

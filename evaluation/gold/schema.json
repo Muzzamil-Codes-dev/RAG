@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/contract-intel/gold-record.json",
   "title": "Gold question",
-  "description": "One labelled question. Evidence is labelled against the PDF (page, verbatim quote, clause number as written); clause IDs are mapped automatically after parsing. Canonical storage is JSONL, one record per line. A CSV with one row per evidence span (question fields repeated, grouped by question_id) is also accepted by scripts/validate_gold.py. CSV columns evidence_kind (blank or 'distractor') and requires (';'-separated) carry distractor_evidence and requires.",
+  "description": "One labelled question. Evidence is labelled against the PDF (page, verbatim quote, clause number as written); clause IDs are mapped automatically after parsing. Canonical storage is JSONL, one record per line. A CSV with one row per evidence span (question fields repeated, grouped by question_id) is also accepted by scripts/validate_gold.py. CSV columns evidence_kind (blank or 'distractor'), requires (';'-separated) and answer_type carry distractor_evidence, requires and answer_type.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -12,6 +12,7 @@
     "split",
     "contract_ids",
     "answer",
+    "answer_type",
     "evidence"
   ],
   "properties": {
@@ -53,14 +54,22 @@
       "uniqueItems": true
     },
     "answer": {
-      "description": "Reference answer in plain words; null for no_answer, except redaction questions, which state that the value is redacted and where.",
+      "description": "Reference answer in plain words; null only when answer_type is absent. Redacted answers state that the value is redacted and where.",
       "type": [
         "string",
         "null"
       ]
     },
+    "answer_type": {
+      "description": "How the gold answer exists in the contract. answered: stated and readable. redacted: the value is blacked out; evidence is the clause containing the redaction and the answer says it is redacted and cites it; counts for retrieval recall and citation scoring, excluded from abstention metrics and threshold calibration. absent: the information is genuinely missing; no evidence, null answer; the only questions used for abstention accuracy and calibration.",
+      "enum": [
+        "answered",
+        "redacted",
+        "absent"
+      ]
+    },
     "near_miss": {
-      "description": "no_answer only: true when the contract has a closely related clause that does not answer the question.",
+      "description": "no_answer only: true when the contract has a closely related clause that tempts a wrong answer (listed in distractor_evidence).",
       "type": "boolean"
     },
     "register_field": {
@@ -115,36 +124,12 @@
         "required": [
           "near_miss"
         ],
-        "if": {
-          "required": [
-            "requires"
-          ],
-          "properties": {
-            "requires": {
-              "contains": {
-                "const": "redaction"
-              }
-            }
-          }
-        },
-        "then": {
-          "properties": {
-            "answer": {
-              "type": "string"
-            },
-            "evidence": {
-              "minItems": 1
-            }
-          }
-        },
-        "else": {
-          "properties": {
-            "answer": {
-              "type": "null"
-            },
-            "evidence": {
-              "maxItems": 0
-            }
+        "properties": {
+          "answer_type": {
+            "enum": [
+              "redacted",
+              "absent"
+            ]
           }
         }
       },
@@ -152,6 +137,83 @@
         "properties": {
           "answer": {
             "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "answer_type": {
+            "const": "absent"
+          }
+        },
+        "required": [
+          "answer_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "category": {
+            "const": "no_answer"
+          },
+          "answer": {
+            "type": "null"
+          },
+          "evidence": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "answer_type": {
+            "const": "redacted"
+          }
+        },
+        "required": [
+          "answer_type"
+        ]
+      },
+      "then": {
+        "required": [
+          "requires"
+        ],
+        "properties": {
+          "requires": {
+            "contains": {
+              "const": "redaction"
+            }
+          },
+          "answer": {
+            "type": "string"
+          },
+          "evidence": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "answer_type": {
+            "const": "answered"
+          }
+        },
+        "required": [
+          "answer_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "evidence": {
+            "minItems": 1
           }
         }
       }

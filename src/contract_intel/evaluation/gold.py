@@ -123,6 +123,8 @@ def _csv_records(path: Path) -> list[dict[str, Any]]:
                     "answer": row["answer"].strip() or None,
                     "evidence": [],
                 }
+                if (row.get("answer_type") or "").strip():
+                    rec["answer_type"] = row["answer_type"].strip()
                 requires = [x.strip() for x in (row.get("requires") or "").split(";") if x.strip()]
                 if requires:
                     rec["requires"] = requires
@@ -400,6 +402,10 @@ def map_gold(
     distractor_clause_ids come from distractor_evidence, the trap clause of a near-miss.
     They are kept separate and never count as a hit; scoring uses them only to ask whether
     the trap was retrieved and whether the system still abstained.
+
+    answer_type is carried through so scoring can filter: answered and redacted questions
+    count for retrieval recall and citation scoring; only absent questions are used for
+    abstention accuracy and threshold calibration.
     """
     out = []
     for rec in records:
@@ -416,6 +422,7 @@ def map_gold(
                 "question_id": rec.get("question_id"),
                 "split": rec.get("split"),
                 "category": rec.get("category"),
+                "answer_type": rec.get("answer_type"),
                 "gold_clause_ids": ids["evidence"],
                 "distractor_clause_ids": [c for c in ids["distractor"] if c not in ids["evidence"]],
                 "unmapped": unmapped,

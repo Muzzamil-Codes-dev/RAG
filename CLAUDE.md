@@ -22,8 +22,9 @@ Cut agents, UI and extra features first.
 ## Gold set (being labelled by hand, ~120 questions)
 
 - Labelled against the PDF, not the parser: contract_id, page, verbatim quote, clause number as written. Clause IDs are mapped automatically after parsing.
-- Split rule (two-way, enforced by scripts/validate_gold.py): test questions use only the five contracts marked `holdout=yes` in `data/manifest.csv`; dev questions use only non-holdout contracts. "Use" covers contract_ids, evidence and distractor_evidence. A question that mixes both kinds fits neither split and must be relabelled. Never move questions from dev contracts into test. A comparison test question must compare two holdout contracts. A portfolio test question must aggregate only holdout contracts in the register. Current split is 84 dev / 52 test (original target 80 / 40); if the test split is ever short, report how many more holdout questions are needed and never fill the gap with dev-contract questions. Never tune on test; test runs only for the final write-up.
+- Split rule (two-way, enforced by scripts/validate_gold.py): test questions use only the five contracts marked `holdout=yes` in `data/manifest.csv`; dev questions use only non-holdout contracts. "Use" covers contract_ids, evidence and distractor_evidence. A question that mixes both kinds fits neither split and must be relabelled. Never move questions from dev contracts into test. A comparison test question must compare two holdout contracts. A portfolio test question must aggregate only holdout contracts in the register. Current split is 81 dev / 52 test (original target 80 / 40); if the test split is ever short, report how many more holdout questions are needed and never fill the gap with dev-contract questions. Never tune on test; test runs only for the final write-up.
 - Categories: exact 20, paraphrase 20, numeric 15, no-answer 20 (half near-miss), multi-clause 12, clause-number 8, negation 8, comparison 8, portfolio 9.
+- answer_type (required, enforced by the schema): `answered` (value stated and readable), `redacted` (value blacked out: gold evidence is the clause containing the redaction, the gold answer says it is redacted and cites it; requires `requires=redaction`), `absent` (genuinely missing: no_answer, null answer, no evidence). answered and redacted count for retrieval recall and citation scoring. Redacted questions are excluded from abstention metrics and threshold calibration; only `absent` questions are used for abstention accuracy and calibration. A no_answer question is redacted or absent, never answered. Portfolio questions carry one evidence row per aggregated contract; that evidence is their split scope.
 
 ## Architecture (V1)
 
@@ -41,7 +42,7 @@ No model-reported confidence. Answer = status (answered | partially_answered | i
 
 ## Validation order
 
-schema -> every claim cited -> quote is substring (normalised) -> numbers/dates/amounts in answer appear in quotes -> status consistency -> LLM entailment judge (validated against human grades). One retry with feedback, then abstain and return the 3 closest clauses. Pre-generation abstain if top rerank score is below a threshold calibrated on dev no-answer questions.
+schema -> every claim cited -> quote is substring (normalised) -> numbers/dates/amounts in answer appear in quotes -> status consistency -> LLM entailment judge (validated against human grades). One retry with feedback, then abstain and return the 3 closest clauses. Pre-generation abstain if top rerank score is below a threshold calibrated on dev answer_type=absent questions.
 
 ## Experiment ladder (one variable per rung, run within-contract AND corpus-wide)
 
@@ -53,7 +54,7 @@ Each rung is a YAML config in experiments/configs; every run records git SHA, co
 
 Retrieval: Recall@5 (primary), MRR, Recall@1, full recall@5 for multi-clause, corpus-wide Recall@10.
 Generation: answer correctness, citation precision/recall, quote validity, unsupported claim rate, abstention precision/recall, schema success, risk-coverage curve.
-Retention rule: keep a component only if paired wins minus losses on dev exceed the noise band and the no-answer category does not regress.
+Retention rule: keep a component only if paired wins minus losses on dev exceed the noise band and abstention on answer_type=absent questions does not regress.
 
 ## Models
 

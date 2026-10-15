@@ -26,6 +26,7 @@ def record(**overrides: object) -> dict[str, object]:
         "split": "dev",
         "contract_ids": ["C001"],
         "answer": "Thirty days.",
+        "answer_type": "answered",
         "evidence": [
             {"contract_id": "C001", "page": 2, "quote": "thirty (30) days", "clause_number": "14.2"}
         ],
@@ -82,7 +83,7 @@ def test_evidence_contract_must_be_named_in_the_question() -> None:
 
 
 def test_no_answer_must_have_no_evidence_and_a_near_miss_flag() -> None:
-    r = record(category="no_answer", answer=None)
+    r = record(category="no_answer", answer=None, answer_type="absent")
     issues = messages(validate_records([r], SCHEMA, MANIFEST))
     assert any("near_miss" in m for m in issues)
     assert any("evidence" in m for m in issues)
@@ -163,12 +164,13 @@ def test_missing_quote_reports_closest_match() -> None:
 def test_load_csv_groups_evidence_rows_by_question(tmp_path: Path) -> None:
     csv_path = tmp_path / "gold.csv"
     csv_path.write_text(
-        "question_id,question,category,split,contract_ids,answer,near_miss,register_field,"
-        "evidence_contract_id,evidence_page,evidence_quote,evidence_clause_number,notes\n"
-        "Q001,Which clauses cover termination?,multi_clause,dev,C001,Both.,,,"
+        "question_id,question,category,split,contract_ids,answer,answer_type,near_miss,"
+        "register_field,evidence_contract_id,evidence_page,evidence_quote,"
+        "evidence_clause_number,notes\n"
+        "Q001,Which clauses cover termination?,multi_clause,dev,C001,Both.,answered,,,"
         "C001,1,starts today,1,\n"
-        "Q001,,,,,,,,C001,2,thirty (30) days,14.2,\n"
-        "Q002,Is there a cap?,no_answer,dev,C001,,true,,,,,,\n",
+        "Q001,,,,,,,,,C001,2,thirty (30) days,14.2,\n"
+        "Q002,Is there a cap?,no_answer,dev,C001,,absent,true,,,,,,\n",
         encoding="utf-8",
     )
     records = load_gold(csv_path)
@@ -181,6 +183,7 @@ def test_load_csv_groups_evidence_rows_by_question(tmp_path: Path) -> None:
         "clause_number": "14.2",
     }
     assert records[1]["answer"] is None and records[1]["near_miss"] is True
+    assert [r["answer_type"] for r in records] == ["answered", "absent"]
     assert records[1]["evidence"] == []
     # Q002 is a near-miss without distractor_evidence: allowed, but reported.
     assert messages(validate_records(records, SCHEMA, MANIFEST)) == [
@@ -305,13 +308,13 @@ def test_quote_spanning_child_items_matches_their_parent() -> None:
 def test_csv_distractor_rows_and_requires_column(tmp_path: Path) -> None:
     csv_path = tmp_path / "gold.csv"
     csv_path.write_text(
-        "question_id,question,category,split,contract_ids,answer,near_miss,register_field,"
-        "requires,evidence_kind,evidence_contract_id,evidence_page,evidence_quote,"
-        "evidence_clause_number,notes\n"
-        "Q001,How long is the initial term?,no_answer,dev,C001,,true,,,distractor,"
+        "question_id,question,category,split,contract_ids,answer,answer_type,near_miss,"
+        "register_field,requires,evidence_kind,evidence_contract_id,evidence_page,"
+        "evidence_quote,evidence_clause_number,notes\n"
+        "Q001,How long is the initial term?,no_answer,dev,C001,,absent,true,,,distractor,"
         "C001,1,starts today,1,\n"
-        "Q002,What is the price?,no_answer,dev,C001,The price is redacted (clause 14.2).,false,,"
-        "redaction,,C001,2,thirty (30) days,14.2,\n",
+        "Q002,What is the price?,no_answer,dev,C001,The price is redacted (clause 14.2).,"
+        "redacted,false,,redaction,,C001,2,thirty (30) days,14.2,\n",
         encoding="utf-8",
     )
     q1, q2 = load_gold(csv_path)
@@ -326,10 +329,13 @@ def test_csv_distractor_rows_and_requires_column(tmp_path: Path) -> None:
 
 def test_no_answer_evidence_is_only_allowed_for_redaction() -> None:
     ev = [{"contract_id": "C001", "page": 2, "quote": "thirty (30) days"}]
-    plain = record(category="no_answer", answer=None, near_miss=True, evidence=ev)
+    plain = record(
+        category="no_answer", answer=None, answer_type="absent", near_miss=True, evidence=ev
+    )
     redacted = record(
         category="no_answer",
         answer="Redacted in 14.2.",
+        answer_type="redacted",
         near_miss=False,
         requires=["redaction"],
         evidence=ev,
@@ -342,6 +348,7 @@ def test_distractor_contract_must_be_named_and_quote_must_exist() -> None:
     bad = record(
         category="no_answer",
         answer=None,
+        answer_type="absent",
         near_miss=True,
         evidence=[],
         distractor_evidence=[{"contract_id": "C002", "page": 1, "quote": "x y z"}],
@@ -350,6 +357,7 @@ def test_distractor_contract_must_be_named_and_quote_must_exist() -> None:
     missing = record(
         category="no_answer",
         answer=None,
+        answer_type="absent",
         near_miss=True,
         evidence=[],
         distractor_evidence=[{"contract_id": "C001", "page": 2, "quote": "sixty (60) days"}],
@@ -362,6 +370,7 @@ def test_mapping_keeps_distractors_out_of_gold_hits() -> None:
     rec = record(
         category="no_answer",
         answer=None,
+        answer_type="absent",
         near_miss=True,
         evidence=[],
         distractor_evidence=[{"contract_id": "C001", "page": 2, "quote": "thirty (30) days"}],
@@ -369,6 +378,7 @@ def test_mapping_keeps_distractors_out_of_gold_hits() -> None:
     [mapped] = map_gold([rec, record(question_id="Q002")][:1], text_for, clauses_for)
     assert mapped["gold_clause_ids"] == []
     assert mapped["distractor_clause_ids"] == ["C001:14.2"]
+    assert mapped["answer_type"] == "absent"
     [answered] = map_gold([record(question_id="Q002")], text_for, clauses_for)
     assert answered["gold_clause_ids"] == ["C001:14.2"] and answered["distractor_clause_ids"] == []
 
@@ -407,6 +417,7 @@ def test_split_rule_counts_distractor_contracts() -> None:
     r = record(
         category="no_answer",
         answer=None,
+        answer_type="absent",
         evidence=[],
         near_miss=True,
         distractor_evidence=[{"contract_id": "C002", "page": 1, "quote": "x", "clause_number": ""}],
@@ -437,3 +448,47 @@ def test_split_rule_scopes_portfolio_questions_by_their_evidence() -> None:
     assert check_split_rule(scoped, HOLDOUTS) == []
     leaky = portfolio("dev", ["C001", "C002"])
     assert messages(check_split_rule([leaky], HOLDOUTS)) == DEV_ON_HOLDOUT
+
+
+# answer_type (answered | redacted | absent)
+
+EV = [{"contract_id": "C001", "page": 2, "quote": "thirty (30) days"}]
+
+
+def test_answer_type_is_required() -> None:
+    r = record()
+    del r["answer_type"]
+    assert any("answer_type" in m for m in messages(validate_records([r], SCHEMA, MANIFEST)))
+
+
+def test_absent_needs_no_answer_category_null_answer_and_no_evidence() -> None:
+    issues = messages(validate_records([record(answer_type="absent")], SCHEMA, MANIFEST))
+    assert any("category" in m for m in issues)
+    assert any("answer" in m for m in issues)
+    assert any("evidence" in m for m in issues)
+
+
+def test_redacted_needs_redaction_tag_answer_and_evidence() -> None:
+    untagged = record(category="no_answer", answer_type="redacted", near_miss=False, evidence=EV)
+    assert any("requires" in m for m in messages(validate_records([untagged], SCHEMA, MANIFEST)))
+    no_evidence = record(
+        category="no_answer",
+        answer_type="redacted",
+        answer="Redacted.",
+        near_miss=False,
+        requires=["redaction"],
+        evidence=[],
+    )
+    assert any("evidence" in m for m in messages(validate_records([no_evidence], SCHEMA, MANIFEST)))
+
+
+def test_no_answer_category_cannot_be_answered() -> None:
+    r = record(category="no_answer", near_miss=False, answer_type="answered")
+    assert any("answer_type" in m for m in messages(validate_records([r], SCHEMA, MANIFEST)))
+
+
+def test_answered_question_may_still_touch_a_redaction() -> None:
+    assert (
+        validate_records([record(category="numeric", requires=["redaction"])], SCHEMA, MANIFEST)
+        == []
+    )
