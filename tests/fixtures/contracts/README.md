@@ -1,6 +1,6 @@
 # Golden-test contracts
 
-Copies of three CUAD v1 contracts used by the parser golden tests
+Copies of CUAD v1 contracts used by the parser golden tests
 (`tests/unit/test_golden_*.py`). C016/C018/C019 were chosen as the hardest non-hold-out layouts in
 `data/manifest.csv`. F001 is from the rest of CUAD: top-level roman sections with
 item numbering that restarts inside each section.
@@ -15,3 +15,13 @@ item numbering that restarts inside each section.
 
 Source: The Atticus Project, Contract Understanding Atticus Dataset (CUAD) v1,
 licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+
+## Additional golden contracts (Phase 1 step 6)
+
+- C004.pdf: AgapeAtpCorp_20191202_10-KA_EX-10.1_11911128_EX-10.1_Supply Agreement.pdf.
+  Visually read pages 2-3: term, renewal, manufacturer obligations and single-quoted aliases.
+- C008.pdf: TRIZETTOGROUPINC_08_18_1999-EX-10.17-TECHNICAL INFRASTRUCTURE MAINTENANCE AGREEMENT.PDF.
+  Visually read physical pages 1, 2 and 4: definitions, notice, support-plan page span,
+  liability cap and Indiana governing law. Printed EDGAR page numbers differ from physical pages.
+
+Both are non-hold-outs and are additional to the original C016/C018/C019 goldens.
