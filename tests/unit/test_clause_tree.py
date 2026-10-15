@@ -556,3 +556,21 @@ def test_list_items_in_unnumbered_paragraph_are_siblings() -> None:
         "(iii) a series.",
     )
     assert ids(r) == ["C001:p0001", "C001:p0001(i)", "C001:p0001(ii)", "C001:p0001(iii)"]
+
+
+def test_paragraph_after_list_in_unnumbered_region_is_not_swallowed() -> None:
+    r = tree(
+        '"Material Breach" includes the following:',
+        "(i) a breach;",
+        "(ii) an accumulation.",
+        "",
+        '"Business Hours" means Monday to Friday.',
+        "",
+        "TABLE OF CONTENTS",
+        "",
+        "1.1 Introduction",
+        "Text.",
+    )
+    assert by_id(r, "C001:p0001(ii)").text == "(ii) an accumulation."
+    assert by_id(r, "C001:p0002").text == '"Business Hours" means Monday to Friday.'
+    assert by_id(r, "C001:p0003").heading == "TABLE OF CONTENTS"

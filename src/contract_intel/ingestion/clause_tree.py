@@ -531,7 +531,20 @@ class _Builder:
     def _para_ordinal(self, node: int) -> int:
         return sum(1 for n in self.nodes[: node + 1] if n.key is None)
 
+    def _in_numbered_structure(self) -> bool:
+        """The newest node is a section, a top-level lettered section, or sits under one.
+
+        List items under an unnumbered paragraph ("Material Breach includes: (i) ...") do not
+        count, so later paragraphs are not swallowed as continuation text.
+        """
+        node = self.nodes[-1]
+        if node.style in ("decimal", "section", "article") or node.parent == self.branch:
+            return True
+        return any(f.style in ("decimal", "article") for f in self.stack)
+
     def _new_paragraph(self, line: int, heading: str | None) -> None:
+        if not self.numbered_in_branch:
+            self.stack.clear()  # a new paragraph ends any list hanging off the previous one
         if heading is not None:
             parent = self.branch
         else:
@@ -653,8 +666,9 @@ class _Builder:
                 continue
             if (m := self.markers.get(i)) is not None and self._try_marker(m, i, bold):
                 self.styles[self.nodes[-1].style] += 1
-                self.numbered_in_branch = True
-                self.heading_para = None
+                if self._in_numbered_structure():
+                    self.numbered_in_branch = True
+                    self.heading_para = None
                 continue
             self._plain_line(i, text, bold)
 
