@@ -45,7 +45,7 @@ class ContractRepository:
             self._conn.executemany(
                 "INSERT INTO clauses VALUES (:clause_id, :document_id, :contract_id, :ordinal,"
                 " :number, :heading, :heading_path, :parent_id, :level, :text, :page_start,"
-                " :page_end, :char_start, :char_end, :is_redacted)",
+                " :page_end, :char_start, :char_end, :is_redacted, :node_type)",
                 [
                     c.model_dump() | {"ordinal": i, "heading_path": json.dumps(c.heading_path)}
                     for i, c in enumerate(clauses)

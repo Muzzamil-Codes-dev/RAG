@@ -19,8 +19,9 @@ def test_clause_counts() -> None:
     # A (1+32), B (1+8), C (1+12) = 55; sections 1-17 incl. 9A, 3.4(A) and item lists = 187.
     assert len(numbered) == 242
     # 10 preamble paragraphs (EXHIBIT 4.5, title, parties, RECITALS, 5 WHEREAS, NOW THEREFORE)
-    # plus the IN WITNESS WHEREOF signature block.
-    assert len(r.clauses) == 253
+    # plus the IN WITNESS WHEREOF paragraph, its two-column signature block (a table node,
+    # page 26) and the "(Nice-Nice Flex ... Final)" line after it.
+    assert len(r.clauses) == 255
 
 
 def test_lettered_sections_are_top_level() -> None:

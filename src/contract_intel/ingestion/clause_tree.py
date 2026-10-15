@@ -351,6 +351,11 @@ def longest_chain(
     return chain[::-1]
 
 
+def is_exhibit_label(text: str) -> bool:
+    """True for an exhibit/schedule/annex heading line such as "Schedule A: Equipment"."""
+    return _exhibit_label(text, _SEC_PREAMBLE_LINES) is not None
+
+
 @dataclass
 class _Node:
     key: str | None  # None for unnumbered paragraphs
@@ -475,6 +480,9 @@ class _Builder:
         for i, pl in enumerate(self.lines):
             if self.recitals_end is not None and i == self.recitals_end + 1:
                 branch += 1
+            if pl.line.table is not None:
+                branch_of.append(branch)
+                continue  # never read numbering or exhibit labels inside a table
             ex = _exhibit_label(pl.line.text, i)
             if ex is not None and (self._gap_before(i) or self._first_on_page(i)):
                 self.exhibits[i] = ex
@@ -693,6 +701,15 @@ class _Builder:
                 self.prefix = ""
                 self.stack.clear()
                 self.numbered_in_branch = False
+            if pl.line.table is not None:
+                if i == 0 or self.lines[i - 1].line.table != pl.line.table:
+                    self._open_table(i)
+                continue
+            after_table = self.nodes and self.nodes[-1].style == "table"
+            if after_table and i not in self.markers and i not in self.exhibits:
+                # text after a table resumes its parent clause as a new paragraph
+                self._add(None, None, None, self.nodes[-1].parent, i, "paragraph")
+                continue
             if (ex := self.exhibits.get(i)) is not None:
                 self._open_exhibit(ex[0], ex[1], i, bold)
                 self.styles["exhibit"] += 1
@@ -711,6 +728,21 @@ class _Builder:
                     self.heading_para = None
                 continue
             self._plain_line(i, text, bold)
+
+    def _open_table(self, i: int) -> None:
+        """One node per table, hung off the clause it appears in."""
+        if self.stack and self.numbered_in_branch:
+            parent: int | None = self.stack[-1].node
+        elif self.nodes:
+            last = len(self.nodes) - 1
+            parent = self.nodes[last].parent if self.nodes[last].style == "table" else last
+        else:
+            parent = self.branch
+        siblings = sum(1 for n in self.nodes if n.style == "table" and n.parent == parent)
+        base = self._key_of(parent) if parent is not None else self.prefix.rstrip("/")
+        key = self._unique(f"{base}/table{siblings + 1}" if base else f"table{siblings + 1}")
+        self._add(key, None, None, parent, i, "table")
+        self.styles["table"] += 1
 
     def _exhibit_title(self, i: int, text: str, bold: bool) -> bool:
         """The line after a bare exhibit label is its title when it looks like one."""
@@ -826,6 +858,13 @@ class _Builder:
                     char_start=first.char_start,
                     char_end=last.char_end,
                     is_redacted=bool(REDACTION_RE.search(text)),
+                    node_type=(
+                        "table"
+                        if node.style == "table"
+                        else "paragraph"
+                        if node.key is None
+                        else "clause"
+                    ),
                 )
             )
         return out

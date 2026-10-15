@@ -16,7 +16,7 @@ def test_parse_contract_produces_consistent_records() -> None:
     assert {c.document_id for c in parsed.clauses} == {"C016:base"}
     ids = {c.clause_id for c in parsed.clauses}
     assert all(d.source_clause_id in ids for d in parsed.definitions)
-    assert parsed.table_pages == [17, 18, 19]
+    assert parsed.table_pages == [15, 17, 18, 19]  # 15: two-column signature block
     assert 0.8 < parsed.numbered_share < 1.0
 
 
@@ -25,7 +25,7 @@ def test_parsed_contract_round_trips_through_json_and_sqlite() -> None:
 
     payload = json.loads(json.dumps(parsed.to_json()))
     assert len(payload["clauses"]) == len(parsed.clauses)
-    assert payload["stats"]["table_pages"] == [17, 18, 19]
+    assert payload["stats"]["table_pages"] == [15, 17, 18, 19]
 
     repo = ContractRepository(sqlite3.connect(":memory:"))
     repo.create_schema()

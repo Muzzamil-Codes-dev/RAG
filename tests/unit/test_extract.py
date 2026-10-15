@@ -2,6 +2,7 @@ from contract_intel.ingestion.extract import (
     Line,
     PageInfo,
     build_text,
+    cells_of,
     count_internal_gaps,
     dehyphenate,
     find_running_lines,
@@ -253,3 +254,59 @@ def test_legend_only_ever_seen_at_page_bottoms_is_flagged_even_if_rare() -> None
     lines = [ln for p in pages for ln in p]
     flagged = {lines[i].text for i in find_running_lines(lines, page_count=20)}
     assert flagged == {legend}
+
+
+def test_spacing_after_a_leading_number_is_not_a_column_gap() -> None:
+    assert count_internal_gaps("II.    TERM AND RENEWAL") == 0
+    assert count_internal_gaps("    1.    You have complied with the provisions") == 0
+    assert count_internal_gaps("(a)    Fees      $100") == 1
+
+
+def test_merged_line_keeps_cells_split_at_column_gaps() -> None:
+    merged = merge_visual_lines(
+        [
+            line("Number of active", y=50, x0=72, x1=160, cells=("Number of active",)),
+            line("accounts", y=50, x0=163, x1=210, cells=("accounts",)),
+            line("1,000", y=50, x0=420, x1=450, cells=("1,000",)),
+            line("$ 4.00", y=50, x0=490, x1=520, cells=("$ 4.00",)),
+        ]
+    )
+    assert merged[0].cells == ("Number of active accounts", "1,000", "$ 4.00")
+
+
+def test_fixed_width_cells_split_at_space_runs_but_not_after_a_label() -> None:
+    assert cells_of("    Friday      6:45 a.m. -    12:00 midnight") == (
+        "Friday",
+        "6:45 a.m. -",
+        "12:00 midnight",
+    )
+    assert cells_of("II.    TERM AND RENEWAL") == ("II. TERM AND RENEWAL",)
+
+
+def test_gap_after_a_number_fragment_is_not_a_column_gap() -> None:
+    merged = merge_visual_lines(
+        [
+            line("6.4", y=50, x0=72, x1=86),
+            line("On the termination of this Agreement", y=50, x0=130, x1=400),
+        ]
+    )
+    assert merged[0].col_gaps == 0
+    assert merged[0].cells == ("6.4 On the termination of this Agreement",)
+
+
+def test_gap_after_a_bare_number_fragment_is_not_a_column_gap() -> None:
+    merged = merge_visual_lines(
+        [
+            line("2", y=50, x0=72, x1=78),
+            line('A "Severity Level 2" Problem is one', y=50, x0=110, x1=400),
+        ]
+    )
+    assert merged[0].col_gaps == 0
+
+
+def test_numeric_first_column_in_a_table_still_counts_as_a_column() -> None:
+    merged = merge_visual_lines(
+        [line("4", y=50, x0=420, x1=426), line("Below", y=50, x0=500, x1=530)]
+    )
+    assert merged[0].col_gaps == 1
+    assert count_internal_gaps("3      Next business day      Next business day") == 2

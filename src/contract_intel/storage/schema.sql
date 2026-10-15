@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS clauses (
     page_end     INTEGER NOT NULL,
     char_start   INTEGER NOT NULL,
     char_end     INTEGER NOT NULL,
-    is_redacted  INTEGER NOT NULL
+    is_redacted  INTEGER NOT NULL,
+    node_type    TEXT NOT NULL DEFAULT 'clause'
 );
 CREATE INDEX IF NOT EXISTS idx_clauses_contract ON clauses(contract_id, ordinal);
 

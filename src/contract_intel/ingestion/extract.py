@@ -33,7 +33,11 @@ _MIN_RUNNING_LETTERS = 4
 _FRAGMENT_Y_TOLERANCE = 2.5
 _COLUMN_GAP_PT = 30.0
 _TOUCHING_PT = 1.0  # fragments this close are one word ("16" + "th")
+_LEADING_LABEL_RE = re.compile(
+    r"^(?:\d{1,3}|\(?[0-9A-Za-z]{1,6}(?:(?:\.[0-9A-Za-z]{1,3})+[.)]?|[.)]))$"
+)  # "2", "II.", "(viii)", "3.2.", "2.1"
 _SUPERSCRIPT_RATIO = 0.8
+_PROSE_WORDS = 6  # text after a bare number this long is a clause, not a cell
 _RARE_RUNNING_PAGES = 3  # an edge-only line on this many pages is running even if rare
 _TABLE_MIN_LINES = 3
 
@@ -50,6 +54,8 @@ class Line:
     bold: bool = False
     indent: int = 0
     col_gaps: int = 0
+    table: int | None = None  # id of the table region this row belongs to
+    cells: tuple[str, ...] = ()  # text split at column gaps
 
 
 @dataclass(frozen=True)
@@ -107,10 +113,35 @@ def normalise_line_text(raw: str) -> tuple[str, int]:
     return " ".join(s.split()), indent
 
 
+def _leading_label(first: str, following: str) -> bool:
+    """A numbering label set apart from its text: "II.    TERM", "6.4   On the...".
+
+    A bare number only counts when prose follows; "4   Below" is a numeric table column.
+    """
+    if not _LEADING_LABEL_RE.match(first.strip()):
+        return False
+    return not first.strip().isdigit() or len(following.split()) >= _PROSE_WORDS
+
+
 def count_internal_gaps(raw: str) -> int:
-    """Runs of 3+ spaces between words, as fixed-width text uses for table columns."""
+    """Runs of 3+ spaces between words, as fixed-width text uses for table columns.
+
+    Padding straight after a short leading label ("II.    TERM", "1.    You") is
+    fixed-width numbering layout, not a column.
+    """
     s = raw.translate(_CHAR_MAP).strip()
-    return len(_INTERNAL_GAP_RE.findall(s))
+    gaps = list(_INTERNAL_GAP_RE.finditer(s))
+    if gaps and _leading_label(s[: gaps[0].start() + 1], s[gaps[0].end() :].split("   ")[0]):
+        gaps = gaps[1:]
+    return len(gaps)
+
+
+def cells_of(raw: str) -> tuple[str, ...]:
+    """Fixed-width text split at runs of 3+ spaces, keeping "II.    TERM" together."""
+    pieces = [p for p in re.split(r" {3,}", raw.translate(_CHAR_MAP).strip()) if p.strip()]
+    if len(pieces) > 1 and _leading_label(pieces[0], pieces[1]):
+        pieces = [f"{pieces[0]} {pieces[1]}", *pieces[2:]]
+    return tuple(normalise_line_text(p)[0] for p in pieces)
 
 
 def merge_visual_lines(fragments: list[Line]) -> list[Line]:
@@ -133,10 +164,22 @@ def merge_visual_lines(fragments: list[Line]) -> list[Line]:
     for group in groups:
         group.sort(key=lambda f: f.x0)
         x_gaps = sum(1 for a, b in itertools.pairwise(group) if b.x0 - a.x1 > _COLUMN_GAP_PT)
+        label_first = len(group) > 1 and _leading_label(group[0].text, group[1].text)
+        if label_first and group[1].x0 - group[0].x1 > _COLUMN_GAP_PT:
+            x_gaps -= 1  # "6.4" set apart from its clause text is numbering, not a column
         longest = max(group, key=lambda f: len(f.text))
         text = group[0].text
         for a, b in itertools.pairwise(group):
             text += ("" if b.x0 - a.x1 < _TOUCHING_PT else " ") + b.text
+        cells: list[str] = list(group[0].cells or (group[0].text,))
+        for a, b in itertools.pairwise(group):
+            more = list(b.cells or (b.text,))
+            gap = b.x0 - a.x1
+            if gap > _COLUMN_GAP_PT and not (label_first and a is group[0]):
+                cells.extend(more)
+            else:
+                cells[-1] += ("" if gap < _TOUCHING_PT else " ") + more[0]
+                cells.extend(more[1:])
         merged.append(
             Line(
                 page=group[0].page,
@@ -149,6 +192,7 @@ def merge_visual_lines(fragments: list[Line]) -> list[Line]:
                 bold=all(f.bold for f in group),
                 indent=group[0].indent,
                 col_gaps=x_gaps + sum(f.col_gaps for f in group),
+                cells=tuple(cells),
             )
         )
     return merged
@@ -237,7 +281,12 @@ def dehyphenate(lines: list[Line], vocab: set[str]) -> list[Line]:
     i = 0
     while i < len(out) - 1:
         cur, nxt = out[i], out[i + 1]
-        if re.search(r"[a-z]-$", cur.text) and nxt.text[:1].islower():
+        if (
+            cur.table is None
+            and nxt.table is None
+            and re.search(r"[a-z]-$", cur.text)
+            and nxt.text[:1].islower()
+        ):
             head, _, rest = nxt.text.partition(" ")
             prefix = cur.text.rsplit(" ", 1)[-1][:-1]
             bare = head.rstrip(".,;:)")
@@ -307,16 +356,35 @@ def _read_fragments(doc: pymupdf.Document) -> tuple[list[Line], list[PageInfo]]:
                         bold=all(_is_bold(s) for s in spans),
                         indent=indent,
                         col_gaps=count_internal_gaps(raw),
+                        cells=cells_of(raw),
                     )
                 )
     return fragments, pages
 
 
 def extract_pdf(path: Path) -> ExtractedDocument:
+    from contract_intel.ingestion.tables import apply_tables  # tables imports Line from here
+
     with pymupdf.open(path) as doc:
         fragments, pages = _read_fragments(doc)
+        lines = merge_visual_lines(fragments)
+        body, removed = _remove_page_furniture(lines, pages)
+        body = apply_tables(body, doc)
 
-    lines = merge_visual_lines(fragments)
+    tables = sorted({ln.page for ln in body if ln.table is not None})
+    body = dehyphenate(body, word_vocabulary(body))
+    return ExtractedDocument(
+        source=path,
+        pages=pages,
+        content=build_text(body, len(pages)),
+        removed=removed,
+        table_pages=tables,
+    )
+
+
+def _remove_page_furniture(
+    lines: list[Line], pages: list[PageInfo]
+) -> tuple[list[Line], list[RemovedLine]]:
     page_info = {p.number: p for p in pages}
 
     removed: list[RemovedLine] = []
@@ -329,14 +397,4 @@ def extract_pdf(path: Path) -> ExtractedDocument:
 
     running = find_running_lines(kept, page_count=len(pages))
     removed += [RemovedLine(kept[i], "running") for i in sorted(running)]
-    body = [ln for i, ln in enumerate(kept) if i not in running]
-
-    tables = likely_table_pages(body)
-    body = dehyphenate(body, word_vocabulary(body))
-    return ExtractedDocument(
-        source=path,
-        pages=pages,
-        content=build_text(body, len(pages)),
-        removed=removed,
-        table_pages=tables,
-    )
+    return [ln for i, ln in enumerate(kept) if i not in running], removed

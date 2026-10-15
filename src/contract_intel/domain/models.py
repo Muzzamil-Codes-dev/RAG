@@ -12,6 +12,7 @@ from typing import Literal, Self
 from pydantic import BaseModel, ConfigDict, model_validator
 
 DocumentRole = Literal["base", "amendment", "schedule"]
+NodeType = Literal["clause", "paragraph", "table"]
 
 
 def numbered_clause_id(contract_id: str, key: str) -> str:
@@ -58,6 +59,7 @@ class Clause(_Record):
     char_start: int
     char_end: int
     is_redacted: bool
+    node_type: NodeType = "clause"  # paragraph = unnumbered text; table = rendered rows
 
     @model_validator(mode="after")
     def _check_spans(self) -> Self:
