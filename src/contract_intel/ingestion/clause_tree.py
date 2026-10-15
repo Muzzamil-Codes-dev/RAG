@@ -31,17 +31,25 @@ REDACTION_RE = re.compile(
 _ROMAN = {"i": 1, "v": 5, "x": 10, "l": 50, "c": 100}
 _SMALL_WORDS = {"a", "an", "and", "the", "of", "to", "in", "for", "on", "or", "by", "with", "at"}
 _MAX_DECIMAL_GAP = 3
-_MAX_LIST_GAP = 2
+_MAX_LIST_GAP = 3
 _PARAGRAPH_GAP_FACTOR = 1.6
 _HEADING_MAX_WORDS = 10
 _SEC_PREAMBLE_LINES = 5
 _TOC_MIN_RUN = 6
 _TOC_MAX_WORDS = 12
+_TOC_MAX_GROUP_LINES = 2
 
-_DECIMAL_RE = re.compile(r"^(\d{1,3}(?:\.\d{1,3})*)(\.?)(?:\s+(.*))?$")
+_DECIMAL_RE = re.compile(
+    r"^(\d{1,3}[A-Z]?(?:\.\d{1,3}[A-Z]?)*)(\.?)(?:\s+(.*)|(?<=\d)([A-Za-z].*))?$"
+)  # group 4: text glued to the number, "2.9.10provide"
+_DECIMAL_LETTER_RE = re.compile(
+    r"^(\d{1,3}(?:\.\d{1,3})+)\.?\(([A-Za-z]|[ivxIVX]{1,4})\)(?:\s+(.*))?$"
+)  # 3.4(A)
+_DASHES = "-" + chr(0x2013) + chr(0x2014)
+_DASH_HEADING_RE = re.compile(rf"^([A-Z][A-Z0-9 ,&/'()]{{1,60}}?)\s*[{_DASHES}]\s+(\S.*)$")
 _ARTICLE_RE = re.compile(r"^(ARTICLE|Article)\s+([IVXLC]+|\d{1,2})\b[.:]?\s*(.*)$")
 _SECTION_RE = re.compile(r"^(SECTION|Section)\s+(\d{1,3}(?:\.\d{1,3})*)\.?(?:\s+(.*))?$")
-_LIST_RE = re.compile(r"^(\()?([a-zA-Z]{1,4}|\d{1,2})([.)])(?:\s+(.*))?$")
+_LIST_RE = re.compile(r"^(\()?([a-zA-Z]{1,7}|\d{1,2})([.)])(?:\s+(.*))?$")  # up to (xxxviii)
 _EXHIBIT_RE = re.compile(
     r"^(EXHIBIT|Exhibit|SCHEDULE|Schedule|ANNEX(?:URE)?|Annex(?:ure)?|APPENDIX|Appendix"
     r"|ATTACHMENT|Attachment)\s+([A-Z0-9]{1,4}(?:[.\-][A-Z0-9]{1,3})?)\b[\s:.\-\u2013\u2014]*(.*)$"
@@ -60,6 +68,23 @@ class Marker:
     decimal: tuple[int, ...] = ()
     ordinal: int = 0
     label: str = ""  # the bare numeral/letter, used in IDs
+    letters: tuple[int, ...] = ()  # per decimal component: 0, or A=1 for "9A" / "12.3A"
+    anchor: tuple[int, ...] = ()  # "3.4(A)": the decimal clause the item hangs off
+
+
+Number = tuple[tuple[int, int], ...]
+
+
+def marker_number(m: Marker) -> Number:
+    """Comparable numbering value: (base, letter) per level; Article IV -> ((4, 0),)."""
+    if m.decimal:
+        letters = m.letters or (0,) * len(m.decimal)
+        return tuple(zip(m.decimal, letters, strict=True))
+    return ((m.ordinal, 0),)
+
+
+def number_key(n: Number) -> str:
+    return ".".join(f"{b}{chr(64 + letter) if letter else ''}" for b, letter in n)
 
 
 @dataclass
@@ -104,23 +129,50 @@ def parse_marker(text: str) -> Marker | None:
             decimal=dec,
             label=m.group(2),
         )
+    if m := _DECIMAL_LETTER_RE.match(text):
+        anchor = tuple(int(p) for p in m.group(1).split("."))
+        item = _list_marker(m.group(2), True, ")", (m.group(3) or "").strip())
+        if item is not None:
+            return Marker(
+                item.style,
+                f"{m.group(1)}({m.group(2)})",
+                item.rest,
+                ordinal=item.ordinal,
+                label=item.label,
+                anchor=anchor,
+            )
     if m := _DECIMAL_RE.match(text):
-        num, dot, rest = m.group(1), m.group(2), (m.group(3) or "").strip()
+        num, dot = m.group(1), m.group(2)
+        rest = (m.group(3) or m.group(4) or "").strip()
         parts = num.split(".")
         single = len(parts) == 1
+        if m.group(4) and single:
+            return None  # only "2.9.10provide" may lose its space, not "3days"
         if single and not dot and rest and not rest[0].isupper():
             return None
-        if single and not dot and not rest:
+        if single and not dot and (not rest or not parts[0].isdigit()):
             return None
-        if rest[:1].islower():
-            return None  # "17.1 may only be changed": a wrapped cross-reference
-        return Marker("decimal", num + dot, rest, decimal=tuple(int(p) for p in parts), label=num)
+        if single and rest[:1].islower():
+            return None  # "3. for amounts outstanding": an inline enumeration that wrapped
+        # Multi-level numbers may lead lowercase text ("2.8.1 in a mutually agreed format");
+        # stray cross-references like "17.1 may only..." are removed by the numbering chain.
+        bases = tuple(int(p.rstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZ")) for p in parts)
+        letters = tuple(ord(p[-1]) - 64 if p[-1].isalpha() else 0 for p in parts)
+        return Marker(
+            "decimal",
+            num + dot,
+            rest,
+            decimal=bases,
+            label=num,
+            letters=letters if any(letters) else (),
+        )
     if m := _LIST_RE.match(text):
         open_paren, label, close, rest = m.group(1), m.group(2), m.group(3), (m.group(4) or "")
         if open_paren and close != ")":
             return None
-        if not open_paren and close == "." and not (rest[:1].isupper() or rest[:1] == '"'):
-            return None  # "a." lists need a capitalised start to avoid sentence fragments
+        capitalised = rest[:1].isupper() or rest[:1] == '"'
+        if not open_paren and close == "." and not capitalised and not _is_roman_shape(label):
+            return None  # "a." lists need a capitalised start; "i." lists may be lowercase
         return _list_marker(label, bool(open_paren), close, rest.strip())
     return None
 
@@ -173,6 +225,9 @@ def split_heading(rest: str, bold: bool) -> tuple[str | None, str]:
     short = len(words) <= _HEADING_MAX_WORDS
     if short and _is_caps(rest) and not rest.endswith((",", ";")):
         return rest.rstrip(".:").strip(), ""
+    dash = _DASH_HEADING_RE.match(rest)
+    if dash and _is_caps(dash.group(1)) and len(dash.group(1).split()) <= 8:
+        return dash.group(1).strip(), dash.group(2).strip()
     if m := re.match(r"^(.{2,80}?)([.:])\s+(\S.*)$", rest):
         head = m.group(1)
         if (
@@ -214,43 +269,65 @@ def _exhibit_label(text: str, line_index: int) -> tuple[str, str] | None:
     return f"{m.group(1).capitalize()} {ident}", rest
 
 
-def decimal_gap(prev: tuple[int, ...], cur: tuple[int, ...]) -> int | None:
+def _component_step(prev: tuple[int, int], cur: tuple[int, int]) -> int | None:
+    """Skipped numbers between two same-level components; None if `cur` cannot follow."""
+    if cur[0] == prev[0] and cur[1] == prev[1] + 1:
+        return 0  # 9 -> 9A, 9A -> 9B
+    if cur[1] == 0 and 1 <= cur[0] - prev[0] <= _MAX_DECIMAL_GAP:
+        return cur[0] - prev[0] - 1
+    return None
+
+
+def decimal_gap(prev: Number, cur: Number) -> int | None:
     """How many numbers were skipped if `cur` can follow `prev`; None if it cannot.
 
-    `cur` may be the first child of `prev` (1.2 -> 1.2.1), its next sibling (1.2 -> 1.3)
-    or the next sibling of an ancestor (1.2.3 -> 1.3, 1.2.3 -> 2.1). Small gaps are allowed.
+    `cur` may be the first child of `prev` (1.2 -> 1.2.1), its next sibling (1.2 -> 1.3,
+    9 -> 9A) or the next sibling of an ancestor (1.2.3 -> 1.3, 1.2.3 -> 2.1).
+    Small gaps are allowed.
     """
+    one = (1, 0)
     n = len(prev)
     if cur[:n] == prev and len(cur) > n:
         first, rest = cur[n], cur[n + 1 :]
-        if 1 <= first <= _MAX_DECIMAL_GAP and all(x == 1 for x in rest):
-            return first - 1
+        if first[1] == 0 and 1 <= first[0] <= _MAX_DECIMAL_GAP and all(x == one for x in rest):
+            return first[0] - 1
         return None
     for k in range(min(n, len(cur))):
         if cur[:k] != prev[:k]:
             break
-        step = cur[k] - prev[k]
-        if 1 <= step <= _MAX_DECIMAL_GAP and all(x == 1 for x in cur[k + 1 :]):
-            return step - 1
+        step = _component_step(prev[k], cur[k])
+        if step is not None and all(x == one for x in cur[k + 1 :]):
+            return step
     return None
 
 
-def longest_chain(items: list[tuple[int, ...]]) -> list[int]:
+def longest_chain(
+    items: list[Number],
+    strong: list[bool] | None = None,
+    headed: list[bool] | None = None,
+) -> list[int]:
     """Indices of the longest subsequence where each item can follow the previous one.
 
-    Ties prefer fewer skipped numbers. One stray number (a wrapped cross-reference)
-    therefore cannot block the real numbering that follows it.
+    Ties prefer fewer skipped numbers and `strong` markers (text starting with a capital),
+    so a lowercase wrapped cross-reference loses to the real clause with the same number.
+    A number repeated straight after itself is allowed only when the repeat is `headed`
+    ("2.2.3 Floor Space" after "2.2.3 ..."): a drafting slip, not a cross-reference.
     """
     if not items:
         return []
+    strong = strong or [False] * len(items)
+    headed = headed or [False] * len(items)
     score: list[float] = []
     back: list[int | None] = []
     for j, cur in enumerate(items):
-        best, arg = 1.0, None
+        bonus = 0.05 if strong[j] else 0.0
+        best, arg = 1.0 + bonus, None
         for i in range(j):
             gap = decimal_gap(items[i], cur)
-            if gap is not None and score[i] + 1 - 0.1 * gap > best:
-                best, arg = score[i] + 1 - 0.1 * gap, i
+            if gap is None and headed[j] and items[i] == cur:
+                gap = 1
+            if gap is not None and score[i] + 1 + bonus - 0.1 * gap > best:
+                best, arg = score[i] + 1 + bonus - 0.1 * gap, i
         score.append(best)
         back.append(arg)
     node: int | None = max(range(len(items)), key=lambda k: score[k])
@@ -275,7 +352,7 @@ class _Node:
 class _Frame:
     style: str
     node: int
-    decimal: tuple[int, ...] = ()
+    decimal: Number = ()
     ordinal: int = 0
 
 
@@ -315,11 +392,9 @@ class _Builder:
                 continue
             prev = self.markers[runs[-1][-1]] if runs else None
             follows = (
-                prev is not None
-                and decimal_gap(prev.decimal or (prev.ordinal,), m.decimal or (m.ordinal,))
-                is not None
+                prev is not None and decimal_gap(marker_number(prev), marker_number(m)) is not None
             )
-            if runs and runs[-1][-1] == i - 1 and follows:
+            if runs and follows and self._only_group_headings_between(runs[-1][-1], i):
                 runs[-1].append(i)
             else:
                 runs.append([i])
@@ -334,6 +409,14 @@ class _Builder:
                 self.warnings.append(
                     f"table of contents detected on lines {run[0]}-{run[-1]}; not parsed as clauses"
                 )
+
+    def _only_group_headings_between(self, a: int, b: int) -> bool:
+        """True if lines a+1..b-1 are at most two short ToC group headings ("OVERVIEW")."""
+        between = [self.lines[k].line.text for k in range(a + 1, b)]
+        return len(between) <= _TOC_MAX_GROUP_LINES and all(
+            len(t.split()) <= _TOC_MAX_WORDS and not t.endswith((".", ":", ";", ","))
+            for t in between
+        )
 
     def _find_recitals_end(self) -> int | None:
         """Line closing numbered recitals ("...agree as follows:").
@@ -386,8 +469,11 @@ class _Builder:
                 lines = [
                     i for i, m in self.markers.items() if branch_of[i] == b and m.style in styles
                 ]
-                values = [self.markers[i].decimal or (self.markers[i].ordinal,) for i in lines]
-                chain = longest_chain(values)
+                values = [marker_number(self.markers[i]) for i in lines]
+                rests = [self.markers[i].rest for i in lines]
+                strong = [r[:1].isupper() or r[:1] == '"' for r in rests]
+                headed = [split_heading(r, False) == (r.rstrip(".:").strip(), "") for r in rests]
+                chain = longest_chain(values, strong, headed)
                 self.accepted.update(lines[k] for k in chain)
                 for a, c in itertools.pairwise(chain):
                     if decimal_gap(values[a], values[c]):
@@ -457,17 +543,17 @@ class _Builder:
     # numbering
 
     def _open_decimal(self, m: Marker, line: int, bold: bool) -> None:
-        dec = m.decimal
+        dec = marker_number(m)
         while self.stack:
             top = self.stack[-1]
             if top.style == "decimal" and dec[: len(top.decimal)] == top.decimal:
                 break
-            if top.style == "article" and top.ordinal == dec[0]:
+            if top.style == "article" and (top.ordinal, 0) == dec[0]:
                 break
             self.stack.pop()
         parent = self.stack[-1].node if self.stack else self.branch
         heading, _ = split_heading(m.rest, bold)
-        key = self._unique(self.prefix + ".".join(str(d) for d in dec))
+        key = self._unique(self.prefix + number_key(dec))
         idx = self._add(key, m.written, heading, parent, line, m.style)
         self.stack.append(_Frame("decimal", idx, decimal=dec))
 
@@ -492,26 +578,45 @@ class _Builder:
 
     def _open_list(self, m: Marker, line: int, bold: bool) -> bool:
         m = self._resolve_list_style(m)
+        if m.anchor:
+            for depth in range(len(self.stack) - 1, -1, -1):
+                f = self.stack[depth]
+                if f.style == "decimal" and tuple(b for b, _ in f.decimal) == m.anchor:
+                    del self.stack[depth + 1 :]
+                    break
+            else:
+                return False
         for depth in range(len(self.stack) - 1, -1, -1):
             f = self.stack[depth]
             if f.style == m.style:
                 step = m.ordinal - f.ordinal
-                if not 1 <= step <= _MAX_LIST_GAP:
+                restart = m.ordinal == 1 and self._intro_paragraph_before(line)
+                if not (1 <= step <= _MAX_LIST_GAP or restart):
                     return False
+                sibling_parent = self.nodes[f.node].parent
                 del self.stack[depth:]
                 break
         else:
+            sibling_parent = None
             if m.ordinal != 1:
                 return False
+        parent: int | None
         if self.stack:
-            parent: int | None = self.stack[-1].node
+            parent = self.stack[-1].node
+        elif sibling_parent is not None:
+            parent = sibling_parent  # a sibling hangs off the same node as its predecessor
+        elif m.style.startswith("upper_") and split_heading(m.rest, bold)[0] is not None:
+            parent = self.branch  # "A. DEFINITIONS": a lettered top-level section
         elif self.nodes and (self.numbered_in_branch or self.nodes[-1].key is None):
             parent = len(self.nodes) - 1
         else:
             parent = self.branch
-        parent_key = self._key_of(parent) if parent is not None else self.prefix.rstrip("/")
         heading, _ = split_heading(m.rest, bold)
-        key = self._unique(f"{parent_key}({m.label})")
+        if parent == self.branch:
+            key = self._unique(self.prefix + m.label)  # top-level "A. DEFINITIONS" -> "A"
+        else:
+            assert parent is not None
+            key = self._unique(f"{self._key_of(parent)}({m.label})")
         idx = self._add(key, m.written, heading, parent, line, m.style)
         self.stack.append(_Frame(m.style, idx, ordinal=m.ordinal))
         return True
@@ -565,22 +670,54 @@ class _Builder:
             return True
         return False
 
+    def _intro_paragraph_before(self, i: int) -> bool:
+        """Line i-1 introduces a new list: "Datec will:" or a paragraph ending "." after a gap."""
+        prev = i - 1
+        if prev < 0 or (self.nodes and self.nodes[-1].start_line == prev):
+            return False
+        text = self.lines[prev].line.text
+        before = self.lines[prev - 1].line.text if prev > 0 else ""
+        # The intro must begin its own paragraph; "...information which:" wrapped from the
+        # middle of a list item is not an intro (C018 definition (xi)).
+        opens_paragraph = self._gap_before(prev) or before.endswith((".", ":", ";"))
+        return opens_paragraph and text.endswith((":", "."))
+
     def _try_marker(self, m: Marker, i: int, bold: bool) -> bool:
         if m.style in ("decimal", "section"):
-            if i not in self.accepted:
-                return False
-            self._open_decimal(m, i, bold)
-            return True
+            if i in self.accepted:
+                self._open_decimal(m, i, bold)
+                return True
+            # "1." / "2." items under a decimal clause (8.5 Rebates) are a list, not sections.
+            if (
+                m.style == "decimal"
+                and len(m.decimal) == 1
+                and not m.letters
+                and any(f.style == "decimal" for f in self.stack)
+            ):
+                item = Marker("num_dot", m.written, m.rest, ordinal=m.decimal[0], label=m.label)
+                return self._open_list(item, i, bold)
+            return False
         if m.style == "article":
             return i in self.accepted and self._open_article(m, i, bold)
         return self._open_list(m, i, bold)
+
+    def _group_heading(self, i: int, text: str, bold: bool) -> bool:
+        """An unnumbered heading ("Dispute Resolution") right before a numbered section."""
+        nxt = i + 1
+        starts_section = nxt in self.exhibits or (
+            nxt in self.accepted and self.markers[nxt].style in ("decimal", "section", "article")
+        )
+        return starts_section and self._gap_before(i) and _is_heading_line(text, bold)
 
     def _plain_line(self, i: int, text: str, bold: bool) -> None:
         if not self.nodes:
             self._new_paragraph(i, text if _is_heading_line(text, bold) else None)
             return
         if self.numbered_in_branch:
-            return  # continuation of the current numbered clause
+            if self._group_heading(i, text, bold):
+                self.stack.clear()
+                self._new_paragraph(i, text)
+            return  # otherwise a continuation of the current numbered clause
         if (
             self.branch is not None
             and self.branch == len(self.nodes) - 1

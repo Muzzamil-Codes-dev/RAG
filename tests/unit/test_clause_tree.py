@@ -324,3 +324,235 @@ def test_as_follows_inside_a_clause_is_not_end_of_recitals() -> None:
         "3. Term. One year.",
     )
     assert not any("Recitals" in i for i in ids(r))
+
+
+def test_caps_lettered_sections_after_preamble_are_top_level() -> None:
+    r = tree(
+        "NOW THEREFORE THE PARTIES AGREE AS FOLLOWS:",
+        "",
+        "A. DEFINITIONS. The following terms apply:",
+        '(i) "RFI" - a request.',
+        "B. INTERPRETATIONS",
+        "(i) Headings are for reference.",
+        "1. SERVICES",
+    )
+    assert ids(r) == ["C001:p0001", "C001:A", "C001:A(i)", "C001:B", "C001:B(i)", "C001:1"]
+    assert by_id(r, "C001:A").parent_id is None
+
+
+def test_list_gap_of_three_is_accepted() -> None:
+    r = tree("1. Appendices:", "(i) Appendix A;", "(ii) Appendix B;", "(v) Appendix N.")
+    assert "C001:1(v)" in ids(r)
+
+
+def test_decimal_with_attached_letter_is_child_list_item() -> None:
+    r = tree(
+        "3.4 PERMITTED COMPONENTS. Text.",
+        "3.4(A) PURCHASE OF INVENTORY BY NICE.",
+        "(i) DEAD INVENTORY - x.",
+        "3.5 CHANGE ORDERS. Text.",
+    )
+    assert ids(r) == ["C001:3.4", "C001:3.4(A)", "C001:3.4(A)(i)", "C001:3.5"]
+    assert by_id(r, "C001:3.4(A)").parent_id == "C001:3.4"
+    assert by_id(r, "C001:3.4(A)").number == "3.4(A)"
+
+
+def test_lettered_section_numbers_insert_between_siblings() -> None:
+    r = tree(
+        "9. WARRANTIES",
+        "9.1 Text.",
+        "9A. NICE WARRANTIES",
+        "9A.1 NICE warrants.",
+        "10. AUDIT",
+        "10.1 Text.",
+        "10.2 Text.",
+        "10.2A Notwithstanding anything.",
+        "10.3 Text.",
+    )
+    assert ids(r) == [
+        "C001:9",
+        "C001:9.1",
+        "C001:9A",
+        "C001:9A.1",
+        "C001:10",
+        "C001:10.1",
+        "C001:10.2",
+        "C001:10.2A",
+        "C001:10.3",
+    ]
+    assert by_id(r, "C001:9A.1").parent_id == "C001:9A"
+    assert by_id(r, "C001:10.2A").parent_id == "C001:10"  # sibling of 10.2, not its child
+
+
+def test_caps_heading_followed_by_dash() -> None:
+    assert split_heading("RELOCATION- Contractor will complete it.", bold=False) == (
+        "RELOCATION",
+        "Contractor will complete it.",
+    )
+    assert split_heading("OUTSOURCING TRANSITION - NICE intends to outsource.", bold=False) == (
+        "OUTSOURCING TRANSITION",
+        "NICE intends to outsource.",
+    )
+
+
+def test_long_roman_numerals_are_markers() -> None:
+    m = parse_marker('(xxviii) "QUARTER" - a calendar quarter.')
+    assert m is not None and (m.style, m.ordinal) == ("roman", 28)
+
+
+def test_lowercase_led_sub_clause_is_marker() -> None:
+    r = tree(
+        "2.8 Document Management",
+        "2.8.1 in a mutually agreed format provide documentation;",
+        "2.8.2 provide such information.",
+    )
+    assert ids(r) == ["C001:2.8", "C001:2.8.1", "C001:2.8.2"]
+
+
+def test_single_level_number_with_lowercase_is_still_not_marker() -> None:
+    assert parse_marker("3. for amounts outstanding upon termination") is None
+
+
+def test_number_glued_to_text_is_marker() -> None:
+    r = tree(
+        "2.9 Distribution",
+        "2.9.9 de-install software;",
+        "2.9.10provide verification of each distribution.",
+    )
+    assert "C001:2.9.10" in ids(r)
+
+
+def test_duplicated_source_number_with_heading_becomes_suffixed_clause() -> None:
+    r = tree(
+        "2.2 Boundaries",
+        "2.2.3 Datec will be responsible for site information:",
+        "(a) current Network Services;",
+        "2.2.3 Floor Space",
+        "Certain hardware will be relocated.",
+        "2.3 Operations",
+    )
+    assert ids(r) == ["C001:2.2", "C001:2.2.3", "C001:2.2.3(a)", "C001:2.2.3~2", "C001:2.3"]
+    assert by_id(r, "C001:2.2.3~2").heading == "Floor Space"
+
+
+def test_list_restarts_after_intro_paragraph() -> None:
+    r = tree(
+        "2.1 General Statements",
+        "(a) provide support;",
+        "(b) perform changes.",
+        "",
+        "Datec will deliver the following project related Services:",
+        "(a) perform Site Surveys.",
+    )
+    assert "C001:2.1(a)~2" in ids(r)
+
+
+def test_single_numbers_under_a_decimal_clause_are_list_items() -> None:
+    r = tree(
+        "8.4 Pricing Criteria",
+        "8.5 Rebates",
+        "1. Should Datec not achieve the Service Levels,",
+        "2. Rebates will apply.",
+        "3. The maximum rebate is 50%.",
+        "9.1 CPI Adjustments",
+        "9.2 Pass Through Expenses",
+        "9.3 Service Level Reviews",
+    )
+    assert ids(r)[1:5] == ["C001:8.5", "C001:8.5(1)", "C001:8.5(2)", "C001:8.5(3)"]
+
+
+def test_lowercase_roman_dot_items_are_markers() -> None:
+    r = tree("7.2 Terms", "i. confidentiality obligations;", "ii. approval rights;", "7.3 Other")
+    assert ids(r) == ["C001:7.2", "C001:7.2(i)", "C001:7.2(ii)", "C001:7.3"]
+
+
+def test_toc_split_by_group_headings_is_detected() -> None:
+    toc = [
+        "TABLE OF CONTENTS",
+        "OVERVIEW",
+        "1.1 Introduction 10",
+        "1.2 Structure 10",
+        "1.3 Term 10",
+        "Deliverables",
+        "2.1 General 11",
+        "2.2 Boundaries 11",
+        "2.3 Operations 12",
+    ]
+    body = [
+        "",
+        "OVERVIEW",
+        "1.1 Introduction",
+        "Text.",
+        "1.2 Structure",
+        "Text.",
+        "1.3 Term",
+        "Text.",
+        "Deliverables",
+        "2.1 General",
+        "Text.",
+        "2.2 Boundaries",
+        "Text.",
+        "2.3 Operations",
+        "Text.",
+    ]
+    r = tree(*toc, *body)
+    numbered = [c for c in r.clauses if c.number]
+    assert [c.clause_id for c in numbered] == [
+        f"C001:{n}" for n in ("1.1", "1.2", "1.3", "2.1", "2.2", "2.3")
+    ]
+    assert all(c.text.endswith("Text.") or c.text.endswith("Deliverables") for c in numbered)
+
+
+def test_number_glued_to_capitalised_text_is_marker() -> None:
+    r = tree(
+        "2.17 User Logon",
+        "2.17.1Datec will provide a central point.",
+        "2.17.2Datec will reset passwords.",
+    )
+    assert ids(r) == ["C001:2.17", "C001:2.17.1", "C001:2.17.2"]
+
+
+def test_list_restarts_after_colon_intro_without_gap() -> None:
+    r = tree(
+        "2.10 Technology Refresh",
+        "(a) Management of installation;",
+        "(b) tracking information.",
+        "Datec will be responsible for provisioning of Equipment.",
+        "Datec will:",
+        "(a) install Network Equipment;",
+        "(b) store and deliver items;",
+        "(c) configure Equipment.",
+    )
+    assert ids(r)[1:] == [
+        "C001:2.10(a)",
+        "C001:2.10(b)",
+        "C001:2.10(a)~2",
+        "C001:2.10(b)~2",
+        "C001:2.10(c)",
+    ]
+
+
+def test_group_heading_between_numbered_sections_is_its_own_node() -> None:
+    r = tree(
+        "18.2 Assignment By BSP",
+        "BSP may assign this agreement.",
+        "18.3 Governing Law",
+        "This agreement is governed by the laws of Papua New Guinea.",
+        "",
+        ("Dispute Resolution", {"bold": True}),
+        "19.1 Notice",
+        "A party must notify the other.",
+    )
+    assert by_id(r, "C001:18.3").text.endswith("Papua New Guinea.")
+    heading = next(c for c in r.clauses if c.heading == "Dispute Resolution")
+    assert heading.number is None and heading.parent_id is None
+
+
+def test_list_items_in_unnumbered_paragraph_are_siblings() -> None:
+    r = tree(
+        '"Material Breach" includes the following:',
+        "(i) a breach;",
+        "(ii) an accumulation;",
+        "(iii) a series.",
+    )
+    assert ids(r) == ["C001:p0001", "C001:p0001(i)", "C001:p0001(ii)", "C001:p0001(iii)"]

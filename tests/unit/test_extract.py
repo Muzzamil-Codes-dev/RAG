@@ -228,3 +228,28 @@ def test_page_with_several_multi_column_lines_is_likely_table() -> None:
 
 def test_exhibit_prefixed_page_number_is_page_number() -> None:
     assert is_page_number(line("E - 12", y=780, x0=280, x1=310), A4)
+
+
+def test_superscript_suffix_merges_into_its_line() -> None:
+    merged = merge_visual_lines(
+        [
+            line("The commencement date will be 16", y=100.0, x0=72, x1=240, size=10.0),
+            line("th", y=97.5, x0=240.5, x1=246, size=6.0),
+            line("June 2004.", y=100.0, x0=248, x1=300, size=10.0),
+        ]
+    )
+    assert [m.text for m in merged] == ["The commencement date will be 16th June 2004."]
+
+
+def test_legend_only_ever_seen_at_page_bottoms_is_flagged_even_if_rare() -> None:
+    legend = "***** CONFIDENTIAL TREATMENT REQUESTED"
+    pages = []
+    for n in range(1, 21):
+        body = [
+            f"clause {n} line {k} with distinct words {'abcdefghijklmnopqrstu'[n]}"
+            for k in range(6)
+        ]
+        pages.append(_page(n, body, footer=legend if n in (2, 3, 9, 14) else None))
+    lines = [ln for p in pages for ln in p]
+    flagged = {lines[i].text for i in find_running_lines(lines, page_count=20)}
+    assert flagged == {legend}

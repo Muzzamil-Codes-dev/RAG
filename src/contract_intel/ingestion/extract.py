@@ -12,7 +12,7 @@ import bisect
 import itertools
 import math
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -32,6 +32,9 @@ _EDGE_LINES = 3  # lines from the top/bottom of a page that can be running heade
 _MIN_RUNNING_LETTERS = 4
 _FRAGMENT_Y_TOLERANCE = 2.5
 _COLUMN_GAP_PT = 30.0
+_TOUCHING_PT = 1.0  # fragments this close are one word ("16" + "th")
+_SUPERSCRIPT_RATIO = 0.8
+_RARE_RUNNING_PAGES = 3  # an edge-only line on this many pages is running even if rare
 _TABLE_MIN_LINES = 3
 
 
@@ -124,12 +127,16 @@ def merge_visual_lines(fragments: list[Line]) -> list[Line]:
             last.append(frag)
         else:
             groups.append([frag])
+    groups = _attach_superscripts(groups)
 
     merged = []
     for group in groups:
         group.sort(key=lambda f: f.x0)
         x_gaps = sum(1 for a, b in itertools.pairwise(group) if b.x0 - a.x1 > _COLUMN_GAP_PT)
         longest = max(group, key=lambda f: len(f.text))
+        text = group[0].text
+        for a, b in itertools.pairwise(group):
+            text += ("" if b.x0 - a.x1 < _TOUCHING_PT else " ") + b.text
         merged.append(
             Line(
                 page=group[0].page,
@@ -137,7 +144,7 @@ def merge_visual_lines(fragments: list[Line]) -> list[Line]:
                 y0=min(f.y0 for f in group),
                 x1=max(f.x1 for f in group),
                 y1=max(f.y1 for f in group),
-                text=" ".join(f.text for f in group),
+                text=text,
                 size=longest.size,
                 bold=all(f.bold for f in group),
                 indent=group[0].indent,
@@ -145,6 +152,33 @@ def merge_visual_lines(fragments: list[Line]) -> list[Line]:
             )
         )
     return merged
+
+
+def _smaller(a: list[Line], b: list[Line]) -> bool:
+    return max(f.size for f in a) <= _SUPERSCRIPT_RATIO * max(f.size for f in b)
+
+
+def _overlap(a: list[Line], b: list[Line]) -> bool:
+    return min(f.y0 for f in a) < max(f.y1 for f in b) and max(f.y1 for f in a) > min(
+        f.y0 for f in b
+    )
+
+
+def _attach_superscripts(groups: list[list[Line]]) -> list[list[Line]]:
+    """Fold a small-font group ("th" in 16th) into the neighbouring line it overlaps."""
+    out: list[list[Line]] = []
+    for group in groups:
+        prev = out[-1] if out else None
+        if (
+            prev is not None
+            and prev[0].page == group[0].page
+            and _overlap(prev, group)
+            and (_smaller(group, prev) or _smaller(prev, group))
+        ):
+            prev.extend(group)
+            continue
+        out.append(group)
+    return out
 
 
 def is_page_number(line: Line, page: PageInfo) -> bool:
@@ -178,11 +212,17 @@ def find_running_lines(lines: list[Line], page_count: int) -> set[int]:
                 seen[key].add(page)
                 candidates[key].append(i)
 
+    everywhere = Counter(_running_key(ln.text) for ln in lines)
     threshold = max(2, math.ceil(0.3 * page_count))
     flagged: set[int] = set()
     for key, pages in seen.items():
         letters = sum(c.isalpha() for c in key[1])
-        if len(pages) >= threshold and letters >= _MIN_RUNNING_LETTERS:
+        if letters < _MIN_RUNNING_LETTERS:
+            continue
+        # Frequent at page edges, or rarer but never seen anywhere except page edges
+        # (e.g. a confidentiality legend only on pages that carry redactions).
+        edge_only = len(candidates[key]) == everywhere[key[1]]
+        if len(pages) >= threshold or (edge_only and len(pages) >= _RARE_RUNNING_PAGES):
             flagged.update(candidates[key])
     return flagged
 
