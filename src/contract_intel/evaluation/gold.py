@@ -123,6 +123,9 @@ def _csv_records(path: Path) -> list[dict[str, Any]]:
                     "answer": row["answer"].strip() or None,
                     "evidence": [],
                 }
+                requires = [x.strip() for x in (row.get("requires") or "").split(";") if x.strip()]
+                if requires:
+                    rec["requires"] = requires
                 rec["contract_ids"] = [c.strip() for c in rec["contract_ids"]]
                 near = (row.get("near_miss") or "").strip().lower()
                 if near:
@@ -140,7 +143,11 @@ def _csv_records(path: Path) -> list[dict[str, Any]]:
                 }
                 if (row.get("evidence_clause_number") or "").strip():
                     ev["clause_number"] = row["evidence_clause_number"].strip()
-                records[qid]["evidence"].append(ev)
+                kind = (row.get("evidence_kind") or "").strip().lower()
+                if kind == "distractor":
+                    records[qid].setdefault("distractor_evidence", []).append(ev)
+                else:
+                    records[qid]["evidence"].append(ev)
     return list(records.values())
 
 
@@ -149,6 +156,13 @@ def load_gold(path: Path) -> list[dict[str, Any]]:
         return _csv_records(path)
     lines = path.read_text(encoding="utf-8").splitlines()
     return [json.loads(line) for line in lines if line.strip()]
+
+
+def _spans(rec: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """Evidence and distractor rows, each tagged with its kind."""
+    return [("evidence", e) for e in rec.get("evidence") or []] + [
+        ("distractor", e) for e in rec.get("distractor_evidence") or []
+    ]
 
 
 # structure
@@ -172,16 +186,16 @@ def validate_records(
         named = set(rec.get("contract_ids") or [])
         for cid in sorted(named - manifest_ids):
             issues.append(Issue("error", qid, f"contract_ids: {cid} is not in data/manifest.csv"))
-        for ev in rec.get("evidence") or []:
+        for kind, ev in _spans(rec):
             cid = ev.get("contract_id")
             if cid not in manifest_ids:
-                issues.append(Issue("error", qid, f"evidence: {cid} is not in data/manifest.csv"))
+                issues.append(Issue("error", qid, f"{kind}: {cid} is not in data/manifest.csv"))
             elif named and cid not in named:
                 issues.append(
-                    Issue(
-                        "error", qid, f"evidence: {cid} is not one of the question's contract_ids"
-                    )
+                    Issue("error", qid, f"{kind}: {cid} is not one of the question's contract_ids")
                 )
+        if rec.get("near_miss") is True and not rec.get("distractor_evidence"):
+            issues.append(Issue("warning", qid, "near-miss has no distractor_evidence"))
     return issues
 
 
@@ -204,7 +218,8 @@ def check_quotes(
     issues: list[Issue] = []
     for rec in records:
         qid = str(rec.get("question_id", "?"))
-        for ev in rec.get("evidence") or []:
+        for kind, ev in _spans(rec):
+            label = "" if kind == "evidence" else "distractor "
             cid = ev["contract_id"]
             if cid not in cache:
                 content = text_for(cid)
@@ -220,11 +235,13 @@ def check_quotes(
                         Issue(
                             "warning",
                             qid,
-                            f"{cid} p{ev['page']}: quote matches only ignoring case (page {page})",
+                            f"{label}{cid} p{ev['page']}: quote matches only ignoring case"
+                            f" (page {page})",
                         )
                     )
                     continue
-                issues.append(Issue("error", qid, _closest(cid, ev, quote, content, norm, idx)))
+                closest = _closest(cid, ev, quote, content, norm, idx)
+                issues.append(Issue("error", qid, f"{label}{closest}"))
                 continue
             page = content.page_for_offset(idx[pos])
             end_page = content.page_for_offset(idx[pos + len(quote) - 1])
@@ -233,7 +250,7 @@ def check_quotes(
                     Issue(
                         "warning",
                         qid,
-                        f"{cid}: quote is on page {page}, labelled page {ev['page']}",
+                        f"{label}{cid}: quote is on page {page}, labelled page {ev['page']}",
                     )
                 )
     return issues
@@ -279,6 +296,25 @@ def _subtree_ends(clauses: list[Clause]) -> dict[str, int]:
     return ends
 
 
+def locate_clause(
+    ev: dict[str, Any],
+    text_for: Callable[[str], ExtractedText],
+    clauses_for: Callable[[str], list[Clause]],
+) -> tuple[bool, Clause | None]:
+    """(quote found, deepest clause whose subtree holds the whole quote)."""
+    content = text_for(ev["contract_id"])
+    norm, idx = _normalise_with_map(content.text)
+    quote = normalise_for_match(ev["quote"])
+    pos = norm.find(quote)
+    if pos < 0:
+        return False, None
+    start, end = idx[pos], idx[pos + len(quote) - 1]
+    clauses = clauses_for(ev["contract_id"])
+    reach = _subtree_ends(clauses)
+    holders = [c for c in clauses if c.char_start <= start and end < reach[c.clause_id]]
+    return True, max(holders, key=lambda c: c.level) if holders else None
+
+
 def check_clause_numbers(
     records: list[dict[str, Any]],
     text_for: Callable[[str], ExtractedText],
@@ -292,27 +328,19 @@ def check_clause_numbers(
     issues: list[Issue] = []
     for rec in records:
         qid = str(rec.get("question_id", "?"))
-        for ev in rec.get("evidence") or []:
+        for kind, ev in _spans(rec):
             written = (ev.get("clause_number") or "").strip()
             if not written:
                 continue
-            content = text_for(ev["contract_id"])
-            norm, idx = _normalise_with_map(content.text)
-            quote = normalise_for_match(ev["quote"])
-            pos = norm.find(quote)
-            if pos < 0:
+            found, clause = locate_clause(ev, text_for, clauses_for)
+            if not found:
                 continue  # reported by check_quotes
-            start, end = idx[pos], idx[pos + len(quote) - 1]
-            clauses = clauses_for(ev["contract_id"])
-            reach = _subtree_ends(clauses)
-            holders = [c for c in clauses if c.char_start <= start and end < reach[c.clause_id]]
-            if not holders:
-                where = f"{ev['contract_id']} p{ev['page']}"
-                issues.append(
-                    Issue("warning", qid, f"{where}: no clause holds the quote; {written!r}")
-                )
+            label = "" if kind == "evidence" else "distractor "
+            where = f"{label}{ev['contract_id']} p{ev['page']}"
+            if clause is None:
+                msg = f"{where}: no clause holds the quote; {written!r}"
+                issues.append(Issue("warning", qid, msg))
                 continue
-            clause = max(holders, key=lambda c: c.level)
             key = clause.clause_id.split(":", 1)[1]
             candidates = {
                 _number_key(key),
@@ -324,8 +352,46 @@ def check_clause_numbers(
                     Issue(
                         "warning",
                         qid,
-                        f"{ev['contract_id']} p{ev['page']}: labelled {written!r}, parser has "
+                        f"{where}: labelled {written!r}, parser has "
                         f"{clause.clause_id} (number {clause.number!r}, {clause.node_type})",
                     )
                 )
     return issues
+
+
+# mapping
+
+
+def map_gold(
+    records: list[dict[str, Any]],
+    text_for: Callable[[str], ExtractedText],
+    clauses_for: Callable[[str], list[Clause]],
+) -> list[dict[str, Any]]:
+    """Gold clause IDs per question, re-derived from the quotes on every parse.
+
+    gold_clause_ids come from evidence only and are the retrieval and citation targets.
+    distractor_clause_ids come from distractor_evidence, the trap clause of a near-miss.
+    They are kept separate and never count as a hit; scoring uses them only to ask whether
+    the trap was retrieved and whether the system still abstained.
+    """
+    out = []
+    for rec in records:
+        ids: dict[str, list[str]] = {"evidence": [], "distractor": []}
+        unmapped = []
+        for kind, ev in _spans(rec):
+            _, clause = locate_clause(ev, text_for, clauses_for)
+            if clause is None:
+                unmapped.append(f"{kind}:{ev['contract_id']}:p{ev['page']}")
+            elif clause.clause_id not in ids[kind]:
+                ids[kind].append(clause.clause_id)
+        out.append(
+            {
+                "question_id": rec.get("question_id"),
+                "split": rec.get("split"),
+                "category": rec.get("category"),
+                "gold_clause_ids": ids["evidence"],
+                "distractor_clause_ids": [c for c in ids["distractor"] if c not in ids["evidence"]],
+                "unmapped": unmapped,
+            }
+        )
+    return out

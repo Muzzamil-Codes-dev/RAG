@@ -1,6 +1,6 @@
 """Check a gold-question file against evaluation/gold/schema.json and the contracts.
 
-    uv run python scripts/validate_gold.py [evaluation/gold/gold.csv | gold.jsonl]
+    uv run python scripts/validate_gold.py [evaluation/gold/questions.csv]
 
 Checks required fields and enums, contract IDs against data/manifest.csv, split values,
 category and split counts against the CLAUDE.md targets, and that every quote appears in
@@ -53,7 +53,7 @@ def text_for(contract_id: str) -> ExtractedText:
 
 
 def _default_path() -> Path:
-    for name in ("gold.csv", "gold.jsonl"):
+    for name in ("questions.csv", "gold.csv", "gold.jsonl"):
         if (GOLD_DIR / name).exists():
             return GOLD_DIR / name
     return GOLD_DIR / "gold.jsonl"
@@ -110,7 +110,8 @@ def main() -> int:
         if r.get("split") != "test":
             continue
         used = set(r.get("contract_ids") or []) | {
-            e["contract_id"] for e in r.get("evidence") or []
+            e["contract_id"]
+            for e in (r.get("evidence") or []) + (r.get("distractor_evidence") or [])
         }
         if not used <= holdouts:
             split_rule.append(

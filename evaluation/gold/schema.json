@@ -2,13 +2,27 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/contract-intel/gold-record.json",
   "title": "Gold question",
-  "description": "One labelled question. Evidence is labelled against the PDF (page, verbatim quote, clause number as written); clause IDs are mapped automatically after parsing. Canonical storage is JSONL, one record per line. A CSV with one row per evidence span (question fields repeated, grouped by question_id) is also accepted by scripts/validate_gold.py.",
+  "description": "One labelled question. Evidence is labelled against the PDF (page, verbatim quote, clause number as written); clause IDs are mapped automatically after parsing. Canonical storage is JSONL, one record per line. A CSV with one row per evidence span (question fields repeated, grouped by question_id) is also accepted by scripts/validate_gold.py. CSV columns evidence_kind (blank or 'distractor') and requires (';'-separated) carry distractor_evidence and requires.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["question_id", "question", "category", "split", "contract_ids", "answer", "evidence"],
+  "required": [
+    "question_id",
+    "question",
+    "category",
+    "split",
+    "contract_ids",
+    "answer",
+    "evidence"
+  ],
   "properties": {
-    "question_id": {"type": "string", "pattern": "^Q[0-9]{3,}$"},
-    "question": {"type": "string", "minLength": 5},
+    "question_id": {
+      "type": "string",
+      "pattern": "^Q[0-9]{3,}$"
+    },
+    "question": {
+      "type": "string",
+      "minLength": 5
+    },
     "category": {
       "enum": [
         "exact",
@@ -22,17 +36,28 @@
         "portfolio"
       ]
     },
-    "split": {"enum": ["dev", "test"]},
+    "split": {
+      "enum": [
+        "dev",
+        "test"
+      ]
+    },
     "contract_ids": {
       "description": "Contracts named in the request: 1 = single, 2 = comparison, 0 = portfolio.",
       "type": "array",
-      "items": {"type": "string", "pattern": "^C[0-9]{3}$"},
+      "items": {
+        "type": "string",
+        "pattern": "^C[0-9]{3}$"
+      },
       "maxItems": 2,
       "uniqueItems": true
     },
     "answer": {
-      "description": "Reference answer in plain words; null for no_answer questions.",
-      "type": ["string", "null"]
+      "description": "Reference answer in plain words; null for no_answer, except redaction questions, which state that the value is redacted and where.",
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "near_miss": {
       "description": "no_answer only: true when the contract has a closely related clause that does not answer the question.",
@@ -52,56 +77,228 @@
     },
     "evidence": {
       "type": "array",
-      "items": {"$ref": "#/$defs/evidence"}
+      "items": {
+        "$ref": "#/$defs/evidence"
+      }
     },
-    "notes": {"type": "string"}
+    "notes": {
+      "type": "string"
+    },
+    "requires": {
+      "description": "Capabilities the question tests. 'redaction': the answer is blacked out in the cited clause; the gold answer says so and evidence cites that clause.",
+      "type": "array",
+      "items": {
+        "enum": [
+          "redaction"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "distractor_evidence": {
+      "description": "Near-miss trap clauses: related text that tempts a wrong answer. Never a retrieval hit; used only to measure whether the trap was retrieved and whether the system still abstained.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/evidence"
+      }
+    }
   },
   "allOf": [
     {
-      "if": {"properties": {"category": {"const": "no_answer"}}},
-      "then": {
-        "required": ["near_miss"],
-        "properties": {"answer": {"type": "null"}, "evidence": {"maxItems": 0}}
+      "if": {
+        "properties": {
+          "category": {
+            "const": "no_answer"
+          }
+        }
       },
-      "else": {"properties": {"answer": {"type": "string"}}}
-    },
-    {
-      "if": {"properties": {"category": {"const": "comparison"}}},
-      "then": {"properties": {"contract_ids": {"minItems": 2, "maxItems": 2}}}
-    },
-    {
-      "if": {"properties": {"category": {"const": "portfolio"}}},
       "then": {
-        "required": ["register_field"],
-        "properties": {"contract_ids": {"maxItems": 0}}
+        "required": [
+          "near_miss"
+        ],
+        "if": {
+          "required": [
+            "requires"
+          ],
+          "properties": {
+            "requires": {
+              "contains": {
+                "const": "redaction"
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "answer": {
+              "type": "string"
+            },
+            "evidence": {
+              "minItems": 1
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "answer": {
+              "type": "null"
+            },
+            "evidence": {
+              "maxItems": 0
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          }
+        }
       }
     },
     {
-      "if": {"properties": {"category": {"enum": ["exact", "paraphrase", "numeric", "multi_clause", "clause_number", "negation", "no_answer"]}}},
-      "then": {"properties": {"contract_ids": {"minItems": 1, "maxItems": 1}}}
+      "if": {
+        "properties": {
+          "category": {
+            "const": "comparison"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "contract_ids": {
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      }
     },
     {
-      "if": {"properties": {"category": {"const": "multi_clause"}}},
-      "then": {"properties": {"evidence": {"minItems": 2}}}
+      "if": {
+        "properties": {
+          "category": {
+            "const": "portfolio"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "register_field"
+        ],
+        "properties": {
+          "contract_ids": {
+            "maxItems": 0
+          }
+        }
+      }
     },
     {
-      "if": {"properties": {"category": {"enum": ["exact", "paraphrase", "numeric", "clause_number", "negation", "comparison"]}}},
-      "then": {"properties": {"evidence": {"minItems": 1}}}
+      "if": {
+        "properties": {
+          "category": {
+            "enum": [
+              "exact",
+              "paraphrase",
+              "numeric",
+              "multi_clause",
+              "clause_number",
+              "negation",
+              "no_answer"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "contract_ids": {
+            "minItems": 1,
+            "maxItems": 1
+          }
+        }
+      }
     },
     {
-      "if": {"properties": {"category": {"const": "clause_number"}}},
-      "then": {"properties": {"evidence": {"items": {"required": ["clause_number"]}}}}
+      "if": {
+        "properties": {
+          "category": {
+            "const": "multi_clause"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "minItems": 2
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "enum": [
+              "exact",
+              "paraphrase",
+              "numeric",
+              "clause_number",
+              "negation",
+              "comparison"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "clause_number"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "items": {
+              "required": [
+                "clause_number"
+              ]
+            }
+          }
+        }
+      }
     }
   ],
   "$defs": {
     "evidence": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["contract_id", "page", "quote"],
+      "required": [
+        "contract_id",
+        "page",
+        "quote"
+      ],
       "properties": {
-        "contract_id": {"type": "string", "pattern": "^C[0-9]{3}$"},
-        "page": {"type": "integer", "minimum": 1},
-        "quote": {"type": "string", "minLength": 3},
+        "contract_id": {
+          "type": "string",
+          "pattern": "^C[0-9]{3}$"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 3
+        },
         "clause_number": {
           "description": "As written in the contract, e.g. \"14.2\", \"(a)\", \"Article IV\". Omit if unnumbered.",
           "type": "string"

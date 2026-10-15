@@ -7,6 +7,7 @@ from contract_intel.evaluation.gold import (
     check_clause_numbers,
     check_quotes,
     load_gold,
+    map_gold,
     normalise_for_match,
     validate_records,
 )
@@ -180,7 +181,10 @@ def test_load_csv_groups_evidence_rows_by_question(tmp_path: Path) -> None:
     }
     assert records[1]["answer"] is None and records[1]["near_miss"] is True
     assert records[1]["evidence"] == []
-    assert validate_records(records, SCHEMA, MANIFEST) == []
+    # Q002 is a near-miss without distractor_evidence: allowed, but reported.
+    assert messages(validate_records(records, SCHEMA, MANIFEST)) == [
+        "warning: near-miss has no distractor_evidence"
+    ]
 
 
 def test_load_jsonl(tmp_path: Path) -> None:
@@ -292,3 +296,77 @@ def test_quote_spanning_child_items_matches_their_parent() -> None:
         "clause_number": "14",
     }
     assert check_clause_numbers([record(evidence=[ev])], text_for, lambda _c: tree) == []
+
+
+# distractor evidence and redaction
+
+
+def test_csv_distractor_rows_and_requires_column(tmp_path: Path) -> None:
+    csv_path = tmp_path / "gold.csv"
+    csv_path.write_text(
+        "question_id,question,category,split,contract_ids,answer,near_miss,register_field,"
+        "requires,evidence_kind,evidence_contract_id,evidence_page,evidence_quote,"
+        "evidence_clause_number,notes\n"
+        "Q001,How long is the initial term?,no_answer,dev,C001,,true,,,distractor,"
+        "C001,1,starts today,1,\n"
+        "Q002,What is the price?,no_answer,dev,C001,The price is redacted (clause 14.2).,false,,"
+        "redaction,,C001,2,thirty (30) days,14.2,\n",
+        encoding="utf-8",
+    )
+    q1, q2 = load_gold(csv_path)
+    assert q1["evidence"] == []
+    assert q1["distractor_evidence"] == [
+        {"contract_id": "C001", "page": 1, "quote": "starts today", "clause_number": "1"}
+    ]
+    assert q2["requires"] == ["redaction"]
+    assert q2["evidence"][0]["clause_number"] == "14.2"
+    assert validate_records([q1, q2], SCHEMA, MANIFEST) == []
+
+
+def test_no_answer_evidence_is_only_allowed_for_redaction() -> None:
+    ev = [{"contract_id": "C001", "page": 2, "quote": "thirty (30) days"}]
+    plain = record(category="no_answer", answer=None, near_miss=True, evidence=ev)
+    redacted = record(
+        category="no_answer",
+        answer="Redacted in 14.2.",
+        near_miss=False,
+        requires=["redaction"],
+        evidence=ev,
+    )
+    assert any("evidence" in m for m in messages(validate_records([plain], SCHEMA, MANIFEST)))
+    assert validate_records([redacted], SCHEMA, MANIFEST) == []
+
+
+def test_distractor_contract_must_be_named_and_quote_must_exist() -> None:
+    bad = record(
+        category="no_answer",
+        answer=None,
+        near_miss=True,
+        evidence=[],
+        distractor_evidence=[{"contract_id": "C002", "page": 1, "quote": "x y z"}],
+    )
+    assert any("C002" in m for m in messages(validate_records([bad], SCHEMA, MANIFEST)))
+    missing = record(
+        category="no_answer",
+        answer=None,
+        near_miss=True,
+        evidence=[],
+        distractor_evidence=[{"contract_id": "C001", "page": 2, "quote": "sixty (60) days"}],
+    )
+    [issue] = check_quotes([missing], text_for)
+    assert issue.level == "error" and "distractor" in issue.message
+
+
+def test_mapping_keeps_distractors_out_of_gold_hits() -> None:
+    rec = record(
+        category="no_answer",
+        answer=None,
+        near_miss=True,
+        evidence=[],
+        distractor_evidence=[{"contract_id": "C001", "page": 2, "quote": "thirty (30) days"}],
+    )
+    [mapped] = map_gold([rec, record(question_id="Q002")][:1], text_for, clauses_for)
+    assert mapped["gold_clause_ids"] == []
+    assert mapped["distractor_clause_ids"] == ["C001:14.2"]
+    [answered] = map_gold([record(question_id="Q002")], text_for, clauses_for)
+    assert answered["gold_clause_ids"] == ["C001:14.2"] and answered["distractor_clause_ids"] == []

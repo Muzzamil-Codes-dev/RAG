@@ -118,9 +118,27 @@ The index-version helper hashes the parser version, complete parsed records and 
 index configuration, and refuses missing/mixed parser versions. No FAISS index exists
 yet; Phase 2 must use this helper. Consumers should identify a citation by contract,
 parser version and clause ID, and verify its quote. Gold is labelled by PDF quote/page
-and re-mapped on every parse for this reason. The original gold label files remain
-unchanged; the mapper is Phase 2 work. A later span/geometry fingerprint may support
+and re-mapped on every parse for this reason: `scripts/map_gold.py` writes
+`data/gold/clause_map.jsonl` with the parser version on every row, keeping
+`distractor_clause_ids` (near-miss traps) separate from `gold_clause_ids` so a trap is
+never scored as a hit. A later span/geometry fingerprint may support
 cross-version links but must never replace quote verification.
+
+## 7. Source cross-references can contradict printed numbering
+
+**Example:** C022 (a hold-out) prints the section as `6.0 Inventions and Proprietary
+Information` / `6.1 CRO agrees ...` (PDF page 3), and the quoted ownership text is item
+(b) of 6.1 on page 4. Item (c) on page 4 refers to "paragraph 7.1(a) and (b)", a
+drafting error in the source. Gold questions Q007 and Q020 were first labelled 7.1(b)
+from that cross-reference and corrected to 6.1(b).
+
+**Impact:** A system that resolves cross-references literally, or a labeller reading
+the reference instead of the heading, cites a clause that does not exist (there is no
+7.1 in C022). The parser is unaffected because it builds IDs from printed headings.
+
+**V2 fix:** When cross-reference resolution is added, check every resolved target
+against the parsed clause tree and report unresolvable references instead of guessing.
+Gold labels use the printed heading number, never a cross-reference.
 
 ## Hold-out findings retained without further tuning
 
