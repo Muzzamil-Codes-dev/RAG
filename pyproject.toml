@@ -62,6 +62,11 @@ module = ["pymupdf", "pymupdf.*"]
 follow_imports = "skip"
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+# faiss ships no type information.
+module = ["faiss", "faiss.*"]
+ignore_missing_imports = true
+
 [[tool.uv.index]]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
