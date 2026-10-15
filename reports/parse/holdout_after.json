@@ -1,0 +1,62 @@
+{
+  "C007": {
+    "parser_version": "2.0.0",
+    "clauses": 189,
+    "numbered_clauses": 145,
+    "definitions": 28,
+    "warnings": 14,
+    "largest_chars": 6458,
+    "largest_id": "C007:Exhibit4/7",
+    "tables": 4,
+    "numbered_share": 0.83,
+    "duplicate_keys": 13
+  },
+  "C011": {
+    "parser_version": "2.0.0",
+    "clauses": 56,
+    "numbered_clauses": 47,
+    "definitions": 7,
+    "warnings": 0,
+    "largest_chars": 1867,
+    "largest_id": "C011:5.3(d)(i)",
+    "tables": 0,
+    "numbered_share": 0.915,
+    "duplicate_keys": 0
+  },
+  "C015": {
+    "parser_version": "2.0.0",
+    "clauses": 132,
+    "numbered_clauses": 105,
+    "definitions": 9,
+    "warnings": 2,
+    "largest_chars": 1891,
+    "largest_id": "C015:6~2(A)",
+    "tables": 2,
+    "numbered_share": 0.918,
+    "duplicate_keys": 1
+  },
+  "C022": {
+    "parser_version": "2.0.0",
+    "clauses": 52,
+    "numbered_clauses": 47,
+    "definitions": 4,
+    "warnings": 2,
+    "largest_chars": 862,
+    "largest_id": "C022:6.1(g)",
+    "tables": 2,
+    "numbered_share": 0.904,
+    "duplicate_keys": 0
+  },
+  "C024": {
+    "parser_version": "2.0.0",
+    "clauses": 66,
+    "numbered_clauses": 61,
+    "definitions": 13,
+    "warnings": 0,
+    "largest_chars": 2542,
+    "largest_id": "C024:4.1",
+    "tables": 2,
+    "numbered_share": 0.94,
+    "duplicate_keys": 0
+  }
+}

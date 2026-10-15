@@ -1,0 +1,62 @@
+{
+  "C007": {
+    "parser_version": "legacy-unversioned",
+    "clauses": 144,
+    "numbered_clauses": 107,
+    "definitions": 26,
+    "warnings": 22,
+    "largest_chars": 13018,
+    "largest_id": "C007:11(K)(3)",
+    "tables": 0,
+    "numbered_share": 0.831,
+    "duplicate_keys": 21
+  },
+  "C011": {
+    "parser_version": "legacy-unversioned",
+    "clauses": 56,
+    "numbered_clauses": 47,
+    "definitions": 7,
+    "warnings": 0,
+    "largest_chars": 1867,
+    "largest_id": "C011:5.3(d)(i)",
+    "tables": 0,
+    "numbered_share": 0.915,
+    "duplicate_keys": 0
+  },
+  "C015": {
+    "parser_version": "legacy-unversioned",
+    "clauses": 150,
+    "numbered_clauses": 122,
+    "definitions": 9,
+    "warnings": 3,
+    "largest_chars": 1891,
+    "largest_id": "C015:6~2(A)",
+    "tables": 0,
+    "numbered_share": 0.942,
+    "duplicate_keys": 2
+  },
+  "C022": {
+    "parser_version": "legacy-unversioned",
+    "clauses": 49,
+    "numbered_clauses": 47,
+    "definitions": 4,
+    "warnings": 2,
+    "largest_chars": 1020,
+    "largest_id": "C022:12.7",
+    "tables": 0,
+    "numbered_share": 0.971,
+    "duplicate_keys": 0
+  },
+  "C024": {
+    "parser_version": "legacy-unversioned",
+    "clauses": 63,
+    "numbered_clauses": 61,
+    "definitions": 13,
+    "warnings": 0,
+    "largest_chars": 2542,
+    "largest_id": "C024:4.1",
+    "tables": 0,
+    "numbered_share": 0.963,
+    "duplicate_keys": 0
+  }
+}
