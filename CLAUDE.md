@@ -22,7 +22,7 @@ Cut agents, UI and extra features first.
 ## Gold set (being labelled by hand, ~120 questions)
 
 - Labelled against the PDF, not the parser: contract_id, page, verbatim quote, clause number as written. Clause IDs are mapped automatically after parsing.
-- Split 80 dev / 40 test. Never tune on test; test runs only for the final write-up.
+- Split target: 80 dev / 40 test. Test questions must use only the five contracts marked `holdout=yes` in `data/manifest.csv`; never move questions from dev contracts into test. A comparison test question must compare two holdout contracts. A portfolio test question must aggregate only holdout contracts in the register. If there are fewer than 40 eligible holdout questions, leave the test split short and report how many more holdout questions are needed; never fill the gap with dev-contract questions. Never tune on test; test runs only for the final write-up.
 - Categories: exact 20, paraphrase 20, numeric 15, no-answer 20 (half near-miss), multi-clause 12, clause-number 8, negation 8, comparison 8, portfolio 9.
 
 ## Architecture (V1)
