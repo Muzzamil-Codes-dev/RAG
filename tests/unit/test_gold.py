@@ -412,3 +412,28 @@ def test_split_rule_counts_distractor_contracts() -> None:
         distractor_evidence=[{"contract_id": "C002", "page": 1, "quote": "x", "clause_number": ""}],
     )
     assert messages(check_split_rule([r], HOLDOUTS)) == DEV_ON_HOLDOUT
+
+
+def portfolio(split: str, contracts: list[str]) -> dict[str, object]:
+    return record(
+        category="portfolio",
+        split=split,
+        contract_ids=[],
+        register_field="governing_law",
+        evidence=[
+            {"contract_id": c, "page": 1, "quote": "x", "clause_number": "1"} for c in contracts
+        ],
+    )
+
+
+def test_split_rule_rejects_portfolio_question_without_evidence() -> None:
+    assert messages(check_split_rule([portfolio("dev", [])], HOLDOUTS)) == [
+        "error: portfolio question has no evidence, so its scope is unchecked"
+    ]
+
+
+def test_split_rule_scopes_portfolio_questions_by_their_evidence() -> None:
+    scoped = [portfolio("dev", ["C001"]), portfolio("test", ["C002"])]
+    assert check_split_rule(scoped, HOLDOUTS) == []
+    leaky = portfolio("dev", ["C001", "C002"])
+    assert messages(check_split_rule([leaky], HOLDOUTS)) == DEV_ON_HOLDOUT

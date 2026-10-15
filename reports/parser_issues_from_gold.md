@@ -10,3 +10,7 @@ Each case: Ras's label matches the PDF (checked on the rendered page), but the p
 Not a parser problem: Q107 (C010, 10(a)) quotes across items (1)-(4). The clause tree is correct; the first version of the clause-number check compared only a node's own text, and now uses the subtree span, so this no longer flags.
 
 Impact: for these 5 questions the clause ID mapped from the quote location will cite the wrong unit (16(a)(4) instead of 16(a); 2.2(b) instead of 2.2(b)(ii)). Retrieval recall is unaffected when scored by text span, but clause-level citation precision will count them wrong until the mapping or parser is fixed.
+
+## C014 page 10: Exhibit A "6.0" heading without a trailing period (Q143)
+
+C014 Exhibit A prints "5.0.     TERM." and then "6.0      ANNUAL MAINTENANCE FEES". The second heading has no trailing period after "6.0", so the parser does not open a new clause, and the maintenance-fee text is attached to `C014:ExhibitA/4.2`. Q143 (labelled "Exhibit A 6.0") maps to that node. The label is correct; this is a parser issue in a non-hold-out contract.

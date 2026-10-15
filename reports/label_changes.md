@@ -232,7 +232,7 @@ A fresh subagent re-audited all 27 changed or added questions (Q011, Q014, Q016,
 
 COSMETIC findings were left as they are. One is worth knowing: Q140's "24 times the monthly administrative fee" can be computed from C025 Exhibit B ($36,000), and the gold answer gives only the formula.
 
-## Final counts
+## Counts after the audit-fix round (superseded below)
 
 132 questions: 80 dev / 52 test. `validate_gold.py` reports 0 errors and the 5 known parser warnings (Q004, Q032, Q041 on C010; Q012, Q090 on C024). There are no split-rule breaks, and `map_gold.py` maps all 132.
 
@@ -250,3 +250,58 @@ COSMETIC findings were left as they are. One is worth knowing: Q140's "24 times 
 | **total** | **80** | **52** | **132** | **120** |
 
 Open gaps: there are no dev portfolio questions (they need evidence-backed replacements); near-misses are 11 of 26 no_answer questions; and dev clause_number has only 5 questions.
+
+## Round 3: closing gaps before freeze (15 Oct 2026)
+
+| id | field | old | new | reason |
+|-|-|-|-|-|
+| Q110 | question, category | "Is an assignment to an Affiliate subject to the other party's prior written consent?", negation | "Does handing the contract to a group company need the other side's sign-off?", paraphrase | Ras: keep the paraphrase category and use the reworded question |
+| Q137 | evidence | two quotes from clause 3 | one contiguous quote covering the expiry (December 31, 2023) and the extension option | Ras: one quote that covers every date in the answer |
+| Q011 | question (delete) | "Compare when the main recurring payments fall due in C006 and C016." | deleted, not replaced | Deleted after three failed audits. C006 has three payment streams with different deadlines (Section 2.2 fees 45 days after each quarter, 6.1; Run Fees 30 days after each Run, 2.3(c); Minimum Payments 45 days after each period, 2.4), so "the payment deadline" is inherently ambiguous. |
+
+Q095, Q098, Q102, Q103, Q104 and Q107 already used the reworded questions and stayed paraphrase. None was moved to exact; Q050 is the only question recategorised to exact.
+
+**Portfolio scope check.** Portfolio questions name no contracts in the request, so `check_split_rule` now treats their evidence rows as their scope and errors on a portfolio question with no evidence. Unit tests cover both cases. Q112 to Q120 were deleted last round, so no dev portfolio question exists to audit. Q134, the one test portfolio question, cites only hold-out contracts.
+
+**Numeric drafts, second pass.** Fixed as instructed, then re-audited blind:
+
+| draft | fix | re-audit | outcome |
+|-|-|-|-|
+| Q951 (Q137) | quote extended to include the expiry sentence | PASS | already in gold |
+| Q952 | quote extended through "... M&I's communications controller." | PASS (COSMETIC: "9.2(B)" is printed as "B." under 9.2) | added as Q142 |
+| Q953 | 5.3.4 cap and the 5.3 exceptions added as evidence and to the answer | FAIL, INCOMPLETE: omits 5.3.7 (relief from the Due Date for a worldwide component shortage or single-source force majeure) and 5.3.6 (refund after two on-time Quarters) | not added |
+| Q954 | quote extended to include the due dates; clause_number "Exhibit A 6.0" | PASS | added as Q143 |
+
+**Re-audit of the second fixes** (blind, opaque IDs R01 to R07, together with the drafts above):
+- **Q110:** PASS.
+- **Q011:** FAIL (INCOMPLETE). Deleted, as recorded above.
+- **Q070:** FAIL (INCOMPLETE and CATEGORY). The auditor argues that a redacted cap is an answer ("redacted, see 9.1"), not an abstention, and that the 9.1.1 and 9.1.2 carve-outs belong in it.
+  - That argument applies to all 18 `requires=redaction` questions, which follow Ras's decision 4 (no_answer; the answer states the value is redacted and cites the clause).
+  - Q070 was left unchanged under that convention. This is recorded as a **known disagreement** for Ras to settle before freeze.
+
+**Parser warnings: 6.** Q143 adds a sixth known parser case: C014 Exhibit A prints "6.0 ANNUAL MAINTENANCE FEES" without a trailing period, and the parser files it under ExhibitA/4.2. The label is correct; see reports/parser_issues_from_gold.md.
+
+## Final counts
+
+133 questions: 81 dev / 52 test.
+- `validate_gold.py`: 0 errors and 6 known parser warnings (Q004, Q032, Q041 on C010; Q012, Q090 on C024; Q143 on C014), with no split-rule breaks.
+- `map_gold.py`: maps all 133 with parser 2.0.0.
+
+| category | dev | test | total | target |
+|-|-|-|-|-|
+| exact | 16 | 5 | 21 | 20 |
+| paraphrase | 14 | 6 | 20 | 20 |
+| numeric | 12 | 15 | 27 | 15 |
+| no_answer | 19 | 7 | 26 | 20 |
+| multi_clause | 7 | 7 | 14 | 12 |
+| clause_number | 5 | 5 | 10 | 8 |
+| negation | 4 | 3 | 7 | 8 |
+| comparison | 4 | 3 | 7 | 8 |
+| portfolio | 0 | 1 | 1 | 9 |
+| **total** | **81** | **52** | **133** | **120** |
+
+Open before freeze:
+- **Q070 and the redaction convention:** the known disagreement above.
+- **Dev portfolio:** no questions remain.
+- **Near-misses:** 11 of 26 no_answer questions, below half.
+- **Negation and comparison:** each is one below target.
