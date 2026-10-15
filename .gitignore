@@ -20,3 +20,6 @@ data/*
 
 # Env
 .env
+
+# Local Claude Code settings
+.claude/settings.local.json
