@@ -184,6 +184,9 @@ def main() -> int:
     with (out / "per_question.jsonl").open("w", encoding="utf-8") as fh:
         for row in rows:
             fh.write(json.dumps(row, sort_keys=True) + "\n")
+    with (out / "chunks.jsonl").open("w", encoding="utf-8") as fh:
+        for c in chunks:
+            fh.write(json.dumps(c.model_dump(exclude={"text"}), sort_keys=True) + "\n")
     (out / "config.resolved.yaml").write_text(
         yaml.safe_dump(resolved, sort_keys=True), encoding="utf-8"
     )
