@@ -11,6 +11,7 @@ from contract_intel.domain.models import Clause, Contract, Definition, Document
 from contract_intel.ingestion.clause_tree import build_clause_tree
 from contract_intel.ingestion.definitions import extract_definitions
 from contract_intel.ingestion.extract import ExtractedDocument, extract_pdf
+from contract_intel.ingestion.version import PARSER_VERSION
 from contract_intel.storage.repository import ContractRepository
 
 _TITLE_SEARCH_LINES = 15
@@ -28,6 +29,8 @@ class ParsedContract:
     table_pages: list[int]
     removed: Counter[str] = field(default_factory=Counter)
 
+    parser_version: str = PARSER_VERSION
+
     @property
     def numbered_share(self) -> float:
         total = sum(len(c.text) for c in self.clauses)
@@ -40,6 +43,17 @@ class ParsedContract:
 
     def stats(self) -> dict[str, Any]:
         return {
+            "max_clause_length": max((len(c.text) for c in self.clauses), default=0),
+            "long_clauses": [
+                {
+                    "clause_id": c.clause_id,
+                    "length": len(c.text),
+                    "page_start": c.page_start,
+                    "page_end": c.page_end,
+                }
+                for c in self.clauses
+                if len(c.text) > 4000
+            ],
             "clauses": len(self.clauses),
             "numbered_clauses": sum(c.number is not None for c in self.clauses),
             "numbered_share": round(self.numbered_share, 3),
@@ -53,6 +67,7 @@ class ParsedContract:
 
     def to_json(self) -> dict[str, Any]:
         return {
+            "parser_version": self.parser_version,
             "contract": self.contract.model_dump(),
             "documents": [d.model_dump() for d in self.documents],
             "clauses": [c.model_dump() for c in self.clauses],

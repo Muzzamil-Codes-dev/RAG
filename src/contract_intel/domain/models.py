@@ -1,6 +1,7 @@
 """Core records: a contract, its documents, the clause tree and defined terms.
 
-Clause IDs are stable across re-runs: "<contract_id>:<numbering key>" for numbered
+Clause IDs are stable only within a parser_version and unchanged source PDF:
+"<contract_id>:<numbering key>" for numbered
 clauses (e.g. "C014:14.2", "C014:14.2(a)") and "<contract_id>:p<NNNN>" for unnumbered
 paragraphs, where NNNN is the paragraph's ordinal among unnumbered paragraphs.
 """

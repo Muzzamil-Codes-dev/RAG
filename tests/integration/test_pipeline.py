@@ -32,3 +32,22 @@ def test_parsed_contract_round_trips_through_json_and_sqlite() -> None:
     parsed.save(repo)
     assert repo.get_clauses("C016") == parsed.clauses
     assert repo.get_definitions("C016") == parsed.definitions
+
+
+def test_parse_output_carries_parser_version_and_length_diagnostics() -> None:
+    from contract_intel.ingestion.version import PARSER_VERSION
+
+    parsed = parse_contract("C016", FIXTURES / "C016.pdf", contract_type="outsourcing")
+    payload = parsed.to_json()
+    assert payload["parser_version"] == PARSER_VERSION
+    assert payload["stats"]["max_clause_length"] == max(len(c.text) for c in parsed.clauses)
+    assert payload["stats"]["long_clauses"] == [
+        {
+            "clause_id": c.clause_id,
+            "length": len(c.text),
+            "page_start": c.page_start,
+            "page_end": c.page_end,
+        }
+        for c in parsed.clauses
+        if len(c.text) > 4000
+    ]
