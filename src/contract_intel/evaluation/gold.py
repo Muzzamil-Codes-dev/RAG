@@ -331,17 +331,41 @@ def locate_clause(
     clauses_for: Callable[[str], list[Clause]],
 ) -> tuple[bool, Clause | None]:
     """(quote found, deepest clause whose subtree holds the whole quote)."""
-    content = text_for(ev["contract_id"])
-    norm, idx = _normalise_with_map(content.text)
-    quote = normalise_for_match(ev["quote"])
-    pos = norm.find(quote)
-    if pos < 0:
+    span = quote_span(text_for(ev["contract_id"]).text, ev["quote"])
+    if span is None:
         return False, None
-    start, end = idx[pos], idx[pos + len(quote) - 1]
-    clauses = clauses_for(ev["contract_id"])
+    return True, clause_for_span(span, clauses_for(ev["contract_id"]))
+
+
+def quote_span(text: str, quote: str) -> tuple[int, int] | None:
+    """[start, end) of the first normalised match of `quote` in `text`, in raw offsets."""
+    spans = quote_spans(text, quote, limit=1)
+    return spans[0] if spans else None
+
+
+def quote_spans(text: str, quote: str, limit: int | None = None) -> list[tuple[int, int]]:
+    """Every normalised match of `quote` in `text` as raw [start, end) offsets."""
+    norm, idx = _normalise_with_map(text)
+    q = normalise_for_match(quote)
+    spans: list[tuple[int, int]] = []
+    pos = norm.find(q) if q else -1
+    while pos >= 0 and (limit is None or len(spans) < limit):
+        spans.append((idx[pos], idx[pos + len(q) - 1] + 1))
+        pos = norm.find(q, pos + 1)
+    return spans
+
+
+def clause_for_span(span: tuple[int, int], clauses: list[Clause]) -> Clause | None:
+    """Deepest clause whose subtree holds the whole span."""
+    start, end = span
     reach = _subtree_ends(clauses)
-    holders = [c for c in clauses if c.char_start <= start and end < reach[c.clause_id]]
-    return True, max(holders, key=lambda c: c.level) if holders else None
+    holders = [c for c in clauses if c.char_start <= start and end - 1 < reach[c.clause_id]]
+    return max(holders, key=lambda c: c.level) if holders else None
+
+
+def subtree_span(clause: Clause, clauses: list[Clause]) -> tuple[int, int]:
+    """[start, end) of a clause including its descendants."""
+    return clause.char_start, _subtree_ends(clauses)[clause.clause_id]
 
 
 def check_clause_numbers(
