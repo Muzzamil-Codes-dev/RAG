@@ -1,0 +1,216 @@
+"""Retrieval evaluation driven by a YAML config.
+
+    uv run python scripts/retrieval_eval.py experiments/configs/R0.yaml
+    uv run python scripts/retrieval_eval.py experiments/configs/R0.yaml --dataset silver
+    uv run python scripts/retrieval_eval.py experiments/configs/R0.yaml --final   # test split
+
+Two scopes per unit: within the selected contract, and corpus-wide over the split's
+contracts (dev: the 20 non-hold-outs; test: the 5 hold-outs). Writes
+evaluation/results/<run_id>/ with metrics.json, per_question.jsonl, config.resolved.yaml
+and run.json (git SHA, config hash, index version, model revision, chunk stats).
+The test split runs only with --final, which refuses if the frozen test rows changed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import logging
+import subprocess
+import sys
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from contract_intel.evaluation.freeze import add_final_flag, guard_final
+from contract_intel.evaluation.gold import load_gold
+from contract_intel.evaluation.retrieval_eval import build_units, evaluate_unit
+from contract_intel.evaluation.retrieval_metrics import Retrieved, aggregate
+from contract_intel.retrieval.chunking import fixed_size_chunks
+from contract_intel.retrieval.corpus import load_contract, split_contracts
+from contract_intel.retrieval.embeddings import (
+    CachedEmbedder,
+    SentenceTransformerEmbedder,
+    over_token_limit,
+)
+from contract_intel.retrieval.index import VectorIndex
+from contract_intel.retrieval.versioning import index_version
+
+GOLD = Path("evaluation/gold/questions.csv")
+SILVER = Path("evaluation/silver/questions.jsonl")
+RESULTS = Path("evaluation/results")
+CACHE = Path("data/cache/embeddings")
+log = logging.getLogger("retrieval_eval")
+
+
+def _git_sha() -> dict[str, Any]:
+    sha = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout
+    dirty = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True).stdout
+    return {"git_sha": sha.strip(), "git_dirty": bool(dirty.strip())}
+
+
+def _questions(dataset: str, split: str) -> list[dict[str, Any]]:
+    if dataset == "silver":
+        if split != "dev":
+            raise SystemExit("the silver set covers dev contracts only")
+        lines = SILVER.read_text(encoding="utf-8").splitlines()
+        return [json.loads(line) for line in lines if line.strip()]
+    return [r for r in load_gold(GOLD) if r["split"] == split]
+
+
+def metric_names(budget: int) -> list[str]:
+    return ["recall@1", "recall@5", "recall@10", "mrr", "full_recall@5", f"recall@{budget}tok"]
+
+
+def summarise(rows: list[dict[str, Any]], budget: int) -> dict[str, Any]:
+    names = metric_names(budget)
+    scored = [r for r in rows if r["scored"]]
+    out: dict[str, Any] = {"units": len(rows), "scored_units": len(scored)}
+    for scope in ("within", "corpus"):
+        flat = [{"category": r["category"], **{m: r[scope][m] for m in names}} for r in scored]
+        out[scope] = aggregate(flat, names)
+        trap = [r[scope]["distractor_retrieved@5"] for r in rows if r["distractor_clause_ids"]]
+        out[scope]["distractor_retrieved@5"] = {
+            "n": len(trap),
+            "rate": sum(trap) / len(trap) if trap else None,
+        }
+    absent = [r for r in rows if r["answer_type"] == "absent"]
+    out["absent_top_scores"] = {
+        r["unit_id"]: {"within": r["within"]["top_score"], "corpus": r["corpus"]["top_score"]}
+        for r in absent
+    }
+    out["unscored_answered"] = [
+        r["unit_id"] for r in rows if r["answer_type"] != "absent" and not r["scored"]
+    ]
+    out["unmapped_evidence"] = {r["unit_id"]: r["unmapped"] for r in rows if r["unmapped"]}
+    return out
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("config", type=Path)
+    ap.add_argument("--dataset", choices=["gold", "silver"])
+    ap.add_argument("--cache-dir", type=Path, default=CACHE)
+    ap.add_argument("--run-id")
+    add_final_flag(ap)
+    args = ap.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
+
+    cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))
+    dataset = args.dataset or cfg.get("dataset", "gold")
+    split = cfg.get("split", "dev")
+    guard_final(args.final)
+    if args.final:
+        if dataset != "gold":
+            raise SystemExit("--final evaluates the gold test split only")
+        split = "test"
+    elif split != "dev":
+        raise SystemExit("the test split runs only with --final")
+    resolved = {**cfg, "dataset": dataset, "split": split}
+    config_hash = hashlib.sha256(
+        json.dumps(resolved, sort_keys=True, ensure_ascii=False).encode()
+    ).hexdigest()
+
+    started = time.perf_counter()
+    contract_ids = split_contracts(split)
+    corpus = {cid: load_contract(cid) for cid in contract_ids}
+    records = _questions(dataset, split)
+    used = {c for r in records for c in r["contract_ids"]}
+    if not used <= set(contract_ids):
+        raise SystemExit(
+            f"questions use contracts outside the {split} split: {used - set(contract_ids)}"
+        )
+
+    ch, em, ret, met = cfg["chunking"], cfg["embedding"], cfg["retrieval"], cfg["metrics"]
+    if ch["strategy"] != "fixed" or ret["method"] != "dense":
+        raise SystemExit("this harness version supports fixed chunking with dense retrieval")
+    model = SentenceTransformerEmbedder(
+        em["model"], query_prefix=em["query_prefix"], batch_size=em["batch_size"]
+    )
+    embedder = CachedEmbedder(model, args.cache_dir)
+    chunks = [
+        c
+        for cid in contract_ids
+        for c in fixed_size_chunks(
+            cid, corpus[cid].text, model.tokenizer, ch["size"], ch["overlap"]
+        )
+    ]
+    over = over_token_limit(chunks, model.max_tokens)
+    vectors = embedder.embed_documents([c.text for c in chunks])
+    index = VectorIndex(chunks, vectors)
+    log.info("indexed %d chunks from %d contracts", len(chunks), len(contract_ids))
+    index_cfg = {"chunking": ch, "embedding": {**em, "revision": model.revision}}
+    version = index_version([corpus[c].parsed for c in contract_ids], index_cfg)
+
+    def as_retrieved(hits: list[tuple[Any, float]]) -> list[tuple[Retrieved, float]]:
+        return [
+            (Retrieved(c.chunk_id, c.contract_id, (c.char_start, c.char_end), c.token_count), s)
+            for c, s in hits
+        ]
+
+    units = build_units(records, corpus)
+    rows = []
+    query_cache: dict[str, Any] = {}
+    for unit in units:
+        if unit.query not in query_cache:
+            query_cache[unit.query] = model.embed_query(unit.query)
+        qv = query_cache[unit.query]
+        within = as_retrieved(index.search(qv, ret["top_k"], contract_id=unit.contract_id))
+        whole = as_retrieved(index.search(qv, ret["top_k"]))
+        rows.append(
+            evaluate_unit(unit, within, whole, met["budget_tokens"], met["hit_min_fraction"])
+        )
+        log.info("unit %s within_top=%s", unit.unit_id, rows[-1]["within"]["ranked"][:1])
+
+    metrics = summarise(rows, met["budget_tokens"])
+    metrics["chunks"] = {
+        "total": len(chunks),
+        "over_token_limit": len(over),
+        "over_token_limit_ids": over,
+        "max_tokens": model.max_tokens,
+    }
+    run_id = args.run_id or (
+        f"{cfg['run_name']}_{dataset}_{split}_{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
+    )
+    out = RESULTS / run_id
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "metrics.json").write_text(
+        json.dumps(metrics, indent=2, sort_keys=True), encoding="utf-8"
+    )
+    with (out / "per_question.jsonl").open("w", encoding="utf-8") as fh:
+        for row in rows:
+            fh.write(json.dumps(row, sort_keys=True) + "\n")
+    (out / "config.resolved.yaml").write_text(
+        yaml.safe_dump(resolved, sort_keys=True), encoding="utf-8"
+    )
+    run = {
+        "run_id": run_id,
+        **_git_sha(),
+        "config_hash": config_hash,
+        "index_version": version,
+        "model": em["model"],
+        "model_revision": model.revision,
+        "dataset": dataset,
+        "split": split,
+        "final": args.final,
+        "contracts": contract_ids,
+        "elapsed_seconds": round(time.perf_counter() - started, 1),
+    }
+    (out / "run.json").write_text(json.dumps(run, indent=2), encoding="utf-8")
+
+    o = metrics["within"]["overall"]
+    c = metrics["corpus"]["overall"]
+    scored = metrics["scored_units"]
+    print(f"{run_id}: {scored} scored units, {len(chunks)} chunks ({len(over)} over limit)")
+    print(f"  within  R@1 {o['recall@1']:.3f}  R@5 {o['recall@5']:.3f}  MRR {o['mrr']:.3f}")
+    print(f"  corpus  R@5 {c['recall@5']:.3f}  R@10 {c['recall@10']:.3f}")
+    print(f"  -> {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
