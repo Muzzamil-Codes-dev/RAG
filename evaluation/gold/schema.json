@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/contract-intel/gold-record.json",
+  "title": "Gold question",
+  "description": "One labelled question. Evidence is labelled against the PDF (page, verbatim quote, clause number as written); clause IDs are mapped automatically after parsing. Canonical storage is JSONL, one record per line. A CSV with one row per evidence span (question fields repeated, grouped by question_id) is also accepted by scripts/validate_gold.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["question_id", "question", "category", "split", "contract_ids", "answer", "evidence"],
+  "properties": {
+    "question_id": {"type": "string", "pattern": "^Q[0-9]{3,}$"},
+    "question": {"type": "string", "minLength": 5},
+    "category": {
+      "enum": [
+        "exact",
+        "paraphrase",
+        "numeric",
+        "no_answer",
+        "multi_clause",
+        "clause_number",
+        "negation",
+        "comparison",
+        "portfolio"
+      ]
+    },
+    "split": {"enum": ["dev", "test"]},
+    "contract_ids": {
+      "description": "Contracts named in the request: 1 = single, 2 = comparison, 0 = portfolio.",
+      "type": "array",
+      "items": {"type": "string", "pattern": "^C[0-9]{3}$"},
+      "maxItems": 2,
+      "uniqueItems": true
+    },
+    "answer": {
+      "description": "Reference answer in plain words; null for no_answer questions.",
+      "type": ["string", "null"]
+    },
+    "near_miss": {
+      "description": "no_answer only: true when the contract has a closely related clause that does not answer the question.",
+      "type": "boolean"
+    },
+    "register_field": {
+      "description": "portfolio only: the contract-register field the answer comes from.",
+      "enum": [
+        "counterparty",
+        "effective_date",
+        "expiry",
+        "renewal_type",
+        "termination_notice",
+        "liability_cap",
+        "governing_law"
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/evidence"}
+    },
+    "notes": {"type": "string"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"category": {"const": "no_answer"}}},
+      "then": {
+        "required": ["near_miss"],
+        "properties": {"answer": {"type": "null"}, "evidence": {"maxItems": 0}}
+      },
+      "else": {"properties": {"answer": {"type": "string"}}}
+    },
+    {
+      "if": {"properties": {"category": {"const": "comparison"}}},
+      "then": {"properties": {"contract_ids": {"minItems": 2, "maxItems": 2}}}
+    },
+    {
+      "if": {"properties": {"category": {"const": "portfolio"}}},
+      "then": {
+        "required": ["register_field"],
+        "properties": {"contract_ids": {"maxItems": 0}}
+      }
+    },
+    {
+      "if": {"properties": {"category": {"enum": ["exact", "paraphrase", "numeric", "multi_clause", "clause_number", "negation", "no_answer"]}}},
+      "then": {"properties": {"contract_ids": {"minItems": 1, "maxItems": 1}}}
+    },
+    {
+      "if": {"properties": {"category": {"const": "multi_clause"}}},
+      "then": {"properties": {"evidence": {"minItems": 2}}}
+    },
+    {
+      "if": {"properties": {"category": {"enum": ["exact", "paraphrase", "numeric", "clause_number", "negation", "comparison"]}}},
+      "then": {"properties": {"evidence": {"minItems": 1}}}
+    },
+    {
+      "if": {"properties": {"category": {"const": "clause_number"}}},
+      "then": {"properties": {"evidence": {"items": {"required": ["clause_number"]}}}}
+    }
+  ],
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract_id", "page", "quote"],
+      "properties": {
+        "contract_id": {"type": "string", "pattern": "^C[0-9]{3}$"},
+        "page": {"type": "integer", "minimum": 1},
+        "quote": {"type": "string", "minLength": 3},
+        "clause_number": {
+          "description": "As written in the contract, e.g. \"14.2\", \"(a)\", \"Article IV\". Omit if unnumbered.",
+          "type": "string"
+        }
+      }
+    }
+  }
+}
