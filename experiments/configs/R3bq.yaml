@@ -1,0 +1,22 @@
+# R3bq: R3b plus deterministic within-contract query normalisation that also strips every contract ID named in the request. One variable vs R3b: the within-contract query.
+run_name: R3bq
+description: R3b with the selected contract's ID, title and party names, and every contract ID named in the request, removed from the within-contract query (manifest data only); corpus-wide queries unchanged
+dataset: gold
+split: dev
+chunking:
+  strategy: clause
+  max_tokens: 500
+  merge_under: 40
+embedding:
+  model: BAAI/bge-base-en-v1.5
+  query_prefix: "Represent this sentence for searching relevant passages: "
+  batch_size: 16
+retrieval:
+  method: hybrid_minmax
+  dense_weight: 0.5
+  candidates: 100
+  top_k: 50   # 50 so per-question ranks show whether gold is inside a top-20 or top-50 candidate set
+  query_normalisation: strip_request_identity
+metrics:
+  hit_min_fraction: 0.5
+  budget_tokens: 1500

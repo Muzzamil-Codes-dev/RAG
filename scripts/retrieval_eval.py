@@ -148,7 +148,7 @@ def main() -> int:
     if method not in ("dense", "bm25", "hybrid_rrf", "hybrid_minmax"):
         raise SystemExit(f"unknown retrieval method {method!r}")
     normalisation = ret.get("query_normalisation", "none")
-    if normalisation not in ("none", "strip_own_identity"):
+    if normalisation not in ("none", "strip_own_identity", "strip_request_identity"):
         raise SystemExit(f"unknown query_normalisation {normalisation!r}")
     model = SentenceTransformerEmbedder(
         em["model"], query_prefix=em["query_prefix"], batch_size=em["batch_size"]
@@ -224,6 +224,7 @@ def main() -> int:
         ]
 
     units = build_units(records, corpus)
+    request_ids = {r["question_id"]: list(r["contract_ids"]) for r in records}
     rows = []
     query_cache: dict[str, Any] = {}
 
@@ -258,9 +259,10 @@ def main() -> int:
 
     for unit in units:
         within_query = unit.query
-        if normalisation == "strip_own_identity":
+        if normalisation in ("strip_own_identity", "strip_request_identity"):
             titles, names = contract_identity(unit.contract_id)
-            within_query = normalise_query(unit.query, unit.contract_id, titles, names)
+            named = request_ids[unit.question_id] if normalisation.startswith("strip_req") else []
+            within_query = normalise_query(unit.query, unit.contract_id, titles, names, named)
         within = as_retrieved(
             reranked(
                 "within",

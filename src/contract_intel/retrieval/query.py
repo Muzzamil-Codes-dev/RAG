@@ -92,10 +92,21 @@ _CLEANUPS = [
 
 
 def normalise_query(
-    query: str, contract_id: str, titles: Sequence[str], party_names: Sequence[str]
+    query: str,
+    contract_id: str,
+    titles: Sequence[str],
+    party_names: Sequence[str],
+    request_contract_ids: Sequence[str] = (),
 ) -> str:
-    """Remove the selected contract's own ID, titles and party names from `query`."""
-    phrases = sorted({contract_id, *titles, *party_names}, key=lambda p: -len(p))
+    """Remove the selected contract's own ID, titles and party names from `query`.
+
+    `request_contract_ids` are the contract IDs the request itself names (both IDs of a
+    comparison); they carry no clause information within either contract, so they are
+    stripped too (R3bq).
+    """
+    phrases = sorted(
+        {contract_id, *request_contract_ids, *titles, *party_names}, key=lambda p: -len(p)
+    )
     out = query
 
     def strip(m: re.Match[str]) -> str:

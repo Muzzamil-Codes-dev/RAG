@@ -85,3 +85,9 @@ def test_names_inside_a_title_case_defined_term_are_kept() -> None:
     assert normalise_query(q, **IDENTITY) == (
         "For how long may keep selling Treated Fonterra Product from inventory?"
     )
+
+
+def test_comparison_queries_also_lose_every_contract_id_named_in_the_request() -> None:
+    q = "Compare the breach-cure periods in C003 and C022."
+    out = normalise_query(q, **IDENTITY, request_contract_ids=["C003", "C022"])
+    assert out == "Compare the breach-cure periods."
