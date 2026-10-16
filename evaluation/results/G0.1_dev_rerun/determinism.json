@@ -1,0 +1,60 @@
+{
+  "questions": 90,
+  "differences": {
+    "status": {
+      "count": 0,
+      "question_ids": []
+    },
+    "answer_text": {
+      "count": 13,
+      "question_ids": [
+        "Q001",
+        "Q004",
+        "Q010",
+        "Q022",
+        "Q040",
+        "Q041",
+        "Q042",
+        "Q063",
+        "Q101",
+        "Q108",
+        "Q128",
+        "Q137",
+        "Q144"
+      ]
+    },
+    "cited_clause_ids": {
+      "count": 1,
+      "question_ids": [
+        "Q144"
+      ]
+    },
+    "quotes": {
+      "count": 6,
+      "question_ids": [
+        "Q047",
+        "Q105",
+        "Q107",
+        "Q137",
+        "Q142",
+        "Q144"
+      ]
+    },
+    "retried": {
+      "count": 1,
+      "question_ids": [
+        "Q042"
+      ]
+    },
+    "grade": {
+      "count": 5,
+      "question_ids": [
+        "Q010",
+        "Q014",
+        "Q074",
+        "Q138",
+        "Q142"
+      ]
+    }
+  }
+}
