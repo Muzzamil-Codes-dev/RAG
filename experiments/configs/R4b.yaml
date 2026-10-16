@@ -1,0 +1,28 @@
+# R4b: R3b + cross-encoder reranking of every unit in the selected contract (within scope only). One variable vs R3b.
+run_name: R4b
+description: R3b first stage; within the contract, bge-reranker-base rescoring every clause unit of the contract; corpus-wide unchanged
+dataset: gold
+split: dev
+chunking:
+  strategy: clause
+  max_tokens: 500
+  merge_under: 40
+embedding:
+  model: BAAI/bge-base-en-v1.5
+  query_prefix: "Represent this sentence for searching relevant passages: "
+  batch_size: 16
+retrieval:
+  method: hybrid_minmax
+  dense_weight: 0.5
+  candidates: 100
+  top_k: 50   # 50 so per-question ranks show whether gold is inside a top-20 or top-50 candidate set
+  query_normalisation: none
+  rerank:
+    model: BAAI/bge-reranker-base
+    within: all      # none | all | top_n
+    corpus: none      # none | top_n
+    top_n: 20
+    batch_size: 16
+metrics:
+  hit_min_fraction: 0.5
+  budget_tokens: 1500

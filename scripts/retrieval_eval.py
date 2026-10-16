@@ -24,6 +24,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import yaml
 
 from contract_intel.evaluation.citation import resolvability
@@ -47,6 +48,7 @@ from contract_intel.retrieval.embeddings import (
 from contract_intel.retrieval.fusion import minmax_fusion, rrf
 from contract_intel.retrieval.index import VectorIndex
 from contract_intel.retrieval.query import normalise_query
+from contract_intel.retrieval.reranker import CrossEncoderReranker, rerank
 from contract_intel.retrieval.versioning import index_version
 
 GOLD = Path("evaluation/gold/questions.csv")
@@ -173,6 +175,44 @@ def main() -> int:
     if method != "bm25":
         index = VectorIndex(chunks, embedder.embed_documents([c.text for c in chunks]))
     bm25 = BM25Index(chunks) if method != "dense" else None
+    rr_cfg = ret.get("rerank")
+    reranker = None
+    if rr_cfg:
+        if rr_cfg["within"] not in ("none", "all", "top_n") or rr_cfg["corpus"] not in (
+            "none",
+            "top_n",
+        ):
+            raise SystemExit(f"bad rerank config {rr_cfg!r}")
+        reranker = CrossEncoderReranker(rr_cfg["model"], batch_size=rr_cfg["batch_size"])
+    by_contract: dict[str, list[Chunk]] = {}
+    for c in chunks:
+        by_contract.setdefault(c.contract_id, []).append(c)
+    latency: dict[str, list[float]] = {"within": [], "corpus": []}
+    rerank_pairs = {"within": 0, "corpus": 0}
+    rerank_truncated = {"within": 0, "corpus": 0}
+
+    def reranked(
+        scope: str, query: str, first: list[tuple[Chunk, float]], contract_id: str | None
+    ) -> list[tuple[Chunk, float]]:
+        """Apply the configured reranking to a first-stage ranking (unchanged if none)."""
+        mode = rr_cfg[scope] if rr_cfg else "none"
+        if reranker is None or mode == "none":
+            return first
+        if mode == "all":
+            assert contract_id is not None
+            head: list[tuple[Chunk, float]] = [(c, 0.0) for c in by_contract[contract_id]]
+            tail: list[tuple[Chunk, float]] = []
+        else:
+            head, tail = first[: rr_cfg["top_n"]], first[rr_cfg["top_n"] :]
+        texts = [c.text for c, _ in head]
+        rerank_pairs[scope] += len(texts)
+        rerank_truncated[scope] += reranker.truncated_pairs(query, texts)
+        start = time.perf_counter()
+        ordered = rerank(query, head, reranker)
+        latency[scope].append((time.perf_counter() - start) * 1000)
+        seen = {c.chunk_id for c, _ in ordered}
+        return (ordered + [(c, s) for c, s in tail if c.chunk_id not in seen])[: ret["top_k"]]
+
     log.info("indexed %d chunks from %d contracts (%s)", len(chunks), len(contract_ids), method)
     index_cfg = {"chunking": ch, "embedding": {**em, "revision": model.revision}, "retrieval": ret}
     version = index_version([corpus[c].parsed for c in contract_ids], index_cfg)
@@ -221,8 +261,17 @@ def main() -> int:
         if normalisation == "strip_own_identity":
             titles, names = contract_identity(unit.contract_id)
             within_query = normalise_query(unit.query, unit.contract_id, titles, names)
-        within = as_retrieved(retrieve(within_query, ret["top_k"], unit.contract_id))
-        whole = as_retrieved(retrieve(unit.query, ret["top_k"], None))
+        within = as_retrieved(
+            reranked(
+                "within",
+                within_query,
+                retrieve(within_query, ret["top_k"], unit.contract_id),
+                unit.contract_id,
+            )
+        )
+        whole = as_retrieved(
+            reranked("corpus", unit.query, retrieve(unit.query, ret["top_k"], None), None)
+        )
         row = evaluate_unit(unit, within, whole, met["budget_tokens"], met["hit_min_fraction"])
         row["query_normalised"] = within_query != unit.query
         rows.append(row)
@@ -250,6 +299,17 @@ def main() -> int:
             "share": resolvable / len(hits) if hits else None,
         }
     metrics["queries_normalised"] = sum(1 for r in rows if r["query_normalised"])
+    if reranker is not None:
+        metrics["rerank"] = {
+            "model": rr_cfg["model"],
+            "revision": reranker.revision,
+            "within": rr_cfg["within"],
+            "corpus": rr_cfg["corpus"],
+            "top_n": rr_cfg.get("top_n"),
+            "max_tokens": reranker.max_tokens,
+            "pairs_scored": rerank_pairs,
+            "pairs_truncated": rerank_truncated,
+        }
     metrics["chunks"] = {
         "total": len(chunks),
         "over_token_limit": len(over),
@@ -287,6 +347,21 @@ def main() -> int:
         "elapsed_seconds": round(time.perf_counter() - started, 1),
     }
     (out / "run.json").write_text(json.dumps(run, indent=2), encoding="utf-8")
+    if reranker is not None:  # timings vary run to run, so they live outside metrics.json
+
+        def pct(xs: list[float], q: float) -> float | None:
+            return round(float(np.percentile(xs, q)), 1) if xs else None
+
+        (out / "latency.json").write_text(
+            json.dumps(
+                {
+                    scope: {"n": len(xs), "p50_ms": pct(xs, 50), "p95_ms": pct(xs, 95)}
+                    for scope, xs in latency.items()
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
 
     o = metrics["within"]["overall"]
     c = metrics["corpus"]["overall"]

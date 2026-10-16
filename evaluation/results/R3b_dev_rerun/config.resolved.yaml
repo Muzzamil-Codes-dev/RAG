@@ -17,6 +17,6 @@ retrieval:
   dense_weight: 0.5
   method: hybrid_minmax
   query_normalisation: none
-  top_k: 20
+  top_k: 50
 run_name: R3b
 split: dev

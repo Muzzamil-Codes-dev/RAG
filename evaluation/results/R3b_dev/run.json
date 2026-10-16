@@ -1,9 +1,9 @@
 {
   "run_id": "R3b_dev",
-  "git_sha": "26c36bcd57227b6d4e66d292102068b51b4410da",
+  "git_sha": "b46fdd394accf1e1e187a10ccdff390046835145",
   "git_dirty": false,
-  "config_hash": "406b6547b0129c18362620adfd6fd627be48e513521670719734ddeaf41a9316",
-  "index_version": "parser-2.0.0-c41a0ff9eef5015246d0ab88880835f26dec06ec02de162be6b17c043b3c9379",
+  "config_hash": "85781f4af6981e69d82fb2b680762a93c64c745c3b22a8e7840305d66fc5b9e9",
+  "index_version": "parser-2.0.0-c7c6eceee53d01a37602b141d9657a9d81d3757fa48329c3b879de140caf418b",
   "model": "BAAI/bge-base-en-v1.5",
   "model_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
   "dataset": "gold",
@@ -31,5 +31,5 @@
     "C023",
     "C025"
   ],
-  "elapsed_seconds": 99.6
+  "elapsed_seconds": 96.6
 }
