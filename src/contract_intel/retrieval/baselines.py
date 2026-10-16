@@ -27,17 +27,17 @@ def recursive_chunks(
     from langchain_text_splitters import RecursiveCharacterTextSplitter
 
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size=size,
-        chunk_overlap=overlap,
-        length_function=tokenizer.count,
-        add_start_index=True,
+        chunk_size=size, chunk_overlap=overlap, length_function=tokenizer.count
     )
     chunks: list[Chunk] = []
-    for doc in splitter.create_documents([text]):
-        start = int(doc.metadata["start_index"])
-        piece = doc.page_content
-        if text[start : start + len(piece)] != piece:
-            raise ValueError(f"{contract_id}: splitter start_index does not match the text")
+    # LangChain's add_start_index assumes a character overlap and returns -1 with a token
+    # overlap, so each (exact-substring) chunk is located here, after the previous start.
+    search_from = 0
+    for piece in splitter.split_text(text):
+        start = text.find(piece, search_from)
+        if start < 0:
+            raise ValueError(f"{contract_id}: recursive chunk not found after offset {search_from}")
+        search_from = start + 1
         chunks.append(
             Chunk(
                 chunk_id=f"{contract_id}:recursive:{len(chunks):04d}",
