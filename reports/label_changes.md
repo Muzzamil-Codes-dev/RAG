@@ -358,3 +358,39 @@ Open gaps are recorded in docs/LIMITATIONS.md §9:
 - near-misses 11 of 26;
 - only 4 dev absent questions for abstention calibration;
 - negation and comparison each one under target.
+
+## Absent dev questions added (Ras, 17 Oct 2026)
+
+**Drafting.** A fresh agent drafted the questions working only from the 20 dev-contract PDFs and their text, with no access to the codebase, the gold set or any results. Source: `evaluation/gold/drafts/agent_absent_drafts.json`. Every question is tagged `agent_drafted` with `answer_type=absent`.
+
+**Dropped before audit:**
+- Q971 duplicated Q132 (C009 governing law, arbitration distractor).
+- Q976 duplicated Q130 (C001 liability cap, $5M insurance distractor).
+- Q973 (C008): "no notice required" is a defensible reading, so the information is not unambiguously absent.
+
+**Kept after a check:** Q974 (C023). C023 has an arbitration clause (19, U.S. Arbitration & Mediation rules) that names no seat or venue.
+
+**Blind audit.** Run with opaque IDs, the auditor checked four things:
+- absent versus redacted;
+- true absence across synonyms, other headings and schedules;
+- that "the contract does not say" is unambiguous;
+- distractor validity.
+
+All 9 passed. Results with draft IDs: `evaluation/gold/drafts/agent_absent_audit.json`. The auditor also recorded clauses that could tempt a wrong answer: C023 19 (court for confirming the award), C002 Article 5 2) (60-day cure period) and C004 Schedule B (quantities).
+
+| new id | draft | contract | near-miss | distractor |
+|-|-|-|-|-|
+| Q144 | Q972 | C002 | yes | Article 5 1), p4: three calendar months' non-renewal notice |
+| Q145 | Q974 | C023 | yes | 11, p8: governed by the laws of Arizona |
+| Q146 | Q975 | C004 | yes | 14.10, p10: AUS $1.00 per book printing fee |
+| Q147 | Q977 | C020 | no | |
+| Q148 | Q978 | C016 | no | |
+| Q149 | Q979 | C021 | no | |
+| Q150 | Q980 | C014 | no | |
+| Q151 | Q981 | C025 | no | |
+| Q152 | Q982 | C010 | no | |
+
+**After adding.**
+- 142 questions: 90 dev / 52 test.
+- answer_type: answered 107 (62 / 45), redacted 19 (15 / 4), absent 16 (**13 dev** / 3 test); near-misses 9 of 16 absent.
+- `validate_gold.py` reports 0 errors and the 6 accepted parser warnings, `map_gold.py` maps all 142, and **the test-split hash is unchanged** (537b3547...fd53).

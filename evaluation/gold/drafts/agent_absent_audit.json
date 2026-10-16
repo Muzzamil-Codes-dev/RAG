@@ -1,0 +1,367 @@
+[
+ {
+  "question_id": "N01",
+  "verdict": "PASS",
+  "redacted": false,
+  "truly_absent": true,
+  "unambiguous": true,
+  "distractor_ok": null,
+  "searched_terms": [
+   "insur",
+   "coverage",
+   "policy",
+   "policies",
+   "insured",
+   "underwrit",
+   "liability",
+   "indemn",
+   "bond",
+   "Schedule",
+   "full read of all 7 pages"
+  ],
+  "evidence": [
+   {
+    "contract_id": "C010",
+    "page": 1,
+    "text": "Schedule \"A\":   Fee Schedule. Schedule \"B\":   Software and Documentation. Schedule \"C\":   Authorized Locations and Software copies for Authorized Locations. Schedule \"D\":   Specifications, Modifications, Data Conversion. Schedule \"E\":   Implementation and Training. Schedule \"F\":   Telephone Support Schedule."
+   },
+   {
+    "contract_id": "C010",
+    "page": 4,
+    "text": "15.  LIMITATION OF GARMAN'S LIABILITY"
+   }
+  ],
+  "reasons": "Full text read (pages 1-7). No insurance obligation of any kind on either party. Schedules A-F are listed but not attached to the filing; none of their titles concerns insurance, so the missing schedules do not make this a redaction case. No redaction markers anywhere in the text.",
+  "other_tempting_clauses": [
+   "C010 s.13 Intellectual Property Indemnity (p.4): Garman indemnifies Sparkling for Losses; an indemnity, not insurance",
+   "C010 s.15 Limitation of Garman's Liability (p.4): direct damages only"
+  ],
+  "draft_id": "Q982"
+ },
+ {
+  "question_id": "N02",
+  "verdict": "PASS",
+  "redacted": false,
+  "truly_absent": true,
+  "unambiguous": true,
+  "distractor_ok": null,
+  "searched_terms": [
+   "interest",
+   "late",
+   "overdue",
+   "per annum",
+   "finance charge",
+   "%",
+   "percent",
+   "delinquen",
+   "past due",
+   "penalty",
+   "full read of all 7 pages"
+  ],
+  "evidence": [
+   {
+    "contract_id": "C021",
+    "page": 4,
+    "text": "After PC Financial confirms that invoice contents are correct, PC Financial shall pay within 45 days after confirming thus."
+   },
+   {
+    "contract_id": "C021",
+    "page": 3,
+    "text": "PC Financial shall pay a monthly Fee to Mobimagic in accordance with this Agreement and within the timeline as permitted under the prevailing India regulations."
+   }
+  ],
+  "reasons": "Full text read. The monthly fee (USD 970,000) and the 45-day payment term are stated, but there is no late-payment interest, late charge or penalty rate. Every 'interest' hit means legal interest or ownership interest. No redactions in the document.",
+  "other_tempting_clauses": [
+   "C021 6.1 (p.4): 45-day payment term and USD 970,000 monthly fee",
+   "C021 4.1 (p.3): payment 'within the timeline as permitted under the prevailing India regulations'",
+   "C021 10.2 (p.6): liability cap tied to fees owed"
+  ],
+  "draft_id": "Q979"
+ },
+ {
+  "question_id": "N03",
+  "verdict": "PASS",
+  "redacted": false,
+  "truly_absent": true,
+  "unambiguous": true,
+  "distractor_ok": true,
+  "searched_terms": [
+   "price",
+   "unit",
+   "per unit",
+   "cost",
+   "Total Order Cost",
+   "$",
+   "AUS",
+   "USD",
+   "fee",
+   "Schedule A",
+   "Schedule B",
+   "per book",
+   "full read of all 13 pages"
+  ],
+  "evidence": [
+   {
+    "contract_id": "C004",
+    "page": 5,
+    "text": "50% of the Total Order Cost must be paid on placement of the customer's order."
+   },
+   {
+    "contract_id": "C004",
+    "page": 12,
+    "text": "Product Name: Agreed Quantity of Units to be purchased per Annum:"
+   },
+   {
+    "contract_id": "C004",
+    "page": 10,
+    "text": "The Customer will compensate the Manufacturer the amount of AUS $1.00 per book prior to printing."
+   }
+  ],
+  "reasons": "Full text read, including Schedules A-C. Schedule B gives only minimum annual quantities and has no price column. Clause 5.4 refers to 'Total Order Cost' but never fixes a unit price. No redaction markers and no omitted pricing schedule. Distractor checked: the quote appears verbatim on page 10 under clause 14.10, and the clause number matches. It is a good near-miss because it is a per-unit dollar amount, but it is a copyright fee per printed book, not a price for the Schedule A products. Caveat: the PDF pages could not be rendered (pdftoppm is not installed), so blacked-out regions were checked only through the text layer.",
+  "other_tempting_clauses": [
+   "C004 Schedule B (p.12): per-product unit quantities such as 15,000 or 20,000, which could be misread as a price table",
+   "C004 5.4 (p.5): 50%/50% split of the 'Total Order Cost'",
+   "C004 5.3 (p.5): credit of 'the value of the defective product'"
+  ],
+  "draft_id": "Q975"
+ },
+ {
+  "question_id": "N04",
+  "verdict": "PASS",
+  "redacted": false,
+  "truly_absent": true,
+  "unambiguous": true,
+  "distractor_ok": null,
+  "searched_terms": [
+   "escrow",
+   "source code",
+   "source",
+   "deposit",
+   "custodian",
+   "release",
+   "bankrupt",
+   "insolven",
+   "object code",
+   "365(n)",
+   "materials",
+   "full read of all 12 pages"
+  ],
+  "evidence": [
+   {
+    "contract_id": "C014",
+    "page": 1,
+    "text": "to install and use the Applications in object code format"
+   },
+   {
+    "contract_id": "C014",
+    "page": 7,
+    "text": "\"APPLICATION\" means the English version of the E.piphany Application programs listed in Exhibit A, in object code format"
+   }
+  ],
+  "reasons": "Full text read, including Exhibits A-C. No escrow, source-code deposit, escrow agent or release conditions. The licence covers object code only. A reader might say 'no escrow is required', but that is inferred from silence and not stated, so abstention is still the correct behaviour. No redactions.",
+  "other_tempting_clauses": [
+   "C014 12.1 (p.6): termination on insolvency or bankruptcy, which a model could mistake for escrow release triggers",
+   "C014 12.2 (p.6): return of materials on termination",
+   "C014 12.3 (p.6): post-termination use of the Application for up to 12 months"
+  ],
+  "draft_id": "Q980"
+ },
+ {
+  "question_id": "N05",
+  "verdict": "PASS",
+  "redacted": false,
+  "truly_absent": true,
+  "unambiguous": true,
+  "distractor_ok": null,
+  "searched_terms": [
+   "solicit",
+   "hire",
+   "hiring",
+   "employ",
+   "induce",
+   "recruit",
+   "personnel",
+   "staff",
+   "engage",
+   "non-compet",
+   "restrict"
+  ],
+  "evidence": [
+   {
+    "contract_id": "C025",
+    "page": 10,
+    "text": "Survival of Terms. Sections 7, 8, 13 and 16 hereof shall survive termination of this Agreement and Agent's appointment hereunder."
+   }
+  ],
+  "reasons": "Main body (pp.1-12) read in full and the exhibits grepped. There is no non-solicitation or no-hire covenant. The only 'solicit' hit is a transfer-agent service ('Soliciting registered shareholders for their consent to receive electronic meeting materials') in the Exhibit B fee schedule. The 'employees' hit is in the confidentiality Representatives definition (s.13). No redactions.",
+  "other_tempting_clauses": [
+   "C025 19(c) (p.10): survival list, which a model could misread as a post-termination restriction",
+   "C025 13 (pp.6-7): confidentiality binding 'employees'",
+   "C025 11(c) (p.6): termination fee of 12/9/6 times the monthly invoice"
+  ],
+  "draft_id": "Q981"
+ },
+ {
+  "question_id": "N06",
+  "verdict": "PASS",
+  "redacted": false,
+  "truly_absent": true,
+  "unambiguous": true,
+  "distractor_ok": true,
+  "searched_terms": [
+   "arbitration",
+   "arbitrator",
+   "venue",
+   "seat",
+   "place",
+   "location",
+   "held",
+   "city",
+   "state",
+   "county",
+   "jurisdiction",
+   "court",
+   "Arizona",
+   "full read of all 10 pages"
+  ],
+  "evidence": [
+   {
+    "contract_id": "C023",
+    "page": 10,
+    "text": "will be subject to and resolved by binding arbitration pursuant to the Arbitration Rules of U.S. Arbitration & Mediation, (www.usam.com)."
+   },
+   {
+    "contract_id": "C023",
+    "page": 8,
+    "text": "This Agreement shall be governed by and construed in accordance with the laws of the Arizona,"
+   }
+  ],
+  "reasons": "Full text read. Section 19 (pp.9-10) requires arbitration under USA&M rules but names no city, state or seat. It opens with 'Except as otherwise specified below', yet nothing follows. Distractor checked: the quote appears verbatim on page 8 inside section 11 (Severability; Governing Law), and the clause number matches. It tempts the wrong answer 'Arizona'. No redactions.",
+  "other_tempting_clauses": [
+   "C023 19 (p.10): award confirmable 'within the federal judicial district of the residence of the party against whom such award or order was entered', which a model could misread as the arbitration venue",
+   "C023 1(c) (p.3): services provided 'at Contractor's facility'"
+  ],
+  "draft_id": "Q974"
+ },
+ {
+  "question_id": "N07",
+  "verdict": "PASS",
+  "redacted": false,
+  "truly_absent": true,
+  "unambiguous": true,
+  "distractor_ok": null,
+  "searched_terms": [
+   "force",
+   "majeure",
+   "beyond",
+   "control",
+   "act of god",
+   "excus",
+   "impossib",
+   "unforeseen",
+   "strike",
+   "war",
+   "fire",
+   "flood",
+   "delay",
+   "disaster",
+   "suspend",
+   "full read of all 11 pages"
+  ],
+  "evidence": [
+   {
+    "contract_id": "C020",
+    "page": 2,
+    "text": "If the Administrator is somehow prohibited from submitting purchase and settlement instructions to the Fund for Fund shares via the NSCC's DCC&S platform the following shall apply to this Section:"
+   }
+  ],
+  "reasons": "Full text read, including Schedules A and B. There is no force majeure, excusable-delay or events-beyond-control clause. The only nearby provisions are the NSCC fallback procedure in section 4, which is an operational fallback and does not excuse performance, and the price-error mechanics in section 11. No redactions.",
+  "other_tempting_clauses": [
+   "C020 4 (pp.2-3): fallback if the Administrator 'is somehow prohibited' from using NSCC",
+   "C020 14 (pp.6-7): indemnification for orders not timely transmitted"
+  ],
+  "draft_id": "Q977"
+ },
+ {
+  "question_id": "N08",
+  "verdict": "PASS",
+  "redacted": false,
+  "truly_absent": true,
+  "unambiguous": true,
+  "distractor_ok": true,
+  "searched_terms": [
+   "terminat",
+   "convenience",
+   "without cause",
+   "for any reason",
+   "notice",
+   "months",
+   "days",
+   "cancel",
+   "renew",
+   "expir",
+   "[***]",
+   "full read of all 7 pages"
+  ],
+  "evidence": [
+   {
+    "contract_id": "C002",
+    "page": 4,
+    "text": "unless either Party notifies the other Party of its intention not to renew in writing at least three calendar months before the expiration of the then current Term."
+   },
+   {
+    "contract_id": "C002",
+    "page": 4,
+    "text": "If a Party materially breaches an obligation under this Agreement and does not cure such breach within sixty (60) days of receiving notice of such breach from the non-breaching Party, the non-breaching Party may terminate this Agreement immediately upon written notice to the breaching Party."
+   }
+  ],
+  "reasons": "Full text read. Article 5 provides only non-renewal (5.1), termination for uncured breach (5.2) and a writing requirement (5.3). There is no termination for convenience. The contract has [***] redactions (Art.1(2), 2(3), 3, 4(5) and Annex A), but none sits in Article 5 or any termination text, so this is absent, not redacted. Distractor checked: the quote appears verbatim on page 4 across a line break, under 'Article 5 1)', and the clause number matches. It tempts the wrong answer 'three months'.",
+  "other_tempting_clauses": [
+   "C002 Article 5 2) (p.4): 60-day cure period, which could be mistaken for a notice period",
+   "C002 Article 3 2) (p.2): Cremer may refuse to deliver if no price is agreed (suspension, not termination)",
+   "C002 Article 2 5) (p.2): a future commercial supply agreement will set out its own term"
+  ],
+  "draft_id": "Q972"
+ },
+ {
+  "question_id": "N09",
+  "verdict": "PASS",
+  "redacted": false,
+  "truly_absent": true,
+  "unambiguous": true,
+  "distractor_ok": null,
+  "searched_terms": [
+   "insur",
+   "coverage",
+   "policy",
+   "policies",
+   "insured",
+   "underwrit",
+   "self-insur",
+   "certificate",
+   "additional insured",
+   "bond",
+   "surety",
+   "full read of all 19 pages"
+  ],
+  "evidence": [
+   {
+    "contract_id": "C016",
+    "page": 10,
+    "text": "The liability of EIT will be limited to a value equal to contractual value as per clause 7.1 and will not exceed this value."
+   },
+   {
+    "contract_id": "C016",
+    "page": 7,
+    "text": "The Customer does not have any responsibility for the accidents that might be suffered by the staff of EIT, or for the damages that might be caused by it to third parties, in the framework of its activities."
+   }
+  ],
+  "reasons": "Full text read, including Annexes 1-4. There are no insurance terms at all: a grep for insur/policy/coverage/certificate returns zero hits. Liability (s.10) and staff-accident responsibility (5.5.1.2) are allocated without any insurance requirement. No redactions.",
+  "other_tempting_clauses": [
+   "C016 10.3 (p.10): liability cap equal to the 7.1 contract value (EUR 200,000)",
+   "C016 5.5.1.2 (p.7): EIT bears responsibility for staff accidents and third-party damage",
+   "C016 Annex 2 (p.17): the 'Services and Liabilities' table, which has percentages but no insurance"
+  ],
+  "draft_id": "Q978"
+ }
+]

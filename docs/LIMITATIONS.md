@@ -158,7 +158,7 @@ Status of `evaluation/gold/questions.csv` after the label audits (reports/label_
 
 - **Dev portfolio questions: 0.** The nine register-count questions (Q112 to Q120) were deleted because they counted hold-out contracts and had no evidence. Dev portfolio questions with one evidence row per aggregated non-hold-out contract must be added before register work starts; until then portfolio behaviour cannot be developed or tuned on dev.
 - **Near-misses: 11 of 26 no_answer questions** (target: half).
-- **Absent questions: 7 (4 dev, 3 test), 6 of them near-misses.** Only `answer_type=absent` questions are used for abstention accuracy and threshold calibration. The other 19 no_answer questions are `redacted`. Four dev questions cannot calibrate a threshold, so the pre-generation abstention threshold is not calibratable on the current gold set until more absent dev questions are added.
+- **Absent questions: 16 (13 dev, 3 test), 9 of them near-misses** (updated 17 Oct 2026: 9 agent-drafted absent dev questions added after a blind audit). Only `answer_type=absent` questions are used for abstention accuracy and threshold calibration; the 19 redacted no_answer questions are not. Thirteen dev questions are enough to describe score separation but still thin for calibrating a threshold; 3 test absent questions remain indicative only.
 - **Negation 7 and comparison 7**, each one under the target of 8.
 - **Six accepted parser warnings** (reports/parser_issues_from_gold.md): those questions' mapped clause IDs cite a neighbouring unit, so clause-level citation scoring will count them wrong until the parser is fixed.
 

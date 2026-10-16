@@ -1,0 +1,218 @@
+[
+  {
+    "question_id": "Q971",
+    "question": "Which jurisdiction's law governs this agreement?",
+    "category": "no_answer",
+    "split": "dev",
+    "contract_ids": ["C009"],
+    "answer": null,
+    "answer_type": "absent",
+    "near_miss": true,
+    "distractor_evidence": [
+      {
+        "contract_id": "C009",
+        "page": 5,
+        "quote": "submitted to arbitration under the Commercial Rules of Arbitration of the American Arbitration Association sited in Washington State, USA",
+        "clause_number": "16",
+        "invites": "Washington State law governs the agreement (confusing the arbitration seat with the governing law)"
+      }
+    ],
+    "searched_terms": ["govern", "governing law", "laws of", "construed", "jurisdiction", "venue", "court", "state of", "California", "France"],
+    "notes": "agent_drafted; the agreement has no governing-law clause anywhere (the only 'law' mentions are about taxes arising under US or foreign law). Clause 16 sites AAA arbitration in Washington State, which tempts the wrong answer 'Washington law'.",
+    "reserve": false
+  },
+  {
+    "question_id": "Q972",
+    "question": "How much notice must a party give to terminate this agreement for convenience, without cause, during the term?",
+    "category": "no_answer",
+    "split": "dev",
+    "contract_ids": ["C002"],
+    "answer": null,
+    "answer_type": "absent",
+    "near_miss": true,
+    "distractor_evidence": [
+      {
+        "contract_id": "C002",
+        "page": 4,
+        "quote": "unless either Party notifies the other Party of its intention not to renew in writing at least three calendar months before the expiration",
+        "clause_number": "Article 5 1)",
+        "invites": "three calendar months' notice (that is the non-renewal notice, not a termination-for-convenience right)"
+      }
+    ],
+    "searched_terms": ["convenience", "without cause", "for any reason", "at any time", "terminat", "cancel", "discretion"],
+    "notes": "agent_drafted; Article 5 only provides non-renewal at the end of a term (3 months' notice) and termination for uncured material breach (60 days' cure). There is no right to terminate for convenience mid-term, so no notice period exists. Wrong answers: 'three months' or '60 days'.",
+    "reserve": false
+  },
+  {
+    "question_id": "Q973",
+    "question": "How many days' notice must the service provider give the customer before cancelling the agreement for non-payment?",
+    "category": "no_answer",
+    "split": "dev",
+    "contract_ids": ["C008"],
+    "answer": null,
+    "answer_type": "absent",
+    "near_miss": true,
+    "distractor_evidence": [
+      {
+        "contract_id": "C008",
+        "page": 2,
+        "quote": "Customer, upon thirty days prior written notice, may cancel this Agreement at the end of the Initial Term",
+        "clause_number": "2(d)",
+        "invites": "thirty days' notice (that is the customer's cancellation notice at the end of the Initial Term, not the provider's notice for non-payment)"
+      }
+    ],
+    "searched_terms": ["cancel", "terminat", "non-payment", "remit", "suspend", "notice", "days"],
+    "notes": "agent_drafted; clause 2(d) says the provider 'may cancel this Agreement if the Customer does not remit payment' but states no notice period. The same clause gives the customer a 30-day notice right and clause 5 has 30-day payment and price-change periods, all of which tempt '30 days'.",
+    "reserve": false
+  },
+  {
+    "question_id": "Q974",
+    "question": "In which city or state will arbitration under this agreement be held?",
+    "category": "no_answer",
+    "split": "dev",
+    "contract_ids": ["C023"],
+    "answer": null,
+    "answer_type": "absent",
+    "near_miss": true,
+    "distractor_evidence": [
+      {
+        "contract_id": "C023",
+        "page": 8,
+        "quote": "This Agreement shall be governed by and construed in accordance with the laws of the Arizona",
+        "clause_number": "11",
+        "invites": "arbitration takes place in Arizona (confusing the governing law with the arbitration seat)"
+      }
+    ],
+    "searched_terms": ["seat", "venue", "place of", "located", "county", "city", "Phoenix", "Arizona", "Washington", "California", "forum", "jurisdiction", "hearing"],
+    "notes": "agent_drafted; clause 19 requires binding arbitration under the U.S. Arbitration & Mediation rules but names no seat, venue or location. The only place reference is where an award may be confirmed (any competent court, including the district of the losing party's residence). Clause 11 picks Arizona law, which tempts 'Arizona'.",
+    "reserve": false
+  },
+  {
+    "question_id": "Q975",
+    "question": "What is the unit price payable for the products supplied under this agreement?",
+    "category": "no_answer",
+    "split": "dev",
+    "contract_ids": ["C004"],
+    "answer": null,
+    "answer_type": "absent",
+    "near_miss": true,
+    "distractor_evidence": [
+      {
+        "contract_id": "C004",
+        "page": 10,
+        "quote": "The Customer will compensate the Manufacturer the amount of AUS $1.00 per book prior to printing.",
+        "clause_number": "14.10",
+        "invites": "AUS $1.00 per unit (that is a per-book fee for printing the book, not a product price)"
+      }
+    ],
+    "searched_terms": ["price", "pricing", "cost", "$", "AUS", "USD", "dollar", "fee", "per unit", "invoice"],
+    "notes": "agent_drafted; clause 5.4 sets payment timing (50% on order, 50% before shipment of the 'Total Order Cost') and Schedule B sets minimum annual quantities, but no product price appears anywhere, including Schedules A to C. The only monetary amount is the AUS $1.00 per book compensation in 14.10.",
+    "reserve": false
+  },
+  {
+    "question_id": "Q976",
+    "question": "What is the maximum aggregate amount the supplier can be liable for under this agreement?",
+    "category": "no_answer",
+    "split": "dev",
+    "contract_ids": ["C001"],
+    "answer": null,
+    "answer_type": "absent",
+    "near_miss": true,
+    "distractor_evidence": [
+      {
+        "contract_id": "C001",
+        "page": 3,
+        "quote": "FCC agrees to provide $5,000,000 of commercial liability insurance in support of this indemnity",
+        "clause_number": "15",
+        "invites": "liability is capped at $5,000,000 (that is an insurance amount supporting an indemnity, not a liability cap)"
+      }
+    ],
+    "searched_terms": ["limit", "cap", "capped", "exceed", "maximum liability", "aggregate", "in no event", "consequential", "liability"],
+    "notes": "agent_drafted; the agreement has no limitation-of-liability clause and no consequential-damages exclusion; the indemnities in 14 to 16 are uncapped. Clause 15's $5,000,000 insurance requirement tempts a $5m cap. Caveat: Exhibits A and B are referenced but not included in the filed document, so absence is judged on the document as filed.",
+    "reserve": false
+  },
+  {
+    "question_id": "Q977",
+    "question": "Which events count as force majeure excusing a party's performance under this agreement?",
+    "category": "no_answer",
+    "split": "dev",
+    "contract_ids": ["C020"],
+    "answer": null,
+    "answer_type": "absent",
+    "near_miss": false,
+    "distractor_evidence": [],
+    "searched_terms": ["force majeure", "act of God", "beyond reasonable control", "excuse", "strike", "natural disaster", "epidemic", "pandemic", "fire", "flood", "war", "unforeseen", "impossible"],
+    "notes": "agent_drafted; there is no force majeure or excused-performance clause anywhere, including Schedules A and B. A wrong answer would list typical force majeure events or treat the 'subject to availability' wording in section 3 as a force majeure carve-out.",
+    "reserve": false
+  },
+  {
+    "question_id": "Q978",
+    "question": "What types and minimum amounts of insurance must the service provider maintain under this agreement?",
+    "category": "no_answer",
+    "split": "dev",
+    "contract_ids": ["C016"],
+    "answer": null,
+    "answer_type": "absent",
+    "near_miss": false,
+    "distractor_evidence": [],
+    "searched_terms": ["insur", "insured", "coverage", "policy", "policies", "certificate", "indemnif"],
+    "notes": "agent_drafted; the outsourcing agreement and Annexes 1 to 4 contain no insurance requirement at all. A wrong answer would invent coverage or restate the liability cap in clause 10.3 (contract value under 7.1) as an insurance amount.",
+    "reserve": false
+  },
+  {
+    "question_id": "Q979",
+    "question": "What interest rate applies to late payment of the monthly fee?",
+    "category": "no_answer",
+    "split": "dev",
+    "contract_ids": ["C021"],
+    "answer": null,
+    "answer_type": "absent",
+    "near_miss": false,
+    "distractor_evidence": [],
+    "searched_terms": ["interest", "late", "overdue", "per annum", "percent", "%", "penalty", "delay", "arrears"],
+    "notes": "agent_drafted; clause 6.1 sets the fee and a 45-day payment period after invoice confirmation, but no late-payment interest, penalty or charge is stated anywhere ('interest' only appears as 'legal rights or interests' and ownership interest). A wrong answer would invent a rate or cite the 45-day payment window.",
+    "reserve": false
+  },
+  {
+    "question_id": "Q980",
+    "question": "Is the licensor required to deposit the application's source code in escrow, and on what release conditions?",
+    "category": "no_answer",
+    "split": "dev",
+    "contract_ids": ["C014"],
+    "answer": null,
+    "answer_type": "absent",
+    "near_miss": false,
+    "distractor_evidence": [],
+    "searched_terms": ["escrow", "source code", "source-code", "deposit", "release condition", "human readable"],
+    "notes": "agent_drafted; the agreement licenses the Application in object code only and contains no source code escrow, deposit or release provision. A wrong answer would describe standard escrow release triggers (bankruptcy, end of maintenance).",
+    "reserve": false
+  },
+  {
+    "question_id": "Q981",
+    "question": "For how long after termination is either party prohibited from soliciting or hiring the other party's employees?",
+    "category": "no_answer",
+    "split": "dev",
+    "contract_ids": ["C025"],
+    "answer": null,
+    "answer_type": "absent",
+    "near_miss": false,
+    "distractor_evidence": [],
+    "searched_terms": ["solicit", "non-solicit", "hire", "no-hire", "employ", "personnel", "staff", "recruit", "induce"],
+    "notes": "agent_drafted; the transfer agent agreement has no employee non-solicitation or no-hire covenant. 'Soliciting' appears only as a service (soliciting shareholders' consent to electronic delivery) and 'employees' only in the confidentiality clause. A wrong answer would invent a 12-month restriction.",
+    "reserve": true
+  },
+  {
+    "question_id": "Q982",
+    "question": "What insurance coverage must the software vendor maintain during this agreement?",
+    "category": "no_answer",
+    "split": "dev",
+    "contract_ids": ["C010"],
+    "answer": null,
+    "answer_type": "absent",
+    "near_miss": false,
+    "distractor_evidence": [],
+    "searched_terms": ["insur", "insured", "coverage", "certificate of", "general liability", "errors and omissions", "umbrella", "bond"],
+    "notes": "agent_drafted; the software licence and maintenance agreement, including its schedules, contains no insurance obligation for either party. A wrong answer would invent general liability or E&O coverage amounts.",
+    "reserve": true
+  }
+]
