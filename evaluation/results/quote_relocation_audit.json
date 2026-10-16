@@ -1,0 +1,242 @@
+{
+  "runs": {
+    "G0.1_dev": {
+      "parser_versions": [
+        "2.0.0"
+      ],
+      "attempts": 98,
+      "failed_quotes": 7,
+      "relocatable_quotes": 5,
+      "attempts_with_relocatable_quote": 3,
+      "questions": [
+        "Q063",
+        "Q143"
+      ],
+      "cases": [
+        {
+          "question_id": "Q063",
+          "attempt": 0,
+          "cited": "C019:p0003",
+          "found_in": [
+            "C019:p0001"
+          ],
+          "most_specific": "C019:p0001",
+          "gold": [
+            "C019:p0001"
+          ],
+          "attempt_final": false,
+          "outcome": "partially_answered",
+          "quote": "Datec Contact Details\n[*****]"
+        },
+        {
+          "question_id": "Q143",
+          "attempt": 0,
+          "cited": "C014:ExhibitA/7",
+          "found_in": [
+            "C014:ExhibitA/4.2"
+          ],
+          "most_specific": "C014:ExhibitA/4.2",
+          "gold": [
+            "C014:ExhibitA/4.2"
+          ],
+          "attempt_final": false,
+          "outcome": "insufficient_evidence",
+          "quote": "YEAR 2 $50,710.00 due and payable in four (4) equal quarterly installments of $12,677.50 on: July 1, 2001, October 1, 20"
+        },
+        {
+          "question_id": "Q143",
+          "attempt": 0,
+          "cited": "C014:ExhibitA/7",
+          "found_in": [
+            "C014:ExhibitA/4.2"
+          ],
+          "most_specific": "C014:ExhibitA/4.2",
+          "gold": [
+            "C014:ExhibitA/4.2"
+          ],
+          "attempt_final": false,
+          "outcome": "insufficient_evidence",
+          "quote": "YEAR 2 $50,710.00 due and payable in four (4) equal quarterly installments of $12,677.50 on: July 1, 2001, October 1, 20"
+        },
+        {
+          "question_id": "Q143",
+          "attempt": 1,
+          "cited": "C014:ExhibitA/7",
+          "found_in": [
+            "C014:ExhibitA/4.2"
+          ],
+          "most_specific": "C014:ExhibitA/4.2",
+          "gold": [
+            "C014:ExhibitA/4.2"
+          ],
+          "attempt_final": true,
+          "outcome": "insufficient_evidence",
+          "quote": "YEAR 2 $50,710.00 due and payable in four (4) equal quarterly installments of $12,677.50 on: July 1, 2001, October 1, 20"
+        },
+        {
+          "question_id": "Q143",
+          "attempt": 1,
+          "cited": "C014:ExhibitA/7",
+          "found_in": [
+            "C014:ExhibitA/4.2"
+          ],
+          "most_specific": "C014:ExhibitA/4.2",
+          "gold": [
+            "C014:ExhibitA/4.2"
+          ],
+          "attempt_final": true,
+          "outcome": "insufficient_evidence",
+          "quote": "YEAR 2 $50,710.00 due and payable in four (4) equal quarterly installments of $12,677.50 on: July 1, 2001, October 1, 20"
+        }
+      ]
+    },
+    "G0.1_dev_rerun": {
+      "parser_versions": [
+        "2.0.0"
+      ],
+      "attempts": 97,
+      "failed_quotes": 6,
+      "relocatable_quotes": 5,
+      "attempts_with_relocatable_quote": 3,
+      "questions": [
+        "Q063",
+        "Q143"
+      ],
+      "cases": [
+        {
+          "question_id": "Q063",
+          "attempt": 0,
+          "cited": "C019:p0003",
+          "found_in": [
+            "C019:p0001"
+          ],
+          "most_specific": "C019:p0001",
+          "gold": [
+            "C019:p0001"
+          ],
+          "attempt_final": false,
+          "outcome": "partially_answered",
+          "quote": "Datec Contact Details\n[*****]"
+        },
+        {
+          "question_id": "Q143",
+          "attempt": 0,
+          "cited": "C014:ExhibitA/7",
+          "found_in": [
+            "C014:ExhibitA/4.2"
+          ],
+          "most_specific": "C014:ExhibitA/4.2",
+          "gold": [
+            "C014:ExhibitA/4.2"
+          ],
+          "attempt_final": false,
+          "outcome": "insufficient_evidence",
+          "quote": "YEAR 2 $50,710.00 due and payable in four (4) equal quarterly installments of $12,677.50 on: July 1, 2001, October 1, 20"
+        },
+        {
+          "question_id": "Q143",
+          "attempt": 0,
+          "cited": "C014:ExhibitA/7",
+          "found_in": [
+            "C014:ExhibitA/4.2"
+          ],
+          "most_specific": "C014:ExhibitA/4.2",
+          "gold": [
+            "C014:ExhibitA/4.2"
+          ],
+          "attempt_final": false,
+          "outcome": "insufficient_evidence",
+          "quote": "YEAR 2 $50,710.00 due and payable in four (4) equal quarterly installments of $12,677.50 on: July 1, 2001, October 1, 20"
+        },
+        {
+          "question_id": "Q143",
+          "attempt": 1,
+          "cited": "C014:ExhibitA/7",
+          "found_in": [
+            "C014:ExhibitA/4.2"
+          ],
+          "most_specific": "C014:ExhibitA/4.2",
+          "gold": [
+            "C014:ExhibitA/4.2"
+          ],
+          "attempt_final": true,
+          "outcome": "insufficient_evidence",
+          "quote": "YEAR 2 $50,710.00 due and payable in four (4) equal quarterly installments of $12,677.50 on: July 1, 2001, October 1, 20"
+        },
+        {
+          "question_id": "Q143",
+          "attempt": 1,
+          "cited": "C014:ExhibitA/7",
+          "found_in": [
+            "C014:ExhibitA/4.2"
+          ],
+          "most_specific": "C014:ExhibitA/4.2",
+          "gold": [
+            "C014:ExhibitA/4.2"
+          ],
+          "attempt_final": true,
+          "outcome": "insufficient_evidence",
+          "quote": "YEAR 2 $50,710.00 due and payable in four (4) equal quarterly installments of $12,677.50 on: July 1, 2001, October 1, 20"
+        }
+      ]
+    },
+    "G0.2_dev": {
+      "parser_versions": [
+        "2.1.0"
+      ],
+      "attempts": 95,
+      "failed_quotes": 2,
+      "relocatable_quotes": 1,
+      "attempts_with_relocatable_quote": 1,
+      "questions": [
+        "Q063"
+      ],
+      "cases": [
+        {
+          "question_id": "Q063",
+          "attempt": 0,
+          "cited": "C019:p0003",
+          "found_in": [
+            "C019:p0001"
+          ],
+          "most_specific": "C019:p0001",
+          "gold": [
+            "C019:p0001"
+          ],
+          "attempt_final": false,
+          "outcome": "insufficient_evidence",
+          "quote": "Datec Contact Details [*****]"
+        }
+      ]
+    },
+    "G0.2_dev_rerun": {
+      "parser_versions": [
+        "2.1.0"
+      ],
+      "attempts": 95,
+      "failed_quotes": 3,
+      "relocatable_quotes": 1,
+      "attempts_with_relocatable_quote": 1,
+      "questions": [
+        "Q063"
+      ],
+      "cases": [
+        {
+          "question_id": "Q063",
+          "attempt": 0,
+          "cited": "C019:p0003",
+          "found_in": [
+            "C019:p0001"
+          ],
+          "most_specific": "C019:p0001",
+          "gold": [
+            "C019:p0001"
+          ],
+          "attempt_final": false,
+          "outcome": "insufficient_evidence",
+          "quote": "Datec Contact Details [*****]"
+        }
+      ]
+    }
+  }
+}

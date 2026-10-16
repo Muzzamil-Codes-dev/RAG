@@ -162,6 +162,38 @@ Status of `evaluation/gold/questions.csv` after the label audits (reports/label_
 - **Negation 7 and comparison 7**, each one under the target of 8.
 - **Six accepted parser warnings** (reports/parser_issues_from_gold.md): those questions' mapped clause IDs cite a neighbouring unit, so clause-level citation scoring will count them wrong until the parser is fixed.
 
+## 10. A quote can be attached to the wrong clause of a multi-clause unit
+
+Logged 16 Oct 2026 (generation, not parser). An evidence unit often holds several clause
+nodes. The generator sometimes copies a quote correctly but cites the neighbouring clause
+in the same unit. The quote check then fails ("quote not in <cited clause>"); the retry
+feedback names only the cited clause, and the retry has so far either repeated the
+mistake or abstained. Citations are never auto-reassigned.
+
+Offline audit (`evaluation/quote_relocation_audit.py`, results in
+`evaluation/results/quote_relocation_audit.json`, no API calls) over every stored G0.1 and
+G0.2 attempt, each re-validated on the parse it ran with:
+
+| Run | Parser | Attempts | Failed quotes | Found verbatim in another evidence clause |
+|---|---|---|---|---|
+| G0.1_dev | 2.0.0 | 98 | 7 | 5 quotes in 3 attempts: Q063 (attempt 0), Q143 (attempts 0 and 1) |
+| G0.1_dev_rerun | 2.0.0 | 97 | 6 | 5 quotes in 3 attempts: same questions |
+| G0.2_dev | 2.1.0 | 95 | 2 | 1 quote in 1 attempt: Q063 (attempt 0) |
+| G0.2_dev_rerun | 2.1.0 | 95 | 3 | 1 quote in 1 attempt: Q063 (attempt 0) |
+
+- **Q063 (redacted):** cites C019:p0003, a heading paragraph ("... Outsourcing
+  Agreement / Datec Contact Details"). The quoted text with the [*****] marker is in
+  C019:p0001, the gold clause.
+  - In G0.1 the retry answered (partially_answered).
+  - In G0.2 the retry abstained, which is G0.2's one redacted false abstention.
+- **Q143:** cited ExhibitA/7 for the Year 2 fee schedule, which parser 2.0.0 had merged into
+  ExhibitA/4.2. Parser 2.1.0 fixed the merge, so this case no longer occurs.
+
+**Decision:** no change. The 8 raw attempts are 2 questions repeated across runs and
+retries. In the retained configuration (G0.2, parser 2.1.0) the pattern is one question
+(Q063), below the threshold of 3 set for adding retry feedback that names the clause where
+the quote actually appears. Revisit if the pattern recurs on more dev questions.
+
 ## Hold-out findings retained without further tuning
 
 C007 and C015 exposed the roman-section and exhibit-heading failure classes but were

@@ -817,3 +817,23 @@ not.
 
 Not done: no retry change, no numbers-check change, no hold-out re-parse, no test-split
 generation.
+
+---
+
+# After G0.2 (16 Oct 2026): no G0.2a, no G0.3
+
+- **Hold-outs** re-parsed blind with parser 2.1.0 and test gold re-mapped (authorised). The
+  test-row hash is unchanged, and a dated entry is in `evaluation/gold/TEST_FREEZE.md`.
+- **Redaction exemption** in the absence check: a cited sentence saying the value is redacted
+  or [***] is not absence. Tests are in `tests/unit/test_absence_rule.py`. Re-validating all
+  190 stored G0.2 attempts changes 0 results, so G0.2a was not run. Q063's failure was never
+  this check: its first attempt quoted the right text but cited the neighbouring heading
+  paragraph (p0003 instead of p0001), and the retry abstained.
+- **Quote relocation audit** (offline): failed quotes found verbatim in another evidence clause.
+  - Raw count: 8 attempts across G0.1 and G0.2, but only 2 questions.
+  - Q143's cases came from the parser 2.0.0 merge, now fixed.
+  - In G0.2 only Q063 remains, once per run. That is below the threshold of 3, so this is
+    logged as `docs/LIMITATIONS.md` section 10 and nothing was run.
+- **G0.2 stays retained.** Current hand-grading sample: `reports/G0.2_human_grading.csv`.
+  Superseded: `reports/G0.1_human_grading.SUPERSEDED.csv` and
+  `reports/G0_human_grading.SUPERSEDED.csv`, all with the same 30 questions.
