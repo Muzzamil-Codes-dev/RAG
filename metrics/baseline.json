@@ -1,127 +1,25 @@
 {
-  "config": "experiments/configs/R1.yaml",
-  "config_hash": "c62fbb526b93532cd76769f815258808e2ccb87711ec35f5b0eb5cb06a964fde",
+  "config": "experiments/configs/R3b.yaml",
+  "config_hash": "406b6547b0129c18362620adfd6fd627be48e513521670719734ddeaf41a9316",
   "corpus": {
     "by_category": {
       "clause_number": {
         "full_recall@5": null,
-        "mrr": 0.7333333333333333,
-        "n": 5,
-        "recall@1": 0.6,
-        "recall@10": 1.0,
-        "recall@1500tok": 1.0,
-        "recall@5": 1.0
-      },
-      "exact": {
-        "full_recall@5": null,
-        "mrr": 0.45066808191808194,
-        "n": 16,
-        "recall@1": 0.375,
-        "recall@10": 0.625,
-        "recall@1500tok": 0.625,
-        "recall@5": 0.5
-      },
-      "multi_clause": {
-        "full_recall@5": 0.8571428571428571,
         "mrr": 1.0,
-        "n": 7,
-        "recall@1": 0.7857142857142857,
-        "recall@10": 0.9285714285714286,
-        "recall@1500tok": 0.9285714285714286,
-        "recall@5": 0.9285714285714286
-      },
-      "negation": {
-        "full_recall@5": null,
-        "mrr": 0.7638888888888888,
-        "n": 4,
-        "recall@1": 0.75,
-        "recall@10": 0.75,
-        "recall@1500tok": 0.75,
-        "recall@5": 0.75
-      },
-      "no_answer": {
-        "full_recall@5": null,
-        "mrr": 0.7222222222222222,
-        "n": 15,
-        "recall@1": 0.6666666666666666,
-        "recall@10": 0.8666666666666667,
-        "recall@1500tok": 0.8666666666666667,
-        "recall@5": 0.8666666666666667
-      },
-      "numeric": {
-        "full_recall@5": null,
-        "mrr": 0.6597222222222222,
-        "n": 12,
-        "recall@1": 0.5,
-        "recall@10": 1.0,
-        "recall@1500tok": 1.0,
-        "recall@5": 0.8333333333333334
-      },
-      "paraphrase": {
-        "full_recall@5": null,
-        "mrr": 0.49213808330349684,
-        "n": 14,
-        "recall@1": 0.2857142857142857,
-        "recall@10": 0.9285714285714286,
-        "recall@1500tok": 0.9285714285714286,
-        "recall@5": 0.7142857142857143
-      }
-    },
-    "citation_resolvability@5": {
-      "hits": 58,
-      "share": 0.7758620689655172
-    },
-    "distractor_retrieved@5": {
-      "n": 9,
-      "rate": 0.4444444444444444
-    },
-    "overall": {
-      "full_recall@5": 0.8571428571428571,
-      "mrr": 0.6379841739611026,
-      "n": 73,
-      "recall@1": 0.5136986301369864,
-      "recall@10": 0.8561643835616438,
-      "recall@1500tok": 0.8561643835616438,
-      "recall@5": 0.7602739726027398
-    }
-  },
-  "dataset": "gold",
-  "git_sha": "970dec834dfb59082550f103196c3b1c1ad495ed",
-  "index_version": "parser-2.0.0-f0a5833d90c66a7ddc1a4affe87499038f0f49e41f8a70f097657a347bc76402",
-  "model": "BAAI/bge-base-en-v1.5",
-  "model_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
-  "note": "R1 (clause-aware units + dense) promoted to baseline 16 Oct 2026, replacing R0; corpus-wide metrics exclude comparison units",
-  "run_id": "R1_dev",
-  "scored_units": 81,
-  "split": "dev",
-  "within": {
-    "by_category": {
-      "clause_number": {
-        "full_recall@5": null,
-        "mrr": 0.8666666666666666,
         "n": 5,
-        "recall@1": 0.8,
+        "recall@1": 1.0,
         "recall@10": 1.0,
         "recall@1500tok": 1.0,
         "recall@5": 1.0
       },
-      "comparison": {
-        "full_recall@5": null,
-        "mrr": 0.625,
-        "n": 8,
-        "recall@1": 0.5,
-        "recall@10": 0.875,
-        "recall@1500tok": 0.875,
-        "recall@5": 0.875
-      },
       "exact": {
         "full_recall@5": null,
-        "mrr": 0.7213068181818182,
+        "mrr": 0.6229166666666667,
         "n": 16,
-        "recall@1": 0.625,
-        "recall@10": 0.9375,
-        "recall@1500tok": 0.9375,
-        "recall@5": 0.875
+        "recall@1": 0.5625,
+        "recall@10": 0.8125,
+        "recall@1500tok": 0.8125,
+        "recall@5": 0.6875
       },
       "multi_clause": {
         "full_recall@5": 1.0,
@@ -143,35 +41,35 @@
       },
       "no_answer": {
         "full_recall@5": null,
-        "mrr": 0.8111111111111111,
+        "mrr": 0.8833333333333333,
         "n": 15,
-        "recall@1": 0.7333333333333333,
-        "recall@10": 0.9333333333333333,
-        "recall@1500tok": 0.9333333333333333,
-        "recall@5": 0.9333333333333333
-      },
-      "numeric": {
-        "full_recall@5": null,
-        "mrr": 0.7222222222222222,
-        "n": 12,
-        "recall@1": 0.5833333333333334,
+        "recall@1": 0.8,
         "recall@10": 1.0,
         "recall@1500tok": 1.0,
         "recall@5": 1.0
       },
+      "numeric": {
+        "full_recall@5": null,
+        "mrr": 0.7111111111111111,
+        "n": 12,
+        "recall@1": 0.5833333333333334,
+        "recall@10": 0.9166666666666666,
+        "recall@1500tok": 0.9166666666666666,
+        "recall@5": 0.9166666666666666
+      },
       "paraphrase": {
         "full_recall@5": null,
-        "mrr": 0.746031746031746,
+        "mrr": 0.5983560090702947,
         "n": 14,
-        "recall@1": 0.5714285714285714,
-        "recall@10": 1.0,
-        "recall@1500tok": 0.9285714285714286,
-        "recall@5": 0.9285714285714286
+        "recall@1": 0.42857142857142855,
+        "recall@10": 0.7857142857142857,
+        "recall@1500tok": 0.7857142857142857,
+        "recall@5": 0.7857142857142857
       }
     },
     "citation_resolvability@5": {
-      "hits": 78,
-      "share": 0.7564102564102564
+      "hits": 66,
+      "share": 0.7878787878787878
     },
     "distractor_retrieved@5": {
       "n": 9,
@@ -179,12 +77,114 @@
     },
     "overall": {
       "full_recall@5": 1.0,
-      "mrr": 0.7681319366504551,
+      "mrr": 0.7560774081322027,
+      "n": 73,
+      "recall@1": 0.6506849315068494,
+      "recall@10": 0.8904109589041096,
+      "recall@1500tok": 0.8904109589041096,
+      "recall@5": 0.863013698630137
+    }
+  },
+  "dataset": "gold",
+  "git_sha": "26c36bcd57227b6d4e66d292102068b51b4410da",
+  "index_version": "parser-2.0.0-c41a0ff9eef5015246d0ab88880835f26dec06ec02de162be6b17c043b3c9379",
+  "model": "BAAI/bge-base-en-v1.5",
+  "model_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+  "note": "R3b (R1 units, dense + BM25, min-max 0.5/0.5) promoted 17 Oct 2026 under the refined retention rule; corpus-wide metrics exclude comparison units. Will be re-pointed to the top_k=50 re-emission (identical metrics).",
+  "run_id": "R3b_dev",
+  "scored_units": 81,
+  "split": "dev",
+  "within": {
+    "by_category": {
+      "clause_number": {
+        "full_recall@5": null,
+        "mrr": 1.0,
+        "n": 5,
+        "recall@1": 1.0,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "comparison": {
+        "full_recall@5": null,
+        "mrr": 0.6510416666666666,
+        "n": 8,
+        "recall@1": 0.5,
+        "recall@10": 0.875,
+        "recall@1500tok": 0.75,
+        "recall@5": 0.75
+      },
+      "exact": {
+        "full_recall@5": null,
+        "mrr": 0.9114583333333334,
+        "n": 16,
+        "recall@1": 0.875,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "multi_clause": {
+        "full_recall@5": 1.0,
+        "mrr": 1.0,
+        "n": 7,
+        "recall@1": 0.7857142857142857,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "negation": {
+        "full_recall@5": null,
+        "mrr": 0.7727272727272727,
+        "n": 4,
+        "recall@1": 0.75,
+        "recall@10": 0.75,
+        "recall@1500tok": 0.75,
+        "recall@5": 0.75
+      },
+      "no_answer": {
+        "full_recall@5": null,
+        "mrr": 0.9222222222222223,
+        "n": 15,
+        "recall@1": 0.8666666666666667,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "numeric": {
+        "full_recall@5": null,
+        "mrr": 0.7341269841269842,
+        "n": 12,
+        "recall@1": 0.5833333333333334,
+        "recall@10": 1.0,
+        "recall@1500tok": 0.9166666666666666,
+        "recall@5": 0.9166666666666666
+      },
+      "paraphrase": {
+        "full_recall@5": null,
+        "mrr": 0.6828231292517007,
+        "n": 14,
+        "recall@1": 0.5,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 0.9285714285714286
+      }
+    },
+    "citation_resolvability@5": {
+      "hits": 79,
+      "share": 0.7468354430379747
+    },
+    "distractor_retrieved@5": {
+      "n": 9,
+      "rate": 0.6666666666666666
+    },
+    "overall": {
+      "full_recall@5": 1.0,
+      "mrr": 0.828209342098231,
       "n": 81,
-      "recall@1": 0.6481481481481481,
-      "recall@10": 0.9506172839506173,
-      "recall@1500tok": 0.9382716049382716,
-      "recall@5": 0.9259259259259259
+      "recall@1": 0.7222222222222222,
+      "recall@10": 0.9753086419753086,
+      "recall@1500tok": 0.9506172839506173,
+      "recall@5": 0.9382716049382716
     }
   }
 }

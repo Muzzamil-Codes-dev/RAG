@@ -49,7 +49,7 @@ schema -> every claim cited -> quote is substring (normalised) -> numbers/dates/
 
 R0 fixed 500/100 + dense | R1 clause-aware + dense | R2 BM25 only | R3 hybrid RRF k=60 | R3b weighted score fusion | R4 + cross-encoder top 20 | R4b rerank every clause in the contract | R5 alternative embedding. Then G0 top-5 clauses, G1 parent context, G2 definition expansion.
 Chunking comparison (fixed, recursive, clause-aware, semantic): same parser text, clause-level hit mapping (>=50% gold span or full quote), equal token budget, citation resolvability, log chunks over the embedding token limit.
-Current baseline: R1 (clause-aware units + dense; metrics/baseline.json, 16 Oct 2026). R0 recall@5 within 0.747 -> R1 0.926 (net +15, p<0.001), recall within 1,500 tokens 0.654 -> 0.938. Rejected: R1b recursive (indistinguishable from fixed); R1c semantic, because 123 of 286 chunks exceeded the 512-token embedding limit, which inflated R@5 (0.926) while budget-matched recall was 0.506. When chunk sizes differ, judge on recall within the token budget, not R@5. R0q (query normalisation on R0) stayed inside the noise band. See reports/R0_summary.md, reports/R1_summary.md.
+Current baseline: R3b (R1 clause-aware units, dense + BM25 with weighted min-max fusion 0.5/0.5, untuned; metrics/baseline.json, 17 Oct 2026), retained under the refined rule: corpus-wide Recall@5 vs R1 net +8, p = 0.021, within net +1, no redacted loss. R3b vs R3 (RRF k=60) is not significant; RRF is a defensible equivalent. See reports/R2_R3_summary.md. Previous baseline: R1 (clause-aware units + dense, 16 Oct 2026). R0 recall@5 within 0.747 -> R1 0.926 (net +15, p<0.001), recall within 1,500 tokens 0.654 -> 0.938. Rejected: R1b recursive (indistinguishable from fixed); R1c semantic, because 123 of 286 chunks exceeded the 512-token embedding limit, which inflated R@5 (0.926) while budget-matched recall was 0.506. When chunk sizes differ, judge on recall within the token budget, not R@5. R0q (query normalisation on R0) stayed inside the noise band. See reports/R0_summary.md, reports/R1_summary.md.
 Each rung is a YAML config in experiments/configs; every run records git SHA, config hash and index version.
 
 ## Metrics
@@ -57,6 +57,7 @@ Each rung is a YAML config in experiments/configs; every run records git SHA, co
 Retrieval: Recall@5 (primary), MRR, Recall@1, full recall@5 for multi-clause, corpus-wide Recall@10.
 Generation: answer correctness, citation precision/recall, quote validity, unsupported claim rate, abstention precision/recall, schema success, risk-coverage curve.
 Retention rule: keep a component only if paired wins minus losses on dev exceed the noise band and abstention on answer_type=absent questions does not regress.
+Refined after the R2/R3 results (Ras, 17 Oct 2026): keep a change if within-contract OR corpus-wide Recall@5 improves beyond the noise band (paired bootstrap 95% CI of the difference excludes 0 and exact McNemar p < 0.05), with no net loss in the other scope and no net loss on redacted units. Why: the corpus-wide path serves queries with no selected contract and portfolio-style search, so a significant corpus-wide gain counts even when within-contract Recall@5 is near ceiling. Recorded as a post-hoc refinement: it was decided after seeing R2/R3, which is why R3b was retained under it.
 
 ## Models
 

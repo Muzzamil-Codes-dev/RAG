@@ -15,7 +15,7 @@ retrieval:
   method: hybrid_minmax
   dense_weight: 0.5
   candidates: 100
-  top_k: 20
+  top_k: 50   # 50 so per-question ranks show whether gold is inside a top-20 or top-50 candidate set
   query_normalisation: none
 metrics:
   hit_min_fraction: 0.5

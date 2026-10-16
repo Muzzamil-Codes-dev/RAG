@@ -200,3 +200,13 @@ Option B is defensible because corpus-wide search is used whenever the contract 
 - **Merge rule:** the merge rule behind R1's 0.756 resolvability (R1_summary.md) is a separate chunking variable.
 
 **Caveat:** with 81 dev units the noise band is wide. R1 over R0 is the only result in this series large enough to read with confidence. Everything here is a few units either way, so it should not be read as more than direction until the test-split write-up.
+
+## Decisions (Ras, 17 Oct 2026)
+
+- **Retention rule refined to option B.** A change is kept if within-contract OR corpus-wide Recall@5 improves beyond the noise band (CI excludes 0 and McNemar p < 0.05), with no net loss in the other scope and no net loss on redacted units.
+  - This refinement was made after seeing the R2/R3 results, and CLAUDE.md records it as post-hoc.
+  - The reason: the corpus-wide path serves queries with no selected contract and portfolio-style search.
+- **R3b is the new baseline:** dense + BM25, min-max 0.5/0.5, untuned defaults. Against R1, its corpus-wide Recall@5 nets +8 (p = 0.021) and its within-contract Recall@5 nets +1, with no redacted-unit loss.
+  - **R3b against R3 (RRF k=60) is not significant** (net +1 within, +2 corpus-wide), so RRF would be a defensible equivalent. R3b is retained because it has the higher point estimates and was what you chose.
+  - `metrics/baseline.json` now points to R3b.
+- **Per-question results store ranks up to 50** (previously 10). R3b is re-emitted with `top_k: 50`, which leaves all metrics unchanged, so failures can be placed inside a top-20 or top-50 candidate set.

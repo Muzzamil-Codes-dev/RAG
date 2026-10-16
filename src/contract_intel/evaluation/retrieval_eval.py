@@ -27,7 +27,7 @@ from contract_intel.evaluation.retrieval_metrics import (
 
 SCORED_TYPES = ("answered", "redacted")
 EXCLUDED_CATEGORIES = ("portfolio",)
-RANKS_KEPT = 10
+RANKS_KEPT = 50  # ranks stored per scope, so failures can be placed in a top-20 or top-50 set
 
 
 class ContractText(Protocol):
