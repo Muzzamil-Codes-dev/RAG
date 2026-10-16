@@ -6,7 +6,7 @@ run_name: G0.2
 description: retrieval v1 (R3b) top 5 units per contract -> gpt-4.1-2025-04-14 strict structured answer (clause IDs limited to the evidence) -> deterministic validation, one retry, then abstain with the 3 closest clauses; no LLM judge
 split: dev
 retrieval_config: experiments/configs/R3b.yaml
-retrieval_check_run: R3b_dev      # top-5 evidence must match this committed retrieval run exactly
+retrieval_check_run: R3b_dev_p210 # R3b on parser 2.1.0 (C014 Exhibit A fix); top-5 evidence must match it exactly
 context:
   top_units: 5                    # per contract; comparison questions get 5 per named contract
 generator:

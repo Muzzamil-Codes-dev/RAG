@@ -12,7 +12,7 @@ follows in CLAUDE.md is not part of G0.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from pydantic import ValidationError
@@ -117,8 +117,17 @@ def _schema(raw: Mapping[str, Any]) -> tuple[Answer | None, list[str]]:
         return None, msgs
 
 
-def validate_answer(raw: Mapping[str, Any], clause_text: Mapping[str, str]) -> list[str]:
-    """All failures for one answer; clause_text maps each evidence clause ID to its text."""
+def validate_answer(
+    raw: Mapping[str, Any],
+    clause_text: Mapping[str, str],
+    contract_ids: Sequence[str] = (),
+    absence_rule: bool = False,
+) -> list[str]:
+    """All failures for one answer; clause_text maps each evidence clause ID to its text.
+
+    contract_ids are the contracts named in the request (two or more for a comparison);
+    absence_rule turns on the G0.2 check that absence is stated only through the status.
+    """
     ans, failures = _schema(raw)
     if ans is None:
         return failures
@@ -145,6 +154,8 @@ def validate_answer(raw: Mapping[str, Any], clause_text: Mapping[str, str]) -> l
             f"number not quoted: {n} appears in the answer or claims but in no cited quote"
         )
     failures += _status_failures(ans)
+    if absence_rule:
+        failures += _absence_failures(ans, contract_ids)
     return failures
 
 
@@ -158,3 +169,84 @@ def _status_failures(ans: Answer) -> list[str]:
         if len(cited) < 2:
             return ["status conflicting_evidence needs claims citing at least two clauses"]
     return []
+
+
+# G0.2 absence rule. A statement that the contract or the evidence does not say something is
+# a claim of absence, and absence may only be stated through the status. The patterns need
+# the document (or the evidence) as the thing that is silent, or a strong "not stated /
+# not specified" ending the phrase, so contract content with negations ("Fees do not
+# include taxes", "services not specified in Schedule A") is not caught.
+_DOC = (
+    r"(?:agreement|contract|evidence|excerpts?|clauses?|sections?|provisions?|text|documents?"
+    r"|C\d{3}|it)"
+)
+_STRONG = r"(?:stated|specified|mentioned|addressed|set\s+(?:out|forth)|indicated)"
+_WEAK = r"(?:provided|given|included|defined|found|contained|identified|disclosed)"
+_IN_DOC = (
+    r"(?:in|by|within)\s+(?:the\s+)?(?:provided\s+|given\s+|available\s+|selected\s+)?"
+    r"(?:agreement|contract|evidence|excerpts?|clauses?|text|documents?|C\d{3})"
+)
+_ABSENCE = re.compile(
+    "|".join(
+        [
+            rf"\b{_DOC}\s+(?:does|do|did)(?:\s+not|n't)\s+(?:\w+\s+)?"
+            r"(?:state|specify|provide|mention|address|contain|include|set|say|indicate"
+            r"|define|reference|cover|stipulate)\b",
+            # "not specified." or "not specified in the agreement", but not "not specified in
+            # Schedule A" or "in the Statement of Work" (contract content).
+            rf"\bnot\s+(?:expressly\s+|explicitly\s+|clearly\s+)?{_STRONG}\b"
+            rf"(?:\s+{_IN_DOC}|(?!\s+(?:in|by|within|under)\b))",
+            rf"\bnot\s+(?:expressly\s+|explicitly\s+)?{_WEAK}\s+{_IN_DOC}",
+            r"\b(?:is|are)\s+silent\b",
+            r"\bthere\s+(?:is|are)\s+no\s+(?:express\s+|explicit\s+|specific\s+)?"
+            r"(?:provision|mention|information|reference|statement|clause)s?\b",
+            r"\bno\s+(?:information|mention)\b",
+        ]
+    ),
+    re.IGNORECASE,
+)
+_SENTENCE = re.compile(r"(?<=[.;!?])\s+")
+ANSWERING = ("answered", "partially_answered")
+
+
+def absence_statements(text: str) -> list[str]:
+    """Sentences of text that state something is absent from the contract or evidence."""
+    return [s for s in _SENTENCE.split(text) if s and _ABSENCE.search(s)]
+
+
+def _absence_failures(ans: Answer, contract_ids: Sequence[str]) -> list[str]:
+    stated = absence_statements(ans.answer)
+    for c in ans.claims:
+        stated += absence_statements(c.text)
+    failures: list[str] = []
+    if len(contract_ids) <= 1:
+        if stated and ans.status in ANSWERING:
+            failures.append(
+                f"absence stated with status {ans.status}: {stated[0][:100]!r}. Absence may "
+                "only be stated through status insufficient_evidence: either answer only what "
+                "the evidence states and put the gap in missing_information, or abstain"
+            )
+        return failures
+    if ans.status not in ANSWERING:
+        return failures
+    if stated and ans.status == "answered":
+        failures.append(
+            f"absence stated with status answered in a comparison: {stated[0][:100]!r}. Use "
+            "partially_answered and name the contract that lacks evidence in "
+            "missing_information"
+        )
+    named = {cid for s in stated for cid in contract_ids if cid in s}
+    cited = {c.clause_id.split(":", 1)[0] for claim in ans.claims for c in claim.citations}
+    uncited = [cid for cid in contract_ids if cid not in cited]
+    if ans.status == "answered":
+        named |= set(uncited)
+    elif stated and not named:
+        named = set(uncited)
+    for cid in sorted(named):
+        if cid not in ans.missing_information:
+            failures.append(
+                f"absence for {cid} not declared: {cid} has no supporting citation or is said "
+                f"to lack the information, so the status must be partially_answered with {cid} "
+                "named in missing_information"
+            )
+    return failures

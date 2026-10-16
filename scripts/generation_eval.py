@@ -163,6 +163,7 @@ def run_questions(
     system_prompt: str,
     top_units: int,
     grader: LLMProvider | None = None,
+    absence_rule: bool = False,
 ) -> list[dict[str, Any]]:
     gold_targets = {u.unit_id: u for u in build_units(records, corpus)}
     rows = []
@@ -196,7 +197,13 @@ def run_questions(
             texts.update(clause_texts(ids, corpus[cid].clauses, corpus[cid].text))
         start = time.perf_counter()
         out = answer_question(
-            rec["question"], units, texts, generator, system_prompt, comparison=len(cids) > 1
+            rec["question"],
+            units,
+            texts,
+            generator,
+            system_prompt,
+            comparison=len(cids) > 1,
+            absence_rule=absence_rule,
         )
         first = out.attempts[0]
         first_data = first["data"] or {}
@@ -404,6 +411,7 @@ def main() -> int:
         system_prompt,
         cfg["context"]["top_units"],
         grader,
+        absence_rule=bool(cfg.get("validation", {}).get("absence_rule", False)),
     )
     metrics = _summary(rows)
     run_id = (
@@ -425,6 +433,7 @@ def main() -> int:
         "config_hash": hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest(),
         "prompt_sha256": prompt_hash,
         "generator_model": cfg["generator"]["model"],
+        "absence_rule": bool(cfg.get("validation", {}).get("absence_rule", False)),
         "grader_model": None if args.skip_grading else cfg["grader"]["model"],
         "embedding_revision": retrieval.model_revision,
         "split": split,

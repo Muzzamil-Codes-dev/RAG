@@ -57,7 +57,9 @@ def answer_question(
     system_prompt: str,
     comparison: bool = False,
     max_tokens: int = 4000,
+    absence_rule: bool = False,
 ) -> GenerationOutcome:
+    contract_ids = list(dict.fromkeys(u.contract_id for u in units))
     evidence_ids = [cid for u in units for cid in u.clause_ids]
     schema = answer_json_schema(evidence_ids)
     prompt = render_prompt(question, units, comparison)
@@ -69,7 +71,7 @@ def answer_question(
                 f"schema: no parseable JSON object (stop_reason {result.usage.stop_reason})"
             ]
         else:
-            failures = validate_answer(result.data, clause_text)
+            failures = validate_answer(result.data, clause_text, contract_ids, absence_rule)
         attempts.append({"data": result.data, "failures": failures, "usage": result.usage.__dict__})
         if not failures:
             assert result.data is not None
