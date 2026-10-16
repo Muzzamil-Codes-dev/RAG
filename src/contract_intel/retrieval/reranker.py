@@ -1,9 +1,10 @@
 """Cross-encoder reranking (R4 top-n, R4b every unit in the contract).
 
 The reranker scores (query, unit text) pairs jointly. bge-reranker-base takes at most
-512 tokens per pair, so long units are truncated; truncated_pairs reports how many. Its
-scores are sigmoid outputs in [0, 1], the scale the pre-generation abstention threshold
-is meant to use (CLAUDE.md), though no threshold is adopted here.
+512 tokens per pair, so long units are truncated; truncated_pairs reports how many.
+Scores are raw logits (no sigmoid): the sigmoid squashes most contract-clause scores
+towards 0, which hides differences the abstention analysis needs. Ranking is unchanged,
+since the sigmoid is monotonic. No abstention threshold is adopted here.
 """
 
 from __future__ import annotations
@@ -51,11 +52,14 @@ class CrossEncoderReranker:
     def score(self, query: str, texts: list[str]) -> list[float]:
         if not texts:
             return []
+        import torch
+
         scores = self._model.predict(
             [(query, t) for t in texts],
             batch_size=self.batch_size,
             show_progress_bar=False,
             convert_to_numpy=True,
+            activation_fn=torch.nn.Identity(),  # raw logits
         )
         return [float(s) for s in scores]
 
