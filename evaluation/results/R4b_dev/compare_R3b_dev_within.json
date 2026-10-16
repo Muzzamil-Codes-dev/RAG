@@ -1,0 +1,134 @@
+{
+  "run_a": "R3b_dev",
+  "run_b": "R4b_dev",
+  "scope": "within",
+  "metric": "recall@1500tok",
+  "overall": {
+    "n": 81,
+    "mean_a": 0.9506172839506173,
+    "mean_b": 0.9629629629629629,
+    "diff": 0.012345679012345678,
+    "wins": 2,
+    "losses": 1,
+    "net": 1,
+    "mcnemar_p": 1.0,
+    "ci95": [
+      -0.024691,
+      0.061728
+    ]
+  },
+  "by_category": {
+    "clause_number": {
+      "n": 5,
+      "mean_a": 1.0,
+      "mean_b": 1.0,
+      "diff": 0.0,
+      "wins": 0,
+      "losses": 0,
+      "net": 0,
+      "mcnemar_p": 1.0,
+      "ci95": [
+        0.0,
+        0.0
+      ]
+    },
+    "comparison": {
+      "n": 8,
+      "mean_a": 0.75,
+      "mean_b": 0.875,
+      "diff": 0.125,
+      "wins": 1,
+      "losses": 0,
+      "net": 1,
+      "mcnemar_p": 1.0,
+      "ci95": [
+        0.0,
+        0.375
+      ]
+    },
+    "exact": {
+      "n": 16,
+      "mean_a": 1.0,
+      "mean_b": 1.0,
+      "diff": 0.0,
+      "wins": 0,
+      "losses": 0,
+      "net": 0,
+      "mcnemar_p": 1.0,
+      "ci95": [
+        0.0,
+        0.0
+      ]
+    },
+    "multi_clause": {
+      "n": 7,
+      "mean_a": 1.0,
+      "mean_b": 1.0,
+      "diff": 0.0,
+      "wins": 0,
+      "losses": 0,
+      "net": 0,
+      "mcnemar_p": 1.0,
+      "ci95": [
+        0.0,
+        0.0
+      ]
+    },
+    "negation": {
+      "n": 4,
+      "mean_a": 0.75,
+      "mean_b": 0.75,
+      "diff": 0.0,
+      "wins": 0,
+      "losses": 0,
+      "net": 0,
+      "mcnemar_p": 1.0,
+      "ci95": [
+        0.0,
+        0.0
+      ]
+    },
+    "no_answer": {
+      "n": 15,
+      "mean_a": 1.0,
+      "mean_b": 0.9333333333333333,
+      "diff": -0.06666666666666667,
+      "wins": 0,
+      "losses": 1,
+      "net": -1,
+      "mcnemar_p": 1.0,
+      "ci95": [
+        -0.2,
+        0.0
+      ]
+    },
+    "numeric": {
+      "n": 12,
+      "mean_a": 0.9166666666666666,
+      "mean_b": 1.0,
+      "diff": 0.08333333333333333,
+      "wins": 1,
+      "losses": 0,
+      "net": 1,
+      "mcnemar_p": 1.0,
+      "ci95": [
+        0.0,
+        0.25
+      ]
+    },
+    "paraphrase": {
+      "n": 14,
+      "mean_a": 1.0,
+      "mean_b": 1.0,
+      "diff": 0.0,
+      "wins": 0,
+      "losses": 0,
+      "net": 0,
+      "mcnemar_p": 1.0,
+      "ci95": [
+        0.0,
+        0.0
+      ]
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "run": "R4b_dev",
+  "signals": {
+    "top1": {
+      "answered": {
+        "n": 66,
+        "min": -7.977,
+        "p25": -1.3629,
+        "median": 2.9467,
+        "p75": 5.7398,
+        "max": 8.647
+      },
+      "redacted": {
+        "n": 15,
+        "min": -2.3808,
+        "p25": 0.213,
+        "median": 3.2382,
+        "p75": 4.9122,
+        "max": 7.5673
+      },
+      "absent": {
+        "n": 13,
+        "min": -5.5574,
+        "p25": -2.9927,
+        "median": -1.1707,
+        "p75": 3.2103,
+        "max": 6.2176
+      },
+      "auc_answered_vs_absent": 0.634,
+      "best_threshold": {
+        "threshold": 1.447493,
+        "balanced_accuracy": 0.6567599067599068,
+        "answered_kept": 0.6212121212121212,
+        "absent_caught": 0.6923076923076923,
+        "separates": false
+      }
+    },
+    "margin": {
+      "answered": {
+        "n": 66,
+        "min": 0.0176,
+        "p25": 1.4698,
+        "median": 3.8801,
+        "p75": 5.3113,
+        "max": 10.8786
+      },
+      "redacted": {
+        "n": 15,
+        "min": 0.0597,
+        "p25": 2.5086,
+        "median": 5.2609,
+        "p75": 6.0775,
+        "max": 8.1033
+      },
+      "absent": {
+        "n": 13,
+        "min": 0.0476,
+        "p25": 1.2,
+        "median": 1.6035,
+        "p75": 2.4857,
+        "max": 3.9337
+      },
+      "auc_answered_vs_absent": 0.735,
+      "best_threshold": {
+        "threshold": 4.002537,
+        "balanced_accuracy": 0.7348484848484849,
+        "answered_kept": 0.4696969696969697,
+        "absent_caught": 1.0,
+        "separates": false
+      }
+    }
+  }
+}

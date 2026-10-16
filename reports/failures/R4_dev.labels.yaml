@@ -1,0 +1,10 @@
+# R4_dev failure labels (R3b + bge-reranker-base over the first-stage top 20). Same precedence as R0_dev.
+Q009:C025:
+  failure_category: embedding
+  reason: "the query is mostly contract IDs; the reranker demotes clause 2 from R3b's rank 8 to 13 of 58 ('12. Lost Certificates' ranks 1)"
+Q025:
+  failure_category: metadata
+  reason: "new vs R3b: 'the master supply agreement' makes the reranker prefer 1.3, which repeats 'Master Supply Agreement'; 12.1 governing law drops from R3b's top 5 to rank 6"
+Q053:
+  failure_category: metadata
+  reason: "as R3b: 'master supply agreement between PNC and Fonterra' keeps the title and preamble unit at rank 1; the reranker pushes 1.8 to rank 20"

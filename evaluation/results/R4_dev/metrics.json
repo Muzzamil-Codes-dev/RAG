@@ -1,0 +1,260 @@
+{
+  "absent_top_scores": {
+    "Q074": {
+      "corpus": 3.2102904319763184,
+      "within": 3.2102904319763184
+    },
+    "Q130": {
+      "corpus": 5.204315662384033,
+      "within": 5.204315662384033
+    },
+    "Q131": {
+      "corpus": 6.21760892868042,
+      "within": 6.21760892868042
+    },
+    "Q132": {
+      "corpus": 5.839260101318359,
+      "within": 5.839260101318359
+    },
+    "Q144": {
+      "corpus": 4.583299160003662,
+      "within": 1.3489370346069336
+    },
+    "Q145": {
+      "corpus": 3.915477991104126,
+      "within": -0.4507249891757965
+    },
+    "Q146": {
+      "corpus": -1.920865774154663,
+      "within": -2.9927403926849365
+    },
+    "Q147": {
+      "corpus": 4.929669380187988,
+      "within": -1.6400409936904907
+    },
+    "Q148": {
+      "corpus": 3.710200786590576,
+      "within": -4.330455303192139
+    },
+    "Q149": {
+      "corpus": 0.7315330505371094,
+      "within": -5.55742073059082
+    },
+    "Q150": {
+      "corpus": 0.8867756128311157,
+      "within": -6.026086330413818
+    },
+    "Q151": {
+      "corpus": 6.49429178237915,
+      "within": -1.4438891410827637
+    },
+    "Q152": {
+      "corpus": 0.6964075565338135,
+      "within": -1.170740008354187
+    }
+  },
+  "chunks": {
+    "max_tokens": 512,
+    "over_token_limit": 0,
+    "over_token_limit_ids": [],
+    "total": 1086
+  },
+  "corpus": {
+    "by_category": {
+      "clause_number": {
+        "full_recall@5": null,
+        "mrr": 1.0,
+        "n": 5,
+        "recall@1": 1.0,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "exact": {
+        "full_recall@5": null,
+        "mrr": 0.636171343537415,
+        "n": 16,
+        "recall@1": 0.5625,
+        "recall@10": 0.875,
+        "recall@1500tok": 0.75,
+        "recall@5": 0.6875
+      },
+      "multi_clause": {
+        "full_recall@5": 1.0,
+        "mrr": 1.0,
+        "n": 7,
+        "recall@1": 0.7857142857142857,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "negation": {
+        "full_recall@5": null,
+        "mrr": 0.7638888888888888,
+        "n": 4,
+        "recall@1": 0.75,
+        "recall@10": 0.75,
+        "recall@1500tok": 0.75,
+        "recall@5": 0.75
+      },
+      "no_answer": {
+        "full_recall@5": null,
+        "mrr": 0.8374074074074075,
+        "n": 15,
+        "recall@1": 0.8,
+        "recall@10": 1.0,
+        "recall@1500tok": 0.8666666666666667,
+        "recall@5": 0.9333333333333333
+      },
+      "numeric": {
+        "full_recall@5": null,
+        "mrr": 0.8125,
+        "n": 12,
+        "recall@1": 0.6666666666666666,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "paraphrase": {
+        "full_recall@5": null,
+        "mrr": 0.8452380952380952,
+        "n": 14,
+        "recall@1": 0.7857142857142857,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 0.9285714285714286
+      }
+    },
+    "citation_resolvability@5": {
+      "hits": 68,
+      "share": 0.7794117647058824
+    },
+    "distractor_retrieved@5": {
+      "n": 12,
+      "rate": 0.25
+    },
+    "overall": {
+      "full_recall@5": 1.0,
+      "mrr": 0.8134074177616253,
+      "n": 73,
+      "recall@1": 0.7328767123287672,
+      "recall@10": 0.958904109589041,
+      "recall@1500tok": 0.9041095890410958,
+      "recall@5": 0.8904109589041096
+    }
+  },
+  "queries_normalised": 0,
+  "rerank": {
+    "corpus": "top_n",
+    "max_tokens": 512,
+    "model": "BAAI/bge-reranker-base",
+    "pairs_scored": {
+      "corpus": 1880,
+      "within": 1868
+    },
+    "pairs_truncated": {
+      "corpus": 98,
+      "within": 112
+    },
+    "revision": "2cfc18c9415c912f9d8155881c133215df768a70",
+    "top_n": 20,
+    "within": "top_n"
+  },
+  "scored_units": 81,
+  "units": 94,
+  "unmapped_evidence": {},
+  "unscored_answered": [],
+  "within": {
+    "by_category": {
+      "clause_number": {
+        "full_recall@5": null,
+        "mrr": 1.0,
+        "n": 5,
+        "recall@1": 1.0,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "comparison": {
+        "full_recall@5": null,
+        "mrr": 0.7596153846153846,
+        "n": 8,
+        "recall@1": 0.625,
+        "recall@10": 0.875,
+        "recall@1500tok": 0.875,
+        "recall@5": 0.875
+      },
+      "exact": {
+        "full_recall@5": null,
+        "mrr": 0.9166666666666666,
+        "n": 16,
+        "recall@1": 0.875,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 0.9375
+      },
+      "multi_clause": {
+        "full_recall@5": 1.0,
+        "mrr": 1.0,
+        "n": 7,
+        "recall@1": 0.7857142857142857,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "negation": {
+        "full_recall@5": null,
+        "mrr": 0.7625,
+        "n": 4,
+        "recall@1": 0.75,
+        "recall@10": 0.75,
+        "recall@1500tok": 0.75,
+        "recall@5": 0.75
+      },
+      "no_answer": {
+        "full_recall@5": null,
+        "mrr": 0.9166666666666666,
+        "n": 15,
+        "recall@1": 0.8666666666666667,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "numeric": {
+        "full_recall@5": null,
+        "mrr": 0.8333333333333334,
+        "n": 12,
+        "recall@1": 0.6666666666666666,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "paraphrase": {
+        "full_recall@5": null,
+        "mrr": 0.8928571428571429,
+        "n": 14,
+        "recall@1": 0.7857142857142857,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      }
+    },
+    "citation_resolvability@5": {
+      "hits": 81,
+      "share": 0.7283950617283951
+    },
+    "distractor_retrieved@5": {
+      "n": 12,
+      "rate": 0.5833333333333334
+    },
+    "overall": {
+      "full_recall@5": 1.0,
+      "mrr": 0.8894270338714784,
+      "n": 81,
+      "recall@1": 0.7962962962962963,
+      "recall@10": 0.9753086419753086,
+      "recall@1500tok": 0.9753086419753086,
+      "recall@5": 0.9629629629629629
+    }
+  }
+}
