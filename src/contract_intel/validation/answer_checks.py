@@ -1,7 +1,8 @@
 """Deterministic answer validation, in the order CLAUDE.md fixes:
 
 schema -> every claim cited -> quote is a (normalised) substring of its cited clause ->
-every number in the answer and claims appears in a cited quote -> status consistency.
+every number in the answer and claims appears in a cited quote (clause references and
+contract IDs are identifiers, not numbers) -> status consistency.
 
 Each check returns readable failure strings; an empty list means the answer passed. The
 failures are also the feedback for the single retry. The LLM entailment judge that
@@ -11,7 +12,7 @@ follows in CLAUDE.md is not part of G0.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from pydantic import ValidationError
@@ -40,6 +41,50 @@ _WORD_NUMBER = re.compile(
     re.IGNORECASE,
 )
 _DIGITS = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+# Clause references and contract IDs are identifiers, not values, so they are removed before
+# numbers are extracted from the answer. Values stay checked: a reference list item followed
+# by a unit word ("Clause 4 and 30 days") is a duration, and a bare clause number used with
+# %, a currency sign or a magnitude word ("14.2%", "14.2 million") is a value.
+_CONTRACT_ID = re.compile(r"\bC\d{3}\b")
+_SUFFIX = r"(?:\((?:[a-z]{1,4}|[A-Z]|\d{1,2})\))"  # (b), (ii), (B), (1): no space before
+# Letters and roman numerals stay case-sensitive inside the case-insensitive pattern.
+_REF_ID = (
+    r"(?:(?-i:[A-Z])\s+)?"
+    rf"(?:\d+(?:\.\d+)*{_SUFFIX}*|(?-i:[IVXLC]+)\b|(?-i:[A-Z])\b{_SUFFIX}*)"
+)
+_UNIT = (
+    r"(?:%|percent|per\s+cent|days?|business|calendar|working|weeks?|months?|years?|hours?"
+    r"|minutes?|million|m\b|bn\b|billion|thousand|k\b|times|instal+ments?|units?)"
+)
+_NOT_A_VALUE = rf"(?!{_REF_ID}\s*{_UNIT})"
+_REFERENCE = re.compile(
+    r"(?:\b(?:clause|section|article|exhibit|schedule|annex|appendix|attachment|paragraph"
+    r"|sub-?section|sub-?clause|sub-?paragraph)s?\.?|§§?)\s*"
+    rf"{_NOT_A_VALUE}{_REF_ID}(?:\s*(?:,|and|or|to|through|-)\s*{_NOT_A_VALUE}{_REF_ID})*",
+    re.IGNORECASE,
+)
+_SUFFIXED_NUMBER = re.compile(rf"(?<![\w.$£€])\d+(?:\.\d+)*{_SUFFIX}+")  # 6.1(b), 17(b)
+_BARE_DOTTED = re.compile(rf"(?<![\w.$£€])\d+(?:\.\d+)+(?![\w.]|\s*{_UNIT})", re.IGNORECASE)
+
+
+def strip_references(text: str, clause_numbers: Iterable[str] = ()) -> str:
+    """Text with clause references and contract IDs removed.
+
+    Removed: "Clause 6(b)", "Sections 3.1 and 3.2", "Article IV", "Exhibit A 6.0", "§ 14.2",
+    any number with a parenthesised suffix ("6.1(b)"), contract IDs ("C002"), and a bare
+    dotted number ("14.2") only when it is the number of an evidence clause.
+    """
+    known = set(clause_numbers)
+    text = _CONTRACT_ID.sub(" ", text)
+    text = _REFERENCE.sub(" ", text)
+    text = _SUFFIXED_NUMBER.sub(" ", text)
+    return _BARE_DOTTED.sub(lambda m: " " if m.group() in known else m.group(), text)
+
+
+def clause_number(clause_id: str) -> str:
+    """'C001:14.2' -> '14.2'; 'C014:ExhibitA/6.0' -> '6.0'."""
+    return clause_id.split(":", 1)[-1].rsplit("/", 1)[-1]
 
 
 def numbers_in(text: str) -> set[str]:
@@ -91,7 +136,10 @@ def validate_answer(raw: Mapping[str, Any], clause_text: Mapping[str, str]) -> l
             else:
                 quoted.append(c.quote)
     available = set().union(*(numbers_in(q) for q in quoted)) if quoted else set()
-    stated = numbers_in(ans.answer).union(*(numbers_in(c.text) for c in ans.claims))
+    known = [clause_number(cid) for cid in clause_text]
+    stated = numbers_in(strip_references(ans.answer, known)).union(
+        *(numbers_in(strip_references(c.text, known)) for c in ans.claims)
+    )
     for n in sorted(stated - available):
         failures.append(
             f"number not quoted: {n} appears in the answer or claims but in no cited quote"

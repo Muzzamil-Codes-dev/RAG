@@ -1,0 +1,33 @@
+# G0.1: G0 plus the numbers-check fix (clause references and contract IDs are not values).
+# Provider is selected per block; experiments/configs/G0_anthropic.yaml holds the Anthropic variant.
+run_name: G0.1
+description: retrieval v1 (R3b) top 5 units per contract -> gpt-4.1-2025-04-14 strict structured answer (clause IDs limited to the evidence) -> deterministic validation, one retry, then abstain with the 3 closest clauses; no LLM judge
+split: dev
+retrieval_config: experiments/configs/R3b.yaml
+retrieval_check_run: R3b_dev      # top-5 evidence must match this committed retrieval run exactly
+context:
+  top_units: 5                    # per contract; comparison questions get 5 per named contract
+generator:
+  provider: openai
+  # OpenAI's newest non-reasoning model with a dated snapshot and strict structured outputs
+  # (shutdown 14 Jan 2027). Current flagships (gpt-6.x) are reasoning models without
+  # temperature control.
+  model: gpt-4.1-2025-04-14
+  temperature: 0
+  seed: 20261017
+  max_tokens: 4000
+  prompt: src/contract_intel/generation/prompts/g0_v1.md
+  price_in_per_mtok: 2.0
+  price_out_per_mtok: 8.0
+grader:
+  provider: openai
+  model: gpt-6.1-sol              # a different, stronger model than the generator
+  reasoning_effort: medium        # reasoning model: temperature is fixed at the default (1)
+  seed: 20261017
+  max_tokens: 4000
+  prompt: src/contract_intel/generation/prompts/grader_v1.md
+  price_in_per_mtok: 2.0
+  price_out_per_mtok: 10.0
+human_grading:
+  sample: 30
+  seed: 20261017

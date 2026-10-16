@@ -227,6 +227,8 @@ def run_questions(
             "abstained_by_validation": out.abstained_by_validation,
             "closest_clauses": out.closest_clauses,
             "attempt_failures": [a["failures"] for a in out.attempts],
+            # Raw structured output per attempt, so a validator change can be re-scored offline.
+            "attempt_outputs": [a["data"] for a in out.attempts],
             "attempt_statuses": [(a["data"] or {}).get("status") for a in out.attempts],
             "schema_ok_first": not any(f.startswith("schema") for f in first["failures"]),
             "quotes_first": len(quotes),

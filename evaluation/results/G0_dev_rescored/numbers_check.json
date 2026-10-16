@@ -1,0 +1,369 @@
+{
+  "run": "G0_dev",
+  "questions_with_any_failure": 17,
+  "failure_messages": {
+    "bug_probable": 12,
+    "bug_certain": 24,
+    "genuine": 22
+  },
+  "first_attempt_verdicts": {
+    "rescued_probable": 5,
+    "rescued_certain": 6,
+    "genuine_failure": 6
+  },
+  "abstained_by_validation": 10,
+  "abstained_by_validation_first_attempt": {
+    "Q001": "rescued_probable",
+    "Q002": "rescued_certain",
+    "Q004": "rescued_probable",
+    "Q005": "rescued_certain",
+    "Q009": "rescued_probable",
+    "Q010": "rescued_certain",
+    "Q014": "rescued_certain",
+    "Q015": "rescued_certain",
+    "Q041": "rescued_probable",
+    "Q143": "genuine_failure"
+  },
+  "per_question": [
+    {
+      "question_id": "Q001",
+      "category": "clause_number",
+      "abstained_by_validation": true,
+      "attempts": [
+        {
+          "verdict": "rescued_probable",
+          "failures": {
+            "number not quoted: 6 appears in the answer or claims but in no cited quote": "bug_probable"
+          }
+        },
+        {
+          "verdict": "rescued_probable",
+          "failures": {
+            "number not quoted: 001 appears in the answer or claims but in no cited quote": "bug_certain",
+            "number not quoted: 6 appears in the answer or claims but in no cited quote": "bug_probable"
+          }
+        }
+      ]
+    },
+    {
+      "question_id": "Q002",
+      "category": "clause_number",
+      "abstained_by_validation": true,
+      "attempts": [
+        {
+          "verdict": "rescued_certain",
+          "failures": {
+            "number not quoted: 1.6 appears in the answer or claims but in no cited quote": "bug_certain"
+          }
+        },
+        {
+          "verdict": "rescued_certain",
+          "failures": {
+            "number not quoted: 003 appears in the answer or claims but in no cited quote": "bug_certain",
+            "number not quoted: 1.6 appears in the answer or claims but in no cited quote": "bug_certain"
+          }
+        }
+      ]
+    },
+    {
+      "question_id": "Q003",
+      "category": "clause_number",
+      "abstained_by_validation": false,
+      "attempts": [
+        {
+          "verdict": "rescued_certain",
+          "failures": {
+            "number not quoted: 2.1 appears in the answer or claims but in no cited quote": "bug_certain"
+          }
+        },
+        {
+          "verdict": "passed",
+          "failures": {}
+        }
+      ]
+    },
+    {
+      "question_id": "Q004",
+      "category": "clause_number",
+      "abstained_by_validation": true,
+      "attempts": [
+        {
+          "verdict": "rescued_probable",
+          "failures": {
+            "number not quoted: 16 appears in the answer or claims but in no cited quote": "bug_probable"
+          }
+        },
+        {
+          "verdict": "rescued_probable",
+          "failures": {
+            "number not quoted: 010 appears in the answer or claims but in no cited quote": "bug_certain",
+            "number not quoted: 16 appears in the answer or claims but in no cited quote": "bug_probable"
+          }
+        }
+      ]
+    },
+    {
+      "question_id": "Q005",
+      "category": "clause_number",
+      "abstained_by_validation": true,
+      "attempts": [
+        {
+          "verdict": "rescued_certain",
+          "failures": {
+            "number not quoted: 12.1 appears in the answer or claims but in no cited quote": "bug_certain"
+          }
+        },
+        {
+          "verdict": "rescued_certain",
+          "failures": {
+            "number not quoted: 12.1 appears in the answer or claims but in no cited quote": "bug_certain"
+          }
+        }
+      ]
+    },
+    {
+      "question_id": "Q009",
+      "category": "comparison",
+      "abstained_by_validation": true,
+      "attempts": [
+        {
+          "verdict": "rescued_probable",
+          "failures": {
+            "number not quoted: 002 appears in the answer or claims but in no cited quote": "bug_certain",
+            "number not quoted: 025 appears in the answer or claims but in no cited quote": "bug_certain",
+            "number not quoted: 2 appears in the answer or claims but in no cited quote": "bug_probable"
+          }
+        },
+        {
+          "verdict": "rescued_certain",
+          "failures": {
+            "number not quoted: 002 appears in the answer or claims but in no cited quote": "bug_certain",
+            "number not quoted: 025 appears in the answer or claims but in no cited quote": "bug_certain"
+          }
+        }
+      ]
+    },
+    {
+      "question_id": "Q010",
+      "category": "comparison",
+      "abstained_by_validation": true,
+      "attempts": [
+        {
+          "verdict": "rescued_certain",
+          "failures": {
+            "number not quoted: 004 appears in the answer or claims but in no cited quote": "bug_certain",
+            "number not quoted: 020 appears in the answer or claims but in no cited quote": "bug_certain"
+          }
+        },
+        {
+          "verdict": "rescued_certain",
+          "failures": {
+            "number not quoted: 004 appears in the answer or claims but in no cited quote": "bug_certain",
+            "number not quoted: 020 appears in the answer or claims but in no cited quote": "bug_certain"
+          }
+        }
+      ]
+    },
+    {
+      "question_id": "Q014",
+      "category": "comparison",
+      "abstained_by_validation": true,
+      "attempts": [
+        {
+          "verdict": "rescued_certain",
+          "failures": {
+            "number not quoted: 014 appears in the answer or claims but in no cited quote": "bug_certain",
+            "number not quoted: 017 appears in the answer or claims but in no cited quote": "bug_certain"
+          }
+        },
+        {
+          "verdict": "rescued_certain",
+          "failures": {
+            "number not quoted: 014 appears in the answer or claims but in no cited quote": "bug_certain",
+            "number not quoted: 017 appears in the answer or claims but in no cited quote": "bug_certain"
+          }
+        }
+      ]
+    },
+    {
+      "question_id": "Q015",
+      "category": "comparison",
+      "abstained_by_validation": true,
+      "attempts": [
+        {
+          "verdict": "rescued_certain",
+          "failures": {
+            "number not quoted: 006 appears in the answer or claims but in no cited quote": "bug_certain",
+            "number not quoted: 014 appears in the answer or claims but in no cited quote": "bug_certain"
+          }
+        },
+        {
+          "verdict": "rescued_certain",
+          "failures": {
+            "number not quoted: 006 appears in the answer or claims but in no cited quote": "bug_certain",
+            "number not quoted: 014 appears in the answer or claims but in no cited quote": "bug_certain"
+          }
+        }
+      ]
+    },
+    {
+      "question_id": "Q041",
+      "category": "multi_clause",
+      "abstained_by_validation": true,
+      "attempts": [
+        {
+          "verdict": "rescued_probable",
+          "failures": {
+            "number not quoted: 17 appears in the answer or claims but in no cited quote": "bug_probable"
+          }
+        },
+        {
+          "verdict": "rescued_probable",
+          "failures": {
+            "number not quoted: 17 appears in the answer or claims but in no cited quote": "bug_probable"
+          }
+        }
+      ]
+    },
+    {
+      "question_id": "Q042",
+      "category": "multi_clause",
+      "abstained_by_validation": false,
+      "attempts": [
+        {
+          "verdict": "genuine_failure",
+          "failures": {
+            "number not quoted: 2009 appears in the answer or claims but in no cited quote": "genuine"
+          }
+        },
+        {
+          "verdict": "passed",
+          "failures": {}
+        }
+      ]
+    },
+    {
+      "question_id": "Q063",
+      "category": "no_answer",
+      "abstained_by_validation": false,
+      "attempts": [
+        {
+          "verdict": "genuine_failure",
+          "failures": {
+            "quote not in C019:p0003 (claim 1): 'Datec Contact Details\\n[*****]'": "genuine"
+          }
+        },
+        {
+          "verdict": "passed",
+          "failures": {}
+        }
+      ]
+    },
+    {
+      "question_id": "Q106",
+      "category": "paraphrase",
+      "abstained_by_validation": false,
+      "attempts": [
+        {
+          "verdict": "rescued_probable",
+          "failures": {
+            "number not quoted: 17 appears in the answer or claims but in no cited quote": "bug_probable"
+          }
+        },
+        {
+          "verdict": "passed",
+          "failures": {}
+        }
+      ]
+    },
+    {
+      "question_id": "Q128",
+      "category": "numeric",
+      "abstained_by_validation": false,
+      "attempts": [
+        {
+          "verdict": "genuine_failure",
+          "failures": {
+            "number not quoted: 2000 appears in the answer or claims but in no cited quote": "genuine"
+          }
+        },
+        {
+          "verdict": "passed",
+          "failures": {}
+        }
+      ]
+    },
+    {
+      "question_id": "Q137",
+      "category": "numeric",
+      "abstained_by_validation": false,
+      "attempts": [
+        {
+          "verdict": "genuine_failure",
+          "failures": {
+            "quote not in C001:3 (claim 1): 'the \u201cTerm\u201d shall begin on the date hereof and shall expire December 31, 2023, su'": "genuine",
+            "number not quoted: 19 appears in the answer or claims but in no cited quote": "genuine",
+            "number not quoted: 2023 appears in the answer or claims but in no cited quote": "genuine",
+            "number not quoted: 2024 appears in the answer or claims but in no cited quote": "genuine",
+            "number not quoted: 30 appears in the answer or claims but in no cited quote": "genuine",
+            "number not quoted: 31 appears in the answer or claims but in no cited quote": "genuine"
+          }
+        },
+        {
+          "verdict": "passed",
+          "failures": {}
+        }
+      ]
+    },
+    {
+      "question_id": "Q143",
+      "category": "numeric",
+      "abstained_by_validation": true,
+      "attempts": [
+        {
+          "verdict": "genuine_failure",
+          "failures": {
+            "quote not in C014:ExhibitA/7 (claim 1): 'YEAR 2 $50,710.00 due and payable in four (4) equal quarterly installments of $1'": "genuine",
+            "number not quoted: 1 appears in the answer or claims but in no cited quote": "genuine",
+            "number not quoted: 12677.50 appears in the answer or claims but in no cited quote": "genuine",
+            "number not quoted: 2 appears in the answer or claims but in no cited quote": "bug_probable",
+            "number not quoted: 2001 appears in the answer or claims but in no cited quote": "genuine",
+            "number not quoted: 2002 appears in the answer or claims but in no cited quote": "genuine",
+            "number not quoted: 4 appears in the answer or claims but in no cited quote": "bug_probable",
+            "number not quoted: 50710.00 appears in the answer or claims but in no cited quote": "genuine"
+          }
+        },
+        {
+          "verdict": "genuine_failure",
+          "failures": {
+            "quote not in C014:ExhibitA/7 (claim 1): 'YEAR 2 $50,710.00 due and payable in four (4) equal quarterly installments of $1'": "genuine",
+            "number not quoted: 1 appears in the answer or claims but in no cited quote": "genuine",
+            "number not quoted: 12677.50 appears in the answer or claims but in no cited quote": "genuine",
+            "number not quoted: 2 appears in the answer or claims but in no cited quote": "bug_probable",
+            "number not quoted: 2001 appears in the answer or claims but in no cited quote": "genuine",
+            "number not quoted: 2002 appears in the answer or claims but in no cited quote": "genuine",
+            "number not quoted: 4 appears in the answer or claims but in no cited quote": "bug_probable",
+            "number not quoted: 50710.00 appears in the answer or claims but in no cited quote": "genuine"
+          }
+        }
+      ]
+    },
+    {
+      "question_id": "Q144",
+      "category": "no_answer",
+      "abstained_by_validation": false,
+      "attempts": [
+        {
+          "verdict": "genuine_failure",
+          "failures": {
+            "number not quoted: 2 appears in the answer or claims but in no cited quote": "genuine"
+          }
+        },
+        {
+          "verdict": "passed",
+          "failures": {}
+        }
+      ]
+    }
+  ]
+}
