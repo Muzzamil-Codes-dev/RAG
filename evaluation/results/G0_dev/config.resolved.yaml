@@ -1,0 +1,30 @@
+context:
+  top_units: 5
+description: retrieval v1 (R3b) top 5 units per contract -> gpt-4.1-2025-04-14 strict
+  structured answer (clause IDs limited to the evidence) -> deterministic validation,
+  one retry, then abstain with the 3 closest clauses; no LLM judge
+generator:
+  max_tokens: 4000
+  model: gpt-4.1-2025-04-14
+  price_in_per_mtok: 2.0
+  price_out_per_mtok: 8.0
+  prompt: src/contract_intel/generation/prompts/g0_v1.md
+  provider: openai
+  seed: 20261017
+  temperature: 0
+grader:
+  max_tokens: 4000
+  model: gpt-6.1-sol
+  price_in_per_mtok: 2.0
+  price_out_per_mtok: 10.0
+  prompt: src/contract_intel/generation/prompts/grader_v1.md
+  provider: openai
+  reasoning_effort: medium
+  seed: 20261017
+human_grading:
+  sample: 30
+  seed: 20261017
+retrieval_check_run: R3b_dev
+retrieval_config: experiments/configs/R3b.yaml
+run_name: G0
+split: dev

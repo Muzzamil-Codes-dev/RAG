@@ -1,0 +1,295 @@
+{
+  "abstention": {
+    "absent": 13,
+    "abstained": 23,
+    "false_abstentions": 12,
+    "missed_abstentions": 2,
+    "precision": 0.4782608695652174,
+    "recall": 0.8461538461538461,
+    "redacted_abstained": 0
+  },
+  "by_answer_type": {
+    "absent": {
+      "abstained_by_validation": 0,
+      "abstention_rate": 0.8461538461538461,
+      "citation_precision": null,
+      "citation_precision_lenient": null,
+      "citation_recall": null,
+      "citation_recall_lenient": null,
+      "cost_usd": 0.0698,
+      "gold_in_evidence": null,
+      "grades": {
+        "correct": 13,
+        "incorrect": 0,
+        "partially_correct": 0
+      },
+      "latency_ms_mean": 1200.2615384615385,
+      "n": 13,
+      "numeric_pass_first": 0.9230769230769231,
+      "quote_validity_first": 1.0,
+      "retry_rate": 0.07692307692307693,
+      "schema_success_first": 1.0,
+      "tokens_in": 29857,
+      "tokens_out": 1257
+    },
+    "answered": {
+      "abstained_by_validation": 9,
+      "abstention_rate": 0.1935483870967742,
+      "citation_precision": 0.94,
+      "citation_precision_lenient": 0.98,
+      "citation_recall": 0.7446236559139785,
+      "citation_recall_lenient": 0.7768817204301075,
+      "cost_usd": 0.4448,
+      "gold_in_evidence": 0.967741935483871,
+      "grades": {
+        "correct": 44,
+        "incorrect": 13,
+        "partially_correct": 5
+      },
+      "latency_ms_mean": 1778.3725806451614,
+      "n": 62,
+      "numeric_pass_first": 0.7741935483870968,
+      "quote_validity_first": 0.9583333333333334,
+      "retry_rate": 0.22580645161290322,
+      "schema_success_first": 1.0,
+      "tokens_in": 177546,
+      "tokens_out": 11213
+    },
+    "redacted": {
+      "abstained_by_validation": 0,
+      "abstention_rate": 0.0,
+      "citation_precision": 0.8666666666666667,
+      "citation_precision_lenient": 1.0,
+      "citation_recall": 0.8666666666666667,
+      "citation_recall_lenient": 1.0,
+      "cost_usd": 0.0838,
+      "gold_in_evidence": 1.0,
+      "grades": {
+        "correct": 15,
+        "incorrect": 0,
+        "partially_correct": 0
+      },
+      "latency_ms_mean": 1513.8,
+      "n": 15,
+      "numeric_pass_first": 1.0,
+      "quote_validity_first": 0.9411764705882353,
+      "retry_rate": 0.06666666666666667,
+      "schema_success_first": 1.0,
+      "tokens_in": 33045,
+      "tokens_out": 2218
+    }
+  },
+  "by_category": {
+    "clause_number": {
+      "abstained_by_validation": 4,
+      "abstention_rate": 0.8,
+      "citation_precision": 1.0,
+      "citation_precision_lenient": 1.0,
+      "citation_recall": 0.2,
+      "citation_recall_lenient": 0.2,
+      "cost_usd": 0.0538,
+      "gold_in_evidence": 1.0,
+      "grades": {
+        "correct": 0,
+        "incorrect": 5,
+        "partially_correct": 0
+      },
+      "latency_ms_mean": 2320.44,
+      "n": 5,
+      "numeric_pass_first": 0.0,
+      "quote_validity_first": 1.0,
+      "retry_rate": 1.0,
+      "schema_success_first": 1.0,
+      "tokens_in": 22996,
+      "tokens_out": 977
+    },
+    "comparison": {
+      "abstained_by_validation": 3,
+      "abstention_rate": 0.75,
+      "citation_precision": 1.0,
+      "citation_precision_lenient": 1.0,
+      "citation_recall": 0.125,
+      "citation_recall_lenient": 0.125,
+      "cost_usd": 0.0738,
+      "gold_in_evidence": 1.0,
+      "grades": {
+        "correct": 0,
+        "incorrect": 3,
+        "partially_correct": 1
+      },
+      "latency_ms_mean": 3360.25,
+      "n": 4,
+      "numeric_pass_first": 0.0,
+      "quote_validity_first": 1.0,
+      "retry_rate": 1.0,
+      "schema_success_first": 1.0,
+      "tokens_in": 30126,
+      "tokens_out": 1694
+    },
+    "exact": {
+      "abstained_by_validation": 0,
+      "abstention_rate": 0.0,
+      "citation_precision": 0.9375,
+      "citation_precision_lenient": 1.0,
+      "citation_recall": 0.9375,
+      "citation_recall_lenient": 1.0,
+      "cost_usd": 0.0784,
+      "gold_in_evidence": 1.0,
+      "grades": {
+        "correct": 15,
+        "incorrect": 0,
+        "partially_correct": 1
+      },
+      "latency_ms_mean": 1322.83125,
+      "n": 16,
+      "numeric_pass_first": 1.0,
+      "quote_validity_first": 1.0,
+      "retry_rate": 0.0,
+      "schema_success_first": 1.0,
+      "tokens_in": 32963,
+      "tokens_out": 1558
+    },
+    "multi_clause": {
+      "abstained_by_validation": 1,
+      "abstention_rate": 0.14285714285714285,
+      "citation_precision": 1.0,
+      "citation_precision_lenient": 1.0,
+      "citation_recall": 0.8095238095238095,
+      "citation_recall_lenient": 0.8095238095238095,
+      "cost_usd": 0.0533,
+      "gold_in_evidence": 1.0,
+      "grades": {
+        "correct": 5,
+        "incorrect": 1,
+        "partially_correct": 1
+      },
+      "latency_ms_mean": 2228.557142857143,
+      "n": 7,
+      "numeric_pass_first": 0.8571428571428571,
+      "quote_validity_first": 1.0,
+      "retry_rate": 0.14285714285714285,
+      "schema_success_first": 1.0,
+      "tokens_in": 19070,
+      "tokens_out": 1901
+    },
+    "negation": {
+      "abstained_by_validation": 0,
+      "abstention_rate": 0.25,
+      "citation_precision": 1.0,
+      "citation_precision_lenient": 1.0,
+      "citation_recall": 0.75,
+      "citation_recall_lenient": 0.75,
+      "cost_usd": 0.0188,
+      "gold_in_evidence": 1.0,
+      "grades": {
+        "correct": 3,
+        "incorrect": 1,
+        "partially_correct": 0
+      },
+      "latency_ms_mean": 1037.95,
+      "n": 4,
+      "numeric_pass_first": 1.0,
+      "quote_validity_first": 1.0,
+      "retry_rate": 0.0,
+      "schema_success_first": 1.0,
+      "tokens_in": 8053,
+      "tokens_out": 338
+    },
+    "no_answer": {
+      "abstained_by_validation": 0,
+      "abstention_rate": 0.39285714285714285,
+      "citation_precision": 0.8666666666666667,
+      "citation_precision_lenient": 1.0,
+      "citation_recall": 0.8666666666666667,
+      "citation_recall_lenient": 1.0,
+      "cost_usd": 0.1536,
+      "gold_in_evidence": 1.0,
+      "grades": {
+        "correct": 28,
+        "incorrect": 0,
+        "partially_correct": 0
+      },
+      "latency_ms_mean": 1368.2285714285715,
+      "n": 28,
+      "numeric_pass_first": 0.9642857142857143,
+      "quote_validity_first": 0.95,
+      "retry_rate": 0.07142857142857142,
+      "schema_success_first": 1.0,
+      "tokens_in": 62902,
+      "tokens_out": 3475
+    },
+    "numeric": {
+      "abstained_by_validation": 1,
+      "abstention_rate": 0.16666666666666666,
+      "citation_precision": 0.9,
+      "citation_precision_lenient": 1.0,
+      "citation_recall": 0.75,
+      "citation_recall_lenient": 0.8333333333333334,
+      "cost_usd": 0.0862,
+      "gold_in_evidence": 0.9166666666666666,
+      "grades": {
+        "correct": 9,
+        "incorrect": 2,
+        "partially_correct": 1
+      },
+      "latency_ms_mean": 1875.0833333333333,
+      "n": 12,
+      "numeric_pass_first": 0.75,
+      "quote_validity_first": 0.75,
+      "retry_rate": 0.25,
+      "schema_success_first": 1.0,
+      "tokens_in": 33247,
+      "tokens_out": 2462
+    },
+    "paraphrase": {
+      "abstained_by_validation": 0,
+      "abstention_rate": 0.07142857142857142,
+      "citation_precision": 0.9230769230769231,
+      "citation_precision_lenient": 0.9230769230769231,
+      "citation_recall": 0.8571428571428571,
+      "citation_recall_lenient": 0.8571428571428571,
+      "cost_usd": 0.0804,
+      "gold_in_evidence": 0.9285714285714286,
+      "grades": {
+        "correct": 12,
+        "incorrect": 1,
+        "partially_correct": 1
+      },
+      "latency_ms_mean": 1556.9928571428572,
+      "n": 14,
+      "numeric_pass_first": 0.9285714285714286,
+      "quote_validity_first": 1.0,
+      "retry_rate": 0.07142857142857142,
+      "schema_success_first": 1.0,
+      "tokens_in": 31091,
+      "tokens_out": 2283
+    }
+  },
+  "overall": {
+    "abstained_by_validation": 9,
+    "abstention_rate": 0.25555555555555554,
+    "citation_precision": 0.9230769230769231,
+    "citation_precision_lenient": 0.9846153846153847,
+    "citation_recall": 0.7683982683982684,
+    "citation_recall_lenient": 0.8203463203463203,
+    "cost_usd": 0.5984,
+    "gold_in_evidence": 0.974025974025974,
+    "grades": {
+      "correct": 72,
+      "incorrect": 13,
+      "partially_correct": 5
+    },
+    "latency_ms_mean": 1650.7722222222221,
+    "n": 90,
+    "numeric_pass_first": 0.8333333333333334,
+    "quote_validity_first": 0.9565217391304348,
+    "retry_rate": 0.17777777777777778,
+    "schema_success_first": 1.0,
+    "tokens_in": 240448,
+    "tokens_out": 14688
+  },
+  "redacted_handled": {
+    "handled": 15,
+    "n": 15
+  }
+}

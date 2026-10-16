@@ -1,0 +1,15 @@
+{
+  "run_id": "G0_dev",
+  "git_sha": "631a6c228e2bea840c29809c45789f271361a265",
+  "git_dirty": false,
+  "config_hash": "69bbd93a70fbb41605f12ed9647cdc33d029ad919bd64ac56e07453a967fb6df",
+  "prompt_sha256": "d3e8795838281ad70eea917958d34a13f9f303f437b9d53e137c79aea63b3ca5",
+  "generator_model": "gpt-4.1-2025-04-14",
+  "grader_model": "gpt-6.1-sol",
+  "embedding_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+  "split": "dev",
+  "questions": 90,
+  "elapsed_seconds": 387.3,
+  "generation_cost_usd": 0.6051,
+  "grading_cost_usd": 0.1274
+}
