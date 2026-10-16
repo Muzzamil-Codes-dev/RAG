@@ -81,6 +81,7 @@ Every PR: ruff, mypy (core), unit tests (parser golden tests), integration test 
 ## Not in V1
 
 Summaries, risk analysis, obligations register, agents, query rewriting, fine-tuning, OCR, multi-turn, auth (designed for only), custom UI, Kubernetes, Terraform.
+Query rewriting means generating a new query (LLM or paraphrase). Deterministic query normalisation is allowed: for within-contract search, removing the selected contract's own ID, title and party names, taken only from manifest/register data (approved by Ras for R0q, 16 Oct 2026).
 
 ## Working style
 

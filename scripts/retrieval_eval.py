@@ -26,24 +26,32 @@ from typing import Any
 
 import yaml
 
+from contract_intel.evaluation.citation import resolvability
 from contract_intel.evaluation.freeze import add_final_flag, guard_final
 from contract_intel.evaluation.gold import load_gold
 from contract_intel.evaluation.retrieval_eval import build_units, evaluate_unit
 from contract_intel.evaluation.retrieval_metrics import Retrieved, aggregate
-from contract_intel.retrieval.chunking import fixed_size_chunks
-from contract_intel.retrieval.corpus import load_contract, split_contracts
+from contract_intel.retrieval.baselines import (
+    LangChainEmbeddings,
+    recursive_chunks,
+    semantic_chunks,
+)
+from contract_intel.retrieval.chunking import Chunk, clause_aware_chunks, fixed_size_chunks
+from contract_intel.retrieval.corpus import contract_identity, load_contract, split_contracts
 from contract_intel.retrieval.embeddings import (
     CachedEmbedder,
     SentenceTransformerEmbedder,
     over_token_limit,
 )
 from contract_intel.retrieval.index import VectorIndex
+from contract_intel.retrieval.query import normalise_query
 from contract_intel.retrieval.versioning import index_version
 
 GOLD = Path("evaluation/gold/questions.csv")
 SILVER = Path("evaluation/silver/questions.jsonl")
 RESULTS = Path("evaluation/results")
 CACHE = Path("data/cache/embeddings")
+CORPUS_EXCLUDED = ("comparison",)
 log = logging.getLogger("retrieval_eval")
 
 
@@ -73,7 +81,10 @@ def summarise(rows: list[dict[str, Any]], budget: int) -> dict[str, Any]:
     scored = [r for r in rows if r["scored"]]
     out: dict[str, Any] = {"units": len(rows), "scored_units": len(scored)}
     for scope in ("within", "corpus"):
-        flat = [{"category": r["category"], **{m: r[scope][m] for m in names}} for r in scored]
+        # Comparison questions name contracts only by ID, so they are served by filtering to
+        # the named contracts; they stay in within-contract metrics but not the corpus headline.
+        units = [r for r in scored if scope == "within" or r["category"] not in CORPUS_EXCLUDED]
+        flat = [{"category": r["category"], **{m: r[scope][m] for m in names}} for r in units]
         out[scope] = aggregate(flat, names)
         trap = [r[scope]["distractor_retrieved@5"] for r in rows if r["distractor_clause_ids"]]
         out[scope]["distractor_retrieved@5"] = {
@@ -129,19 +140,31 @@ def main() -> int:
         )
 
     ch, em, ret, met = cfg["chunking"], cfg["embedding"], cfg["retrieval"], cfg["metrics"]
-    if ch["strategy"] != "fixed" or ret["method"] != "dense":
-        raise SystemExit("this harness version supports fixed chunking with dense retrieval")
+    if ret["method"] != "dense":
+        raise SystemExit("this harness version supports dense retrieval only")
+    normalisation = ret.get("query_normalisation", "none")
+    if normalisation not in ("none", "strip_own_identity"):
+        raise SystemExit(f"unknown query_normalisation {normalisation!r}")
     model = SentenceTransformerEmbedder(
         em["model"], query_prefix=em["query_prefix"], batch_size=em["batch_size"]
     )
     embedder = CachedEmbedder(model, args.cache_dir)
-    chunks = [
-        c
-        for cid in contract_ids
-        for c in fixed_size_chunks(
-            cid, corpus[cid].text, model.tokenizer, ch["size"], ch["overlap"]
-        )
-    ]
+
+    def chunk_contract(cid: str) -> list[Chunk]:
+        text = corpus[cid].text
+        if ch["strategy"] == "fixed":
+            return fixed_size_chunks(cid, text, model.tokenizer, ch["size"], ch["overlap"])
+        if ch["strategy"] == "clause":
+            return clause_aware_chunks(
+                cid, text, corpus[cid].clauses, model.tokenizer, ch["max_tokens"], ch["merge_under"]
+            )
+        if ch["strategy"] == "recursive":
+            return recursive_chunks(cid, text, model.tokenizer, ch["size"], ch["overlap"])
+        if ch["strategy"] == "semantic":
+            return semantic_chunks(cid, text, LangChainEmbeddings(embedder), model.tokenizer)
+        raise SystemExit(f"unknown chunking strategy {ch['strategy']!r}")
+
+    chunks = [c for cid in contract_ids for c in chunk_contract(cid)]
     over = over_token_limit(chunks, model.max_tokens)
     vectors = embedder.embed_documents([c.text for c in chunks])
     index = VectorIndex(chunks, vectors)
@@ -158,18 +181,48 @@ def main() -> int:
     units = build_units(records, corpus)
     rows = []
     query_cache: dict[str, Any] = {}
+
+    def embed(query: str) -> Any:
+        if query not in query_cache:
+            query_cache[query] = model.embed_query(query)
+        return query_cache[query]
+
     for unit in units:
-        if unit.query not in query_cache:
-            query_cache[unit.query] = model.embed_query(unit.query)
-        qv = query_cache[unit.query]
-        within = as_retrieved(index.search(qv, ret["top_k"], contract_id=unit.contract_id))
-        whole = as_retrieved(index.search(qv, ret["top_k"]))
-        rows.append(
-            evaluate_unit(unit, within, whole, met["budget_tokens"], met["hit_min_fraction"])
+        within_query = unit.query
+        if normalisation == "strip_own_identity":
+            titles, names = contract_identity(unit.contract_id)
+            within_query = normalise_query(unit.query, unit.contract_id, titles, names)
+        within = as_retrieved(
+            index.search(embed(within_query), ret["top_k"], contract_id=unit.contract_id)
         )
-        log.info("unit %s within_top=%s", unit.unit_id, rows[-1]["within"]["ranked"][:1])
+        whole = as_retrieved(index.search(embed(unit.query), ret["top_k"]))
+        row = evaluate_unit(unit, within, whole, met["budget_tokens"], met["hit_min_fraction"])
+        row["query_normalised"] = within_query != unit.query
+        rows.append(row)
+        log.info("unit %s within_top=%s", unit.unit_id, row["within"]["ranked"][:1])
 
     metrics = summarise(rows, met["budget_tokens"])
+    span = {c.chunk_id: (c.char_start, c.char_end) for c in chunks}
+    for scope in ("within", "corpus"):
+        hits = [
+            (r["contract_id"], span[item["chunk_id"]])
+            for r in rows
+            if r["scored"] and (scope == "within" or r["category"] not in CORPUS_EXCLUDED)
+            for item in r[scope]["ranked"][:5]
+            if item["hits"]
+        ]
+        by_contract: dict[str, list[tuple[int, int]]] = {}
+        for cid, s in hits:
+            by_contract.setdefault(cid, []).append(s)
+        resolvable = sum(
+            (resolvability(spans, corpus[cid].clauses) or 0.0) * len(spans)
+            for cid, spans in by_contract.items()
+        )
+        metrics[scope]["citation_resolvability@5"] = {
+            "hits": len(hits),
+            "share": resolvable / len(hits) if hits else None,
+        }
+    metrics["queries_normalised"] = sum(1 for r in rows if r["query_normalised"])
     metrics["chunks"] = {
         "total": len(chunks),
         "over_token_limit": len(over),
@@ -213,6 +266,8 @@ def main() -> int:
     scored = metrics["scored_units"]
     print(f"{run_id}: {scored} scored units, {len(chunks)} chunks ({len(over)} over limit)")
     print(f"  within  R@1 {o['recall@1']:.3f}  R@5 {o['recall@5']:.3f}  MRR {o['mrr']:.3f}")
+    res = metrics["within"]["citation_resolvability@5"]["share"]
+    print(f"  within  citation resolvability@5 {res if res is None else round(res, 3)}")
     print(f"  corpus  R@5 {c['recall@5']:.3f}  R@10 {c['recall@10']:.3f}")
     print(f"  -> {out}")
     return 0

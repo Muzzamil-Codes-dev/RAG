@@ -55,3 +55,14 @@ def load_contract(
     if clauses and max(c.char_end for c in clauses) > len(content.text):
         raise ValueError(f"{contract_id}: clause offsets exceed the extracted text")
     return CorpusContract(contract_id, content, clauses, parsed)
+
+
+def contract_identity(contract_id: str, manifest: Path = MANIFEST) -> tuple[list[str], list[str]]:
+    """(titles, party names) from the manifest, for deterministic query normalisation."""
+    def values(cell: str | None) -> list[str]:
+        return [x for x in (cell or "").split(";") if x.strip()]
+
+    for row in csv.DictReader(manifest.open(encoding="utf-8")):
+        if row["contract_id"] == contract_id:
+            return values(row.get("title")), values(row.get("party_names"))
+    raise KeyError(contract_id)

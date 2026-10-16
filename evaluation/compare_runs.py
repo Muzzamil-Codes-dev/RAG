@@ -21,12 +21,16 @@ from contract_intel.evaluation.compare import compare
 RESULTS = Path("evaluation/results")
 
 
+CORPUS_EXCLUDED = ("comparison",)  # same exclusion as the corpus-wide headline metrics
+
+
 def _rows(run: Path, scope: str, metric: str) -> dict[str, dict[str, Any]]:
     out = {}
     for line in (run / "per_question.jsonl").read_text(encoding="utf-8").splitlines():
         r = json.loads(line)
-        if r["scored"]:
-            out[r["unit_id"]] = {"category": r["category"], "value": r[scope][metric]}
+        if not r["scored"] or (scope == "corpus" and r["category"] in CORPUS_EXCLUDED):
+            continue
+        out[r["unit_id"]] = {"category": r["category"], "value": r[scope][metric]}
     return out
 
 
