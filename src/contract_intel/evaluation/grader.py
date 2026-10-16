@@ -38,7 +38,7 @@ def grade(
 ) -> tuple[dict[str, Any], Usage]:
     system = GRADER_PROMPT.read_text(encoding="utf-8")
     result = provider.generate_structured(
-        system, render_grading(question, gold_answer, final), GRADE_SCHEMA, max_tokens=1000
+        system, render_grading(question, gold_answer, final), GRADE_SCHEMA, max_tokens=4000
     )
     data = result.data or {"grade": "ungraded", "reason": f"no JSON ({result.usage.stop_reason})"}
     return data, result.usage

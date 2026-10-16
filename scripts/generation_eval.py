@@ -2,7 +2,8 @@
 
     uv run python scripts/generation_eval.py experiments/configs/G0.yaml --run-id G0_dev
 
-Needs ANTHROPIC_API_KEY (read from .env, which is gitignored). Retrieval is frozen
+Needs the selected provider's API key (OPENAI_API_KEY or ANTHROPIC_API_KEY) in .env,
+which is gitignored. Retrieval is frozen
 retrieval v1; the top-5 evidence for every question is checked against the committed R3b
 run before any API call. Writes evaluation/results/<run_id>/ with per_question.jsonl,
 metrics.json, run.json and, unless --skip-grading, LLM grades. The test split runs only
@@ -42,6 +43,7 @@ from contract_intel.generation.context import clause_texts, evidence_unit
 from contract_intel.generation.pipeline import answer_question
 from contract_intel.providers.anthropic_provider import AnthropicProvider
 from contract_intel.providers.base import LLMProvider
+from contract_intel.providers.openai_provider import OpenAIProvider
 from contract_intel.retrieval.corpus import load_contract, split_contracts
 from contract_intel.retrieval.system import RetrievalV1
 
@@ -59,12 +61,21 @@ def _git() -> dict[str, Any]:
     return {"git_sha": sha.strip(), "git_dirty": bool(dirty.strip())}
 
 
-def _provider(c: dict[str, Any]) -> AnthropicProvider:
-    if c["provider"] != "anthropic":
-        raise SystemExit(f"unknown provider {c['provider']!r}")
-    return AnthropicProvider(
-        c["model"], c["effort"], c["thinking"], c["price_in_per_mtok"], c["price_out_per_mtok"]
-    )
+def _provider(c: dict[str, Any]) -> LLMProvider:
+    if c["provider"] == "anthropic":
+        return AnthropicProvider(
+            c["model"], c["effort"], c["thinking"], c["price_in_per_mtok"], c["price_out_per_mtok"]
+        )
+    if c["provider"] == "openai":
+        return OpenAIProvider(
+            c["model"],
+            c["price_in_per_mtok"],
+            c["price_out_per_mtok"],
+            temperature=c.get("temperature"),
+            seed=c.get("seed"),
+            reasoning_effort=c.get("reasoning_effort"),
+        )
+    raise SystemExit(f"unknown provider {c['provider']!r}")
 
 
 def check_retrieval(rows: Sequence[dict[str, Any]], run: str) -> list[str]:
@@ -239,6 +250,9 @@ def run_questions(
             "cost_usd": sum(a["usage"]["cost_usd"] for a in out.attempts),
             "latency_ms": round((time.perf_counter() - start) * 1000, 1),
             "stop_reasons": [a["usage"]["stop_reason"] for a in out.attempts],
+            "system_fingerprints": [
+                a["usage"].get("extra", {}).get("system_fingerprint") for a in out.attempts
+            ],
         }
         if grader is not None:
             g, usage = grade(grader, rec["question"], rec.get("answer"), out.final)
@@ -247,6 +261,7 @@ def run_questions(
                     "grade": g["grade"],
                     "grade_reason": g["reason"],
                     "grader_cost_usd": usage.cost_usd,
+                    "grader_tokens": [usage.input_tokens, usage.output_tokens],
                 }
             )
         log.info(
