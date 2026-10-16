@@ -40,4 +40,19 @@ All 52 use only the hold-out contracts C007, C011, C015, C022 and C024.
 
 ## Amendments
 
-None.
+### 16 Oct 2026: parser 2.0.0 -> 2.1.0 (no test-row change)
+
+- **What changed:** the clause parser now reads a section number written with a trailing zero
+  ("6.0 ANNUAL MAINTENANCE FEES") as top-level section 6 for the numbering chain, keeping the
+  written number in the clause ID (`ExhibitA/6.0`). Golden test `tests/unit/test_golden_c014.py`.
+- **Developed on dev contracts only:** the defect was found through dev question Q143 (C014
+  Exhibit A) and the fix and its golden test use C014, a non-hold-out contract. No hold-out
+  parse, hold-out question or hold-out result was inspected while developing or checking it.
+- **Hold-outs:** C007, C011, C015, C022 and C024 were re-parsed once with 2.1.0 (authorised by
+  Ras), and test gold was re-mapped to clause IDs (`scripts/map_gold.py`). Parse output, mapping
+  output and hold-out parse reports were not inspected, and nothing was changed on the basis of
+  them. Only the exit status and the recorded parser version were checked.
+- **Test rows:** unchanged. The hash below is identical to the freeze; clause IDs are derived
+  from the parse at evaluation time and are not part of the hashed rows.
+
+sha256: 537b3547d398257008a46b430e46fc052bef7be3819b7c48aec153fbe977fd53
