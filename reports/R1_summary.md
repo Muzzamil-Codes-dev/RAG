@@ -226,3 +226,72 @@ In every run except R0q, all 4 absent questions score above the median scored un
 **Not to pursue:** recursive splitting (indistinguishable from fixed windows) and untuned semantic chunking (oversized chunks, worse at equal budget). Semantic chunking would need a token cap to be a fair comparison; that would be a tuned variant, not the CLAUDE.md baseline.
 
 **Caveat.** With 81 dev units, the noise band is wide. Only R1's improvement is large enough to read with confidence. Every other difference here is a few units in either direction.
+
+## Decisions (Ras, 16 Oct 2026)
+
+- **R1 is the baseline.** `metrics/baseline.json` now holds the R1 dev numbers, and CLAUDE.md records the promotion.
+- R1c is rejected, and the reason is kept here as the worked example below.
+
+## Worked example: why R1c's Recall@5 is not the fair number
+
+**R1c (semantic chunking) appears to tie R1:** both reach within-contract Recall@5 0.926, and R1c beats R0 by net +15 (p = 0.001). Read alone, that is a strong result. It is wrong for three reasons.
+
+1. **Chunk size is not controlled.**
+   - Fixed and recursive windows are capped at 500 tokens.
+   - Semantic chunks are not capped: **123 of 286 exceed the 512-token embedding limit**, and the largest is 6,157 tokens.
+   - With 286 chunks across 20 contracts (14 per contract on average), the top 5 often covers a third or more of a contract. The hit rule credits a chunk that contains the full gold quote, however large the chunk.
+2. **The embedding does not see the whole chunk.** bge-base truncates at 512 tokens, so text past the first ~510 tokens of a large chunk is invisible to retrieval. The hit rule still credits it when the gold quote sits in that tail.
+3. **Budget-matched recall corrects both effects.** Recall within a 1,500-token context budget takes chunks in rank order until the budget is spent.
+   - R1c scores **0.506** within the contract (R0 0.654, R1 0.938) and 0.370 corpus-wide: net -12 against R0 in both scopes (p = 0.023 and 0.036).
+   - 5 of R1c's 6 failures have the gold clause inside an over-limit chunk.
+
+**Rule recorded in CLAUDE.md:** when chunk sizes differ, judge on recall within the token budget, not on Recall@5, and always report chunks over the embedding limit.
+
+## Why R1 citation resolvability is 0.756, not near 1.0
+
+**Definition.** A top-5 hit is resolvable when its unit maps to exactly one clause (`contract_intel.evaluation.citation`):
+- touched clauses whose ancestor is also touched collapse into it;
+- slivers under 5% of the unit are ignored.
+
+**Breakdown of unresolved hits** (no change made yet):
+
+| cause | within (78 hits) | corpus-wide (58 hits) |
+|-|-|-|
+| merged siblings (unit cites 2+ sibling clauses) | **19** | **13** |
+| split piece of an oversized clause | 0 | 0 |
+| table node | 0 | 0 |
+| other | 0 | 0 |
+| **unresolved total** | **19 (24.4%)** | **13 (22.4%)** |
+
+- **Every unresolved hit is a merged-sibling unit.** Split pieces always cite their one clause, and no hit landed on a table node.
+- **Merged hits:** 21 top-5 hits (21 units) landed on merged units: 16 citing 2 clauses, 3 citing 3 and 2 citing 4. Two of them collapse to one clause (a parent heading merged with its child), leaving 19 unresolved.
+- **Mechanism:** the merge rule joins a unit under 40 tokens to an adjacent sibling, and the merged unit keeps absorbing tiny neighbours.
+  - Example: Q002's gold clause C003 1.6 is 141 characters, about 30 tokens, so it was merged into the unit 1.5 + 1.6 + 1.7.
+  - The hit is correct, but a single-clause citation is ambiguous.
+- **Corpus-wide:** 235 of the 1,086 R1 units are merged (166 cite two clauses, 69 cite three to seven).
+- **These hits are still citable:** each merged unit records its clause IDs, so the generator can cite the right member. Resolvability measures whether the retrieval unit alone pins the clause.
+- **Possible fixes, for later experiments and not applied:** lower the merge threshold, cap a merge at two clauses, or stop merging and accept more tiny units.
+
+## R1 remaining dev failures
+
+A failure is a scored unit with within-contract Recall@5 < 1: **6 of 81**. Labels and reasons are in `reports/failures/R1_dev.md` (`R1_dev.labels.yaml`). Precedence is the same as R0's: parsing, label, chunking, metadata, lexical, context, then ranking (gold at 6 to 10) or embedding (beyond 10). Ranks are within-contract ranks among R1 units.
+
+| failure_category | count | units |
+|-|-|-|
+| metadata | 2 | Q025, Q053 |
+| lexical | 2 | Q015:C006, Q063 |
+| embedding | 1 | Q030 |
+| ranking | 1 | Q098 |
+| chunking, parsing, context, label, generation | 0 | |
+
+- **Q025 (exact), metadata:** "the master supply agreement" still pulls the title and preamble unit to rank 1 (0.610); 12.1 ranks 6.
+- **Q053 (negation), metadata:** "master supply agreement between PNC and Fonterra" pulls the title and preamble unit to rank 1 (0.764); 1.8 (nonexclusive) ranks beyond 10.
+- **Q015:C006 (comparison), lexical:** the 123-character "12.3 Governing Law" unit is an exact heading match, but among 89 units the representations and dispute-resolution clauses that mention "laws" outrank it; beyond rank 10.
+- **Q063 (no_answer, redacted), lexical:** "Datec Contact Details [*****]" is a 29-character line inside the 573-character cover-page paragraph, and "Datec" appears in most of the 97 units; beyond rank 10.
+- **Q030 (exact), embedding, new under R1:**
+  - "Construction and enforcement" matches the "12.10 Construction" unit at rank 1.
+  - The 12.3 unit ("construed and enforced ... laws of the State of New Jersey") ranks beyond 10 of 89.
+  - In R0 it shared a hitting chunk with its neighbours.
+- **Q098 (paraphrase), ranking:** the paraphrase ("open manufacturing orders", "deal ends") loses to the Survival and Production Order units; the 135-character 7.6(b) unit ranks 9 of 61.
+
+By question category: comparison 1, exact 2, negation 1, no_answer (redacted) 1, paraphrase 1.

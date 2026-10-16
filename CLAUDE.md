@@ -49,6 +49,7 @@ schema -> every claim cited -> quote is substring (normalised) -> numbers/dates/
 
 R0 fixed 500/100 + dense | R1 clause-aware + dense | R2 BM25 only | R3 hybrid RRF k=60 | R3b weighted score fusion | R4 + cross-encoder top 20 | R4b rerank every clause in the contract | R5 alternative embedding. Then G0 top-5 clauses, G1 parent context, G2 definition expansion.
 Chunking comparison (fixed, recursive, clause-aware, semantic): same parser text, clause-level hit mapping (>=50% gold span or full quote), equal token budget, citation resolvability, log chunks over the embedding token limit.
+Current baseline: R1 (clause-aware units + dense; metrics/baseline.json, 16 Oct 2026). R0 recall@5 within 0.747 -> R1 0.926 (net +15, p<0.001), recall within 1,500 tokens 0.654 -> 0.938. Rejected: R1b recursive (indistinguishable from fixed); R1c semantic, because 123 of 286 chunks exceeded the 512-token embedding limit, which inflated R@5 (0.926) while budget-matched recall was 0.506. When chunk sizes differ, judge on recall within the token budget, not R@5. R0q (query normalisation on R0) stayed inside the noise band. See reports/R0_summary.md, reports/R1_summary.md.
 Each rung is a YAML config in experiments/configs; every run records git SHA, config hash and index version.
 
 ## Metrics
