@@ -59,6 +59,7 @@ def load_contract(
 
 def contract_identity(contract_id: str, manifest: Path = MANIFEST) -> tuple[list[str], list[str]]:
     """(titles, party names) from the manifest, for deterministic query normalisation."""
+
     def values(cell: str | None) -> list[str]:
         return [x for x in (cell or "").split(";") if x.strip()]
 
