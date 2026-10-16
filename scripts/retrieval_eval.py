@@ -36,6 +36,7 @@ from contract_intel.retrieval.baselines import (
     recursive_chunks,
     semantic_chunks,
 )
+from contract_intel.retrieval.bm25 import BM25Index
 from contract_intel.retrieval.chunking import Chunk, clause_aware_chunks, fixed_size_chunks
 from contract_intel.retrieval.corpus import contract_identity, load_contract, split_contracts
 from contract_intel.retrieval.embeddings import (
@@ -43,6 +44,7 @@ from contract_intel.retrieval.embeddings import (
     SentenceTransformerEmbedder,
     over_token_limit,
 )
+from contract_intel.retrieval.fusion import minmax_fusion, rrf
 from contract_intel.retrieval.index import VectorIndex
 from contract_intel.retrieval.query import normalise_query
 from contract_intel.retrieval.versioning import index_version
@@ -140,8 +142,9 @@ def main() -> int:
         )
 
     ch, em, ret, met = cfg["chunking"], cfg["embedding"], cfg["retrieval"], cfg["metrics"]
-    if ret["method"] != "dense":
-        raise SystemExit("this harness version supports dense retrieval only")
+    method = ret["method"]
+    if method not in ("dense", "bm25", "hybrid_rrf", "hybrid_minmax"):
+        raise SystemExit(f"unknown retrieval method {method!r}")
     normalisation = ret.get("query_normalisation", "none")
     if normalisation not in ("none", "strip_own_identity"):
         raise SystemExit(f"unknown query_normalisation {normalisation!r}")
@@ -166,10 +169,12 @@ def main() -> int:
 
     chunks = [c for cid in contract_ids for c in chunk_contract(cid)]
     over = over_token_limit(chunks, model.max_tokens)
-    vectors = embedder.embed_documents([c.text for c in chunks])
-    index = VectorIndex(chunks, vectors)
-    log.info("indexed %d chunks from %d contracts", len(chunks), len(contract_ids))
-    index_cfg = {"chunking": ch, "embedding": {**em, "revision": model.revision}}
+    index = None
+    if method != "bm25":
+        index = VectorIndex(chunks, embedder.embed_documents([c.text for c in chunks]))
+    bm25 = BM25Index(chunks) if method != "dense" else None
+    log.info("indexed %d chunks from %d contracts (%s)", len(chunks), len(contract_ids), method)
+    index_cfg = {"chunking": ch, "embedding": {**em, "revision": model.revision}, "retrieval": ret}
     version = index_version([corpus[c].parsed for c in contract_ids], index_cfg)
 
     def as_retrieved(hits: list[tuple[Any, float]]) -> list[tuple[Retrieved, float]]:
@@ -187,15 +192,37 @@ def main() -> int:
             query_cache[query] = model.embed_query(query)
         return query_cache[query]
 
+    def retrieve(query: str, k: int, contract_id: str | None) -> list[tuple[Chunk, float]]:
+        """Top-k units under the configured method, within one contract or corpus-wide."""
+        if method == "dense":
+            assert index is not None
+            return index.search(embed(query), k, contract_id=contract_id)
+        assert bm25 is not None
+        if method == "bm25":
+            return bm25.search(query, k, contract_id=contract_id)
+        assert index is not None
+        pool = ret["candidates"]
+        dense = index.search(embed(query), pool, contract_id=contract_id)
+        sparse = bm25.search(query, pool, contract_id=contract_id)
+        by_id = {c.chunk_id: c for c, _ in dense + sparse}
+        if method == "hybrid_rrf":
+            ids = [[c.chunk_id for c, _ in dense], [c.chunk_id for c, _ in sparse]]
+            fused = rrf(ids, k=ret["rrf_k"])
+        else:
+            weight = ret["dense_weight"]
+            fused = minmax_fusion(
+                [[(c.chunk_id, sc) for c, sc in dense], [(c.chunk_id, sc) for c, sc in sparse]],
+                [weight, 1.0 - weight],
+            )
+        return [(by_id[cid], score) for cid, score in fused[:k]]
+
     for unit in units:
         within_query = unit.query
         if normalisation == "strip_own_identity":
             titles, names = contract_identity(unit.contract_id)
             within_query = normalise_query(unit.query, unit.contract_id, titles, names)
-        within = as_retrieved(
-            index.search(embed(within_query), ret["top_k"], contract_id=unit.contract_id)
-        )
-        whole = as_retrieved(index.search(embed(unit.query), ret["top_k"]))
+        within = as_retrieved(retrieve(within_query, ret["top_k"], unit.contract_id))
+        whole = as_retrieved(retrieve(unit.query, ret["top_k"], None))
         row = evaluate_unit(unit, within, whole, met["budget_tokens"], met["hit_min_fraction"])
         row["query_normalised"] = within_query != unit.query
         rows.append(row)

@@ -14,6 +14,7 @@ dependencies = [
     "pydantic>=2.7",
     "pymupdf>=1.28.2",
     "pyyaml==6.0.3",
+    "rank-bm25==0.2.2",
     "rapidfuzz>=3.14.6",
     "scipy==1.18.1",
     "sentence-transformers==5.1.2",
@@ -65,8 +66,8 @@ follow_imports = "skip"
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-# faiss and scipy ship no type information.
-module = ["faiss", "faiss.*", "scipy", "scipy.*"]
+# faiss, scipy and rank_bm25 ship no type information.
+module = ["faiss", "faiss.*", "scipy", "scipy.*", "rank_bm25", "rank_bm25.*"]
 ignore_missing_imports = true
 
 [[tool.uv.index]]

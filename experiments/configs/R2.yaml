@@ -1,0 +1,20 @@
+# R2: BM25 only (rank_bm25 Okapi defaults, contract-aware tokeniser) on R1 units. One variable vs R1: the retriever.
+run_name: R2
+description: BM25 only over R1 clause-aware units; contract-aware tokeniser (keeps 14.2, 17(b), 30, £500,000), corpus-level IDF, no stemming
+dataset: gold
+split: dev
+chunking:
+  strategy: clause
+  max_tokens: 500
+  merge_under: 40
+embedding:
+  model: BAAI/bge-base-en-v1.5
+  query_prefix: "Represent this sentence for searching relevant passages: "
+  batch_size: 16
+retrieval:
+  method: bm25
+  top_k: 20
+  query_normalisation: none
+metrics:
+  hit_min_fraction: 0.5
+  budget_tokens: 1500

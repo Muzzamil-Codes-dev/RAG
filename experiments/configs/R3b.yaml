@@ -1,0 +1,22 @@
+# R3b: hybrid with weighted min-max score fusion (0.5 dense, 0.5 BM25, untuned) instead of RRF. One variable vs R3: the fusion rule.
+run_name: R3b
+description: dense + BM25 fused by min-max normalised scores, equal weights, over the top 100 candidates of each, on R1 clause-aware units
+dataset: gold
+split: dev
+chunking:
+  strategy: clause
+  max_tokens: 500
+  merge_under: 40
+embedding:
+  model: BAAI/bge-base-en-v1.5
+  query_prefix: "Represent this sentence for searching relevant passages: "
+  batch_size: 16
+retrieval:
+  method: hybrid_minmax
+  dense_weight: 0.5
+  candidates: 100
+  top_k: 20
+  query_normalisation: none
+metrics:
+  hit_min_fraction: 0.5
+  budget_tokens: 1500

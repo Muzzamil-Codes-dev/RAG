@@ -1,0 +1,20 @@
+# R1q_dev failure labels (R1 + within-contract query normalisation). Same precedence as R0_dev.
+# R1q fixes R1's two metadata failures (Q025, Q053) and loses Q107 and Q143.
+Q015:C006:
+  failure_category: lexical
+  reason: "as R1: the 123-char '12.3 Governing Law' unit is an exact heading match, but beyond rank 10 of 89 (a definitions unit now ranks first)"
+Q030:
+  failure_category: embedding
+  reason: "as R1: 'construction and enforcement' matches the '12.10 Construction' unit; 12.3 ranks beyond 10 of 89"
+Q063:
+  failure_category: lexical
+  reason: "as R1: the 29-char 'Datec Contact Details [*****]' line in the cover page; 'Datec' is stripped from the query, and gold still ranks beyond 10 of 97"
+Q098:
+  failure_category: ranking
+  reason: "as R1, query unchanged: 7.6(b) ranks 9 of 61 behind the Survival and Production Order units"
+Q107:
+  failure_category: ranking
+  reason: "new under R1q: stripping 'Garman' leaves 'what does have to deliver to keep the licensed software current'; the '4. Delivery, Installation' unit ranks 1 and 10(a) Software Update Service ranks 6 of 26"
+Q143:
+  failure_category: ranking
+  reason: "new under R1q: stripping 'HSNS' and 'E.piphany' leaves the instalment question; the '2. HSNS Obligations' unit ranks 1 and the Exhibit A fee unit ranks 8 of 62 (also a known parser case, 6.0 filed under 4.2)"
