@@ -1,0 +1,19 @@
+# R3_dev failure labels (dense + BM25, RRF k=60, on R1 units). Same precedence as R0_dev.
+Q009:C025:
+  failure_category: ranking
+  reason: "the query is mostly contract IDs; fusion lifts clause 2 from beyond 10 (R1 and R2) to rank 8 of 58, still outside the top 5"
+Q015:C014:
+  failure_category: embedding
+  reason: "neither retriever ranks the California sentence in clause 13 GENERAL highly ('governing law' not in the text; dense ranks it beyond 10); fused rank beyond 10 of 62"
+Q053:
+  failure_category: metadata
+  reason: "both retrievers put the title and preamble unit first ('master supply agreement', 'PNC', 'Fonterra'); 1.8 ranks beyond 10"
+Q063:
+  failure_category: lexical
+  reason: "as R1: the 29-char 'Datec Contact Details [*****]' line in the 573-char cover-page paragraph; 'Datec' is in most of the 97 units, so neither retriever lifts it; beyond rank 10"
+Q098:
+  failure_category: ranking
+  reason: "paraphrase: dense ranks 7.6(b) 9th and BM25 7th; fused rank 8 of 61"
+Q127:
+  failure_category: metadata
+  reason: "new vs R1: BM25 matches 'Premier Nutrition', 'Fonterra' and 'master supply agreement' in the title and preamble unit, and fusion drops 6.1 from the R1 top 5 to rank 7"

@@ -1,0 +1,17 @@
+# R3b_dev failure labels (dense + BM25, weighted min-max fusion 0.5/0.5, on R1 units).
+# Same precedence as R0_dev. R3b fixes R3's Q063; the other five match R3.
+Q009:C025:
+  failure_category: ranking
+  reason: "as R3: the query is mostly contract IDs; fused rank of clause 2 is 8 of 58"
+Q015:C014:
+  failure_category: embedding
+  reason: "as R3: 'governing law' not in C014's text and dense ranks the California sentence low; the Limitation of Liability unit ranks 1 and clause 13 ranks beyond 10 of 62"
+Q053:
+  failure_category: metadata
+  reason: "as R3: both retrievers put the title and preamble unit first; 1.8 ranks beyond 10"
+Q098:
+  failure_category: ranking
+  reason: "as R3: paraphrase; 7.6(b) fused rank 7 of 61"
+Q127:
+  failure_category: metadata
+  reason: "as R3: BM25 matches the party names and title in the title and preamble unit; 6.1 fused rank 7 (top 5 in R1)"

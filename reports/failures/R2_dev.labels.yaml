@@ -1,0 +1,30 @@
+# R2_dev failure labels (BM25 only on R1 units). Same cause-first precedence as R0_dev. For a
+# lexical retriever, a paraphrase with no shared vocabulary has no more specific cause, so it
+# falls to ranking (gold at 6-10) or embedding (beyond 10); the reason names the vocabulary gap.
+Q009:C025:
+  failure_category: embedding
+  reason: "the query is mostly contract IDs plus 'notice to prevent renewal'; BM25 matches 'notice' terms in the shareholder-list unit; clause 2 ranks beyond 10 of 58"
+Q014:C017:
+  failure_category: ranking
+  reason: "new under R2: 'liability limit measured' shares only common words with 13.4; the Processing Time unit ranks 1 and 13.4 ranks 7 of 112"
+Q015:C014:
+  failure_category: embedding
+  reason: "'governing law' does not occur in C014 (it says 'governed by the laws of'); without stemming, the Limitation of Liability unit ranks first and clause 13 ranks beyond 10 of 62"
+Q053:
+  failure_category: metadata
+  reason: "'master supply agreement', 'PNC' and 'Fonterra' are exact terms of the title and preamble unit, which ranks 1; 1.8 nonexclusive ranks 10"
+Q098:
+  failure_category: ranking
+  reason: "paraphrase vocabulary gap ('open manufacturing orders', 'deal ends' vs 'active Production Orders', 'termination'); a Change Order unit ranks 1 and 7.6(b) ranks 7 of 61"
+Q102:
+  failure_category: embedding
+  reason: "new under R2: paraphrase with no shared content words ('deadline lands on a weekend or holiday' vs 'last day of a time period is not a business day'); clause 20 ranks beyond 10 of 61"
+Q106:
+  failure_category: ranking
+  reason: "new under R2: paraphrase ('ends the licence on notice', 'written confirmation') vs 'terminates ... certify'; the Grant of License unit ranks 1 and 17(b) ranks 6 of 26"
+Q110:
+  failure_category: embedding
+  reason: "new under R2: paraphrase with no shared content words ('group company', 'sign-off' vs 'Affiliate', 'prior written consent'); 10.9 ranks beyond 10 of 88"
+Q127:
+  failure_category: metadata
+  reason: "'Premier Nutrition', 'Fonterra' and 'master supply agreement' are exact terms of the title and preamble unit, which ranks 1; 6.1 ranks beyond 10 of 47"
