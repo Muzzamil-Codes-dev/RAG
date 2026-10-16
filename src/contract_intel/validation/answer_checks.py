@@ -205,7 +205,10 @@ _ABSENCE = re.compile(
     ),
     re.IGNORECASE,
 )
-_SENTENCE = re.compile(r"(?<=[.;!?])\s+")
+_SENTENCE = re.compile(r"(?<=[.!?])\s+")
+# A redacted value is present but blacked out, not absent (G0.2a): "not disclosed in the
+# agreement; it is redacted as [***]" reports a redaction.
+_REDACTION = re.compile(r"redact|blacked[\s-]*out|\[\s*\*+\s*\]", re.IGNORECASE)
 ANSWERING = ("answered", "partially_answered")
 
 
@@ -218,6 +221,9 @@ def _absence_failures(ans: Answer, contract_ids: Sequence[str]) -> list[str]:
     stated = absence_statements(ans.answer)
     for c in ans.claims:
         stated += absence_statements(c.text)
+    if any(claim.citations for claim in ans.claims):
+        # A cited sentence that says the value is redacted is a redaction, not absence.
+        stated = [s for s in stated if not _REDACTION.search(s)]
     failures: list[str] = []
     if len(contract_ids) <= 1:
         if stated and ans.status in ANSWERING:

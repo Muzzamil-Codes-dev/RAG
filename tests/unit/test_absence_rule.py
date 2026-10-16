@@ -184,3 +184,62 @@ def test_rule_is_off_by_default() -> None:
     raw = answer("answered", "The cap is not specified.", [NJ])
     fails = validate_answer(raw, CLAUSES, contract_ids=SINGLE)
     assert not [f for f in fails if f.startswith("absence")]
+
+
+# Redaction statements are not absence (G0.2a)
+
+Q063_G02 = {  # G0.2 run 1 and 2, first attempt (failed only on its quote, not this check)
+    "answer": 'The Datec contact details, including the phone number, are redacted as "[*****]" '
+    "in the evidence.",
+    "claims": [
+        {
+            "citations": [{"clause_id": "C019:p0003", "quote": "Datec Contact Details [*****]"}],
+            "text": "Datec Contact Details [*****]",
+        }
+    ],
+    "missing_information": "",
+    "status": "answered",
+}
+
+
+def test_q063_redaction_statement_passes_the_absence_check() -> None:
+    assert absence_failures(Q063_G02, ["C019"]) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The cap is not disclosed in the agreement; it is redacted as [***].",
+        "The number of days is not stated in the agreement because it is blacked out ([*]).",
+        "The amount is not provided in the contract: it appears as $[***].",
+        "The fee is not specified; the figure is redacted.",
+    ],
+)
+def test_a_cited_redaction_statement_with_status_answered_passes(text: str) -> None:
+    redacted = claim("The amount is redacted.", "C006:6.2", "consistent with its Records")
+    assert absence_failures(answer("answered", text, [redacted]), SINGLE) == []
+
+
+def test_redaction_exemption_needs_a_citation() -> None:
+    raw = answer("answered", "The cap is not disclosed in the agreement; it is redacted.", [])
+    assert absence_failures(raw, SINGLE)
+
+
+def test_redaction_in_one_sentence_does_not_excuse_absence_in_another() -> None:
+    raw = answer(
+        "answered",
+        "The cap amount is redacted ([***]). The agreement does not state the currency.",
+        [NJ],
+    )
+    assert absence_failures(raw, SINGLE)
+
+
+@pytest.mark.parametrize("contracts", [["C002"], PAIR])
+def test_absence_patterns_still_fail_after_the_redaction_exemption(contracts: list[str]) -> None:
+    raw = answer(
+        "answered",
+        "There is no provision for termination for convenience. C025 does not state any "
+        "requirement for notice.",
+        [NOTICE_C002],
+    )
+    assert absence_failures(raw, contracts)

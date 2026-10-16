@@ -1,6 +1,6 @@
 # G0 summary: generation baseline on retrieval v1 (dev only)
 
-17 Oct 2026. Config `experiments/configs/G0.yaml`, runs `evaluation/results/G0_dev` and
+16 Oct 2026. Config `experiments/configs/G0.yaml`, runs `evaluation/results/G0_dev` and
 `evaluation/results/G0_dev_rerun` (git 631a6c2, clean). Test split not run.
 
 **Status:** G0 is kept as run. G0.1 fixed its numbers-check bug; G0.2 (absence only through
@@ -209,7 +209,7 @@ generation.
 
 # G0.1: numbers-check fix (dev only)
 
-17 Oct 2026. Config `experiments/configs/G0.1.yaml` (G0 with only the validator fix), runs
+16 Oct 2026. Config `experiments/configs/G0.1.yaml` (G0 with only the validator fix), runs
 `evaluation/results/G0.1_dev` and `evaluation/results/G0.1_dev_rerun` (git a5a07c0, clean).
 Same model (`gpt-4.1-2025-04-14`, temperature 0, seed 20261017), prompt (`g0_v1.md`), grader
 and retrieval (90 of 90 match R3b_dev). Test split not run.
@@ -506,7 +506,7 @@ Not done: no prompt or status-rule changes, no parser change, no test-split gene
 
 # Pre-G0.2 fixes: coverage metric, pinned grader, parser 2.1.0
 
-17 Oct 2026, commits 8751e67 and 01696ce.
+16 Oct 2026, commits 8751e67 and 01696ce.
 
 ## gold_in_evidence corrected
 
@@ -610,7 +610,7 @@ Q143 and Q150.
 
 # G0.2: absence only through the status (dev only)
 
-17 Oct 2026. Config `experiments/configs/G0.2.yaml`, runs `evaluation/results/G0.2_dev` and
+16 Oct 2026. Config `experiments/configs/G0.2.yaml`, runs `evaluation/results/G0.2_dev` and
 `G0.2_dev_rerun` (git 01696ce, clean). Same generator (`gpt-4.1-2025-04-14`, temperature 0,
 seed 20261017) and retrieval v1 config. Test split not run.
 
