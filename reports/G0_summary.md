@@ -3,8 +3,9 @@
 17 Oct 2026. Config `experiments/configs/G0.yaml`, runs `evaluation/results/G0_dev` and
 `evaluation/results/G0_dev_rerun` (git 631a6c2, clean). Test split not run.
 
-**Status:** G0 is kept as run. Its numbers-check bug is fixed in G0.1 (same model, prompt and
-retrieval); see the G0.1 section at the end, which is now the current generation baseline.
+**Status:** G0 is kept as run. G0.1 fixed its numbers-check bug; G0.2 (absence only through
+the status, on parser 2.1.0) is the current generation baseline. See the G0.1 and G0.2 sections
+below. Current hand-grading sample: `reports/G0.2_human_grading.csv`.
 
 ## Setup
 
@@ -23,7 +24,7 @@ retrieval); see the G0.1 section at the end, which is now the current generation
 - Grader: `gpt-6.1-sol` (reasoning effort medium; no dated snapshot exists, so the grader is
   not pinned). Prompt `grader_v1.md`. **LLM grades are provisional until Ras hand-grades
   `reports/G0_human_grading.SUPERSEDED.csv` (30 questions, seed 20261017, blind to the LLM grade).
-Superseded by `reports/G0.1_human_grading.csv`, the same 30 questions answered by G0.1.**
+Superseded by the G0.1 and then the G0.2 sample (`reports/G0.2_human_grading.csv`), same 30 questions.**
 - Prompt `g0_v1.md`, sha256 d3e87958...
 
 ## Cost and tokens
@@ -192,7 +193,7 @@ and G2 against G0: compare paired per-question outcomes over two runs, not one r
    1 or 2 is within noise, so treat this as a correctness rule, not a tuned threshold.
 3. **Fix `gold_in_evidence`** to require the gold clause's own text in a unit, not an
    ancestor heading.
-4. **Hand-grade the sample (now `reports/G0.1_human_grading.csv`, see G0.1 below)** before any correctness claim. The grader is
+4. **Hand-grade the sample (now `reports/G0.2_human_grading.csv`, see G0.2 below)** before any correctness claim. The grader is
    also unpinned (gpt-6.1-sol has no snapshot), which is another reason not to rely on it
    alone.
 5. Only then start the G1 (parent context) and G2 (definition expansion) rungs. Retrieval
@@ -493,10 +494,326 @@ Partial for omitted qualifiers (less harmful, same in both runs):
    a parser golden-test case, not a generation change.
 5. **Metric fixes:** compute `gold_in_evidence` per contract, and only from the gold clause's
    own text.
-6. **Hand-grade `reports/G0.1_human_grading.csv`** before any correctness claim. It holds the
-   same 30 questions (seed 20261017) as the superseded G0 sample
-   (`reports/G0_human_grading.SUPERSEDED.csv`).
+6. **Hand-grade the sample** before any correctness claim (now `reports/G0.2_human_grading.csv`;
+   the G0.1 sample is `reports/G0.1_human_grading.SUPERSEDED.csv`).
 7. Then G1 (parent context) and G2 (definition expansion), compared per question over two
    runs each.
 
 Not done: no prompt or status-rule changes, no parser change, no test-split generation.
+
+
+---
+
+# Pre-G0.2 fixes: coverage metric, pinned grader, parser 2.1.0
+
+17 Oct 2026, commits 8751e67 and 01696ce.
+
+## gold_in_evidence corrected
+
+A gold clause now counts only when its own text span lies inside an evidence unit of its
+own contract. A clause longer than a unit (split by the chunker) counts when every gold
+quote span in it lies inside that contract's units, so a split clause whose quoted sentence
+was retrieved still counts (Q035, the 2,779-character C014:13). No credit is given for:
+
+- an ancestor heading;
+- a sliver of the clause without the quoted text;
+- another contract's units.
+
+Comparisons need every contract covered. Unit tests are in
+`tests/unit/test_generation_metrics.py`.
+
+Recomputed offline on the parse each run used (`evaluation/recompute_gold_coverage.py`,
+results in `evaluation/results/<run>_coverage/`):
+
+| Run | Old definition | Corrected | Lost credit |
+|---|---|---|---|
+| G0_dev, G0_dev_rerun, G0.1_dev, G0.1_dev_rerun | 0.974 | 0.935 (72/77) | Q009 (C025 side), Q015 (C014 side), Q053 (ancestor heading only) |
+
+Not covered in any run: Q009, Q015, Q053, Q098 and Q127. In G0.2 (parser 2.1.0) Q143 joins
+them: 0.922.
+
+## Grader pinned
+
+The grader is now `gpt-5.5-2026-04-23`: a dated snapshot, a different and stronger model than
+the generator, reasoning effort medium, seed 20261017, $5/$30 per MTok. It is recorded in
+`experiments/configs/G0.2.yaml`. G0.1's stored outputs were re-graded with it (grading calls
+only) by `evaluation/regrade.py`; results are in `evaluation/results/G0.1_dev*_regraded/`.
+
+| G0.1 run | Old grader (gpt-6.1-sol, unpinned) | Pinned grader | Agreement | Cost |
+|---|---|---|---|---|
+| run 1 | 78/7/5 | 82/3/5 | 86/90 | $0.37 |
+| run 2 | 76/7/7 | 79/5/6 | 85/90 | $0.38 |
+
+The pinned grader is more lenient on partials. It grades Q107 correct although Q107 cites the
+wrong clause (16(a) instead of 10(a)), so wrong-clause citations must be caught by the citation
+metrics, not the grader. All G0.1 vs G0.2 grade comparisons below use the pinned grader on
+both sides.
+
+## Parser 2.1.0: "N.0" section numbers
+
+**Cause.** In C014 Exhibit A, "1.0", "2.0", "4.0.", "5.0." and "6.0" parsed as two-level
+numbers (n, 0). An (n, 0) can never follow (m, 0) in the numbering chain, so they were dropped.
+"3.0" survived only because 4.1 can follow it. The annual maintenance fee schedule therefore
+sat inside "4.2 LEAD SHARING FEES".
+
+**Fix.** A trailing ".0" is treated as the top-level number for the chain, and the written
+label is kept in the ID (`C014:ExhibitA/6.0`). `PARSER_VERSION` is now 2.1.0.
+
+**Golden test.** `tests/unit/test_golden_c014.py` (C014.pdf added to the fixtures) checks four
+things, with expectations read from the PDF text:
+
+- the Exhibit A sections 1.0 to 8 in order;
+- the 6.0 and 4.0 headings;
+- 4.1 and 4.2 under 4.0;
+- the Year 2 schedule inside 6.0 and not inside 4.2.
+
+Before the fix the test failed; after it, the full suite passes.
+
+**Re-parse (20 dev contracts only).**
+
+- **C014:** the only tree that changed. It gains ExhibitA/1.0, 2.0, 4.0, 5.0 and 6.0, and its
+  unnumbered paragraph IDs from p0007 on renumber. C019 also has "N.0" lines, but its tree is
+  identical, and its golden tests pass.
+- **Gold re-map:** only Q143 changes (C014:ExhibitA/4.2 to C014:ExhibitA/6.0).
+- **Test split hash:** unchanged, 537b3547d398257008a46b430e46fc052bef7be3819b7c48aec153fbe977fd53
+  (`scripts/test_freeze.py --check` passes).
+- **Hold-outs (C007, C011, C015, C022, C024): not re-parsed and still on parser 2.0.0.**
+  C022, a hold-out, also uses "N.0" numbering (1.0 to 9.0), so 2.1.0 will change its tree. Per
+  the hold-out procedure (`scripts/compare_parse_holdouts.py`: one separately authorised parse),
+  that needs your go-ahead. Until then `load_contract` refuses the hold-outs (version
+  mismatch), which only affects `--final` runs.
+
+**Retrieval v1 on the new parse** (`evaluation/results/R3b_dev_p210`, same frozen R3b config):
+
+| Metric | R3b_dev | R3b_dev_p210 |
+|---|---|---|
+| Within-contract R@5 | 0.938 | 0.926 |
+| Within-contract MRR | 0.828 | 0.823 |
+| Chunks | 1,086 | 1,087 |
+
+Exactly one dev unit changed any metric, Q143, in both scopes:
+
+- **Within:** R@5 1 to 0, MRR 0.5 to 0.06.
+- **Corpus:** R@5 1 to 0, MRR 0.5 to 0.05.
+
+Before the fix the Year 2 schedule was inside the lead-sharing chunk, which ranked 2, partly
+because "HSNS agrees to pay E.piphany" matches the query. Now it is in its own chunk ("5.0
+TERM" merged with "6.0 ANNUAL MAINTENANCE FEES", since 5.0 is under the 40-token merge
+threshold), which ranks 16. The correct structure turned an accidental hit into a genuine
+retrieval miss. Retrieval stays frozen; this is recorded, not tuned.
+
+Top-5 evidence order also changed for Q005 and Q150 (C014, hits unchanged). Every other dev
+question gets identical evidence, so the G0.1 vs G0.2 comparison is confounded only on Q005,
+Q143 and Q150.
+
+---
+
+# G0.2: absence only through the status (dev only)
+
+17 Oct 2026. Config `experiments/configs/G0.2.yaml`, runs `evaluation/results/G0.2_dev` and
+`G0.2_dev_rerun` (git 01696ce, clean). Same generator (`gpt-4.1-2025-04-14`, temperature 0,
+seed 20261017) and retrieval v1 config. Test split not run.
+
+**One behaviour change vs G0.1:** the system may state that information is absent only
+through the status. It is implemented twice:
+
+- **Prompt `g0_v2.md`:** v1 plus the rule; v1 is unchanged.
+- **Deterministic check `validate_answer(absence_rule=True)`:**
+  - **Single contract:** an answer or claim saying something is not stated, not provided,
+    not specified, not addressed, silent, or has no provision fails unless the status is
+    insufficient_evidence.
+  - **Comparison:** absence language needs partially_answered, with that contract's ID in
+    missing_information. An `answered` comparison must cite every contract.
+  - **Patterns** are anchored on the document or evidence being silent, so contract content
+    with negations passes ("Fees do not include taxes", "Services not specified in Schedule
+    A ...").
+  - **On failure:** the answer is retried once, then the system abstains.
+- **Tests:** 28 in `tests/unit/test_absence_rule.py`, including the Q009, Q015, Q074 and Q144
+  patterns and 9 negated-content sentences that must pass.
+- **Offline check on G0.1's stored answers before running:** the rule fired on exactly Q009,
+  Q015, Q074 and Q144 in both runs, and nowhere else.
+
+## Results (pinned grader on both sides)
+
+| Metric | G0.1 r1 | G0.1 r2 | G0.2 r1 | G0.2 r2 |
+|---|---|---|---|---|
+| **Absent (13): abstained** | 11 | 11 | **13** | **13** |
+| Abstention recall (absent) | 0.846 | 0.846 | **1.000** | **1.000** |
+| Abstention precision (absent) | 0.733 | 0.733 | 0.722 | 0.765 |
+| Missed abstentions | 2 (Q074, Q144) | 2 | 0 | 0 |
+| False abstentions, answered | 4 | 4 | 4 | 3 |
+| False abstentions, redacted | 0 | 0 | 1 (Q063) | 1 (Q063) |
+| Redacted handled | 15/15 | 15/15 | 13/15 | 14/15 |
+| Grades correct/partial/incorrect | 82/3/5 | 79/5/6 | 77/5/8 | 79/5/6 |
+| Schema success, first attempt | 1.000 | 1.000 | 1.000 | 1.000 |
+| Quote validity, first attempt | 0.946 | 0.956 | 0.978 | 0.966 |
+| Numbers check pass, first attempt | 0.922 | 0.933 | 0.956 | 0.956 |
+| Retry rate | 0.089 | 0.078 | 0.056 | 0.056 |
+| Abstained by validation | 1 | 1 | 0 | 0 |
+| Citation precision, strict / lenient | 0.906 / 0.982 | 0.906 / 0.982 | 0.900 / 0.977 | 0.893 / 0.968 |
+| Citation recall, strict / lenient | 0.846 / 0.918 | 0.846 / 0.918 | 0.827 / 0.898 | 0.833 / 0.905 |
+| Gold in evidence (corrected) | 0.935 | 0.935 | 0.922 | 0.922 |
+| Generation cost | $0.544 | $0.532 | $0.556 | $0.556 |
+| Grader cost (pinned) | $0.371 | $0.379 | $0.364 | $0.385 |
+
+G0.2 run-to-run:
+
+- Status differs on 2 of 90 (Q060, Q128), answer text on 19.
+- Cited clause IDs differ on 3, LLM grade on 6.
+
+### Per question vs G0.1
+
+**Absent (13).**
+
+- Q074: partially_answered to insufficient_evidence in both runs.
+- Q144: answered to insufficient_evidence in both runs.
+- The other 11 were already abstained and still are.
+- No absent question lost its abstention.
+
+**New false abstentions.**
+
+- **Q063 (redacted, both runs).**
+  - **Question:** "What phone number is listed in the Datec contact details?"
+  - **First attempt:** said the details are redacted, but quoted "Datec Contact Details
+    [*****]", which is not verbatim. G0.1 had the same first-attempt quote failure.
+  - **Retry:** in G0.1 the retry answered (partially_answered, redacted). In G0.2 it switched
+    to insufficient_evidence ("does not state the Datec contact phone number").
+  - **Cause:** the new prompt tilts retries towards abstaining instead of repairing the quote.
+- **Q128 (run 1 only).**
+  - **What happened:** the first attempt was correct (AUS $1.00 per book), but failed the
+    numbers check because "2000" from the book title in the question ("... Super Health beyond
+    2000") is not in the quote. The retry abstained.
+  - **Comparison:** G0.1 hit the same failure and its retry passed.
+  - **Two causes:** the same retry tilt, and a numbers-check gap. Numbers that appear in the
+    question itself are not exempt.
+
+**False abstentions removed.** Q143 is no longer abstained, but that comes from the parser
+change, not the rule (see below), and it is now a wrong answer.
+
+**Comparisons (4).**
+
+| Question | G0.1 (both runs) | G0.2 (both runs) | Grades G0.1 to G0.2 |
+|---|---|---|---|
+| Q009 (C025 side not retrieved) | answered, "C025 does not state any requirement" | partially_answered; C025 named in missing_information | r1 incorrect to partial; r2 partial to incorrect |
+| Q015 (C014 side not retrieved) | answered, "C014 ... not stated in the provided evidence" | partially_answered; C014 named in missing_information | r1 partial to incorrect; r2 incorrect to partial |
+| Q010 | answered, both sides cited; adds C004:7.3 | same; r2 retried | flips both ways (correct/incorrect), as in G0.1 |
+| Q014 | answered | answered | correct/partial to partial/partial |
+
+The rule did what it was meant to on Q009 and Q015: no confident statement of absence, and the
+status and missing_information say which contract lacks evidence. Grades cannot improve there,
+because the missing side is a retrieval miss.
+
+The answer text still says "The evidence for C025 does not state ...". That is allowed for a
+comparison once the status is partially_answered and C025 is named. It now correctly refers to
+"the evidence" rather than "C025".
+
+**Grade changes in only one run** (Q009, Q010, Q014, Q015, Q107, Q142) go in both directions
+and match the G0.1 run-to-run flips: noise.
+
+**Paired, effects present in both runs.**
+
+- Wins: Q074, Q144 (absent).
+- Loss: Q063 (redacted).
+- Run 1 also loses Q128.
+
+## Decision: G0.2 retained
+
+**Criterion.** This is a safety rule, judged first on the absent questions, which must not
+regress, and then on answered and redacted questions, with no consistent net loss beyond noise.
+
+- **Absent questions:** improved from 11 to 13 in both runs, so missed abstentions are now 0.
+- **Answered and redacted:** the only loss present in both runs is Q063. Q128 lost in one run
+  only, inside the noise band of about 2.
+- **Comparisons:** Q009 and Q015 no longer assert absence.
+
+**Cost.** Retries now lean towards abstaining. Q063 shows this on a redacted question, and that
+is the next thing to fix (see the recommendation). If you prefer to require zero redacted loss
+before retaining, G0.1 stays the baseline and the sample below should be read as G0.2 under
+evaluation.
+
+## Failure categories (G0.2 run 1: 8 incorrect, 5 partial)
+
+| Category | Count | Questions |
+|---|---|---|
+| Retrieval miss, whole question, correct abstention | 3 | Q053, Q098, Q127 |
+| Retrieval miss, one side of a comparison, now declared partially_answered | 2 | Q009, Q015 |
+| Retrieval miss (parser 2.1.0), answered from a related clause | 1 | Q143 |
+| Retry abstains after a fixable validation failure | 2 | Q063 (bad quote, redacted), Q128 (question number "2000") |
+| Extra claim from a neighbouring clause | 1 | Q010 (C004:7.3 "immediately upon service") |
+| Omitted qualifier or exception | 4 | Q014, Q043, Q135, Q142 |
+| Missed abstention (absent) | 0 | none |
+| Confident absence claim in an answered status | 0 | none (was 4 in G0.1) |
+| Wrong clause cited | 0 | Q107 now cites 10(a) in run 1; 16(a) in run 2 |
+| Unsupported number | 0 | none |
+
+## The 10 worst G0.2 answers
+
+Ordered by harm. Evidence lists each unit's clause IDs (run 1).
+
+1. **Q143** (numeric, incorrect in both runs). Year 2 annual-maintenance instalments.
+   - **Gold:** $12,677.50 each, four dates (ExhibitA/6.0).
+   - **Evidence:** C014 units, with the 6.0 chunk at rank 16 after the parser fix.
+   - **Output:** `answered`, "one-fourth of the Year 2 annual minimum payment ... at least
+     $250,000.00", citing ExhibitA/4.1, the minimum sell-through commitment. It reads a clause
+     about a different fee as the answer: the "merely related clause" failure the prompt warns
+     against.
+   - **Why it ranks first:** a confident wrong number, verbatim-quoted, so validation cannot
+     catch it. It needs either retrieval of 6.0 or the entailment judge (not in V1 yet).
+2. **Q063** (redacted, abstains in both runs). Datec phone number.
+   - **Gold:** redacted ([*****]).
+   - **First attempt:** right ("are redacted as [*****]"), but the quote was not verbatim.
+   - **Retry:** abstained "does not state", which reports a redacted value as missing.
+3. **Q128** (numeric, abstains in run 1). AUS $1.00 per book (C004 14.10).
+   - **First attempt:** correct. It was rejected for "2000" from the book title in the
+     question.
+   - **Retry:** abstained.
+4. **Q010** (comparison, incorrect in run 1). C004 vs C020 termination notice.
+   - **Run 1 output:** says C004 terminates "immediately upon service", citing 7.3, alongside
+     C020's 90 days. The gold says six months (C004 1.3).
+   - **Problem:** a different termination route stated as the answer.
+5. **Q009** (comparison, partial/incorrect).
+   - **Evidence:** C025's five units are all Exhibit C, so C025:2 was not retrieved.
+   - **Output:** partially_answered, C002 correct, C025 named in missing_information. The
+     behaviour is now honest; the failure is retrieval.
+6. **Q015** (comparison, incorrect/partial).
+   - **Evidence:** C014:13 (California) was not retrieved.
+   - **Output:** partially_answered, New Jersey for C006, C014 named in missing_information.
+     The failure is retrieval.
+7. **Q053** (negation). Nonexclusive (C003 1.8). 1.8 was not retrieved; correct abstention.
+8. **Q127** (numeric). 12 months' non-renewal notice (C003 6.1). Not retrieved; abstained.
+9. **Q098** (paraphrase). Orders deemed cancelled (C005 7.6(b)). Not retrieved; abstained.
+10. **Q014** (comparison, partial in both runs). Liability caps measured correctly. It omits
+    that C014 caps only E.piphany's liability and C017 only M&I's.
+
+Partial for omitted qualifiers: Q043 (injunction carve-out), Q135 (payment condition), Q142
+(measurement point).
+
+## Hand-grading sample
+
+`reports/G0.2_human_grading.csv`: 30 rows from G0.2_dev, the same seed (20261017) and the same
+30 question IDs as the G0.1 and G0 samples. Earlier samples are superseded:
+
+- `reports/G0.1_human_grading.SUPERSEDED.csv`
+- `reports/G0_human_grading.SUPERSEDED.csv`
+
+Of the questions discussed above, only Q128 is in the sample. Q063, Q143, Q074 and Q144 are
+not.
+
+## Recommendation after G0.2
+
+1. **Retry behaviour.** On a quote or numbers failure the retry should repair the citation, not
+   abstain. Q063 and Q128 were correct on the first attempt. Two options:
+   - a retry prompt that says the answer was right and only the quote failed;
+   - one quote-repair step.
+
+   Measure on the redacted questions and Q128, over two runs.
+2. **Numbers check:** exempt numbers that appear verbatim in the question (titles, years as
+   names), as the numbers check already does for clause references. Test-first, like G0.1.
+3. **Hold-out re-parse under parser 2.1.0** needs your authorisation (C022 uses N.0 numbering).
+4. **Q143** shows that a verbatim-quoted wrong answer passes every deterministic check. It is
+   the case for the LLM entailment judge (next validation stage in CLAUDE.md), which must be
+   validated against your hand grades.
+5. **Hand-grade `reports/G0.2_human_grading.csv`** before any correctness headline.
+
+Not done: no retry change, no numbers-check change, no hold-out re-parse, no test-split
+generation.

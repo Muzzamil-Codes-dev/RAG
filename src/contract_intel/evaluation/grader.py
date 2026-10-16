@@ -1,5 +1,5 @@
 """LLM grader for answer correctness against the gold answer (not trusted until it agrees
-with Ras's hand grades on a sample; see reports/G0.1_human_grading.csv)."""
+with Ras's hand grades on a sample; see reports/G0.2_human_grading.csv)."""
 
 from __future__ import annotations
 
