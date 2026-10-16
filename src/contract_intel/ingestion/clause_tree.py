@@ -161,6 +161,10 @@ def parse_marker(text: str) -> Marker | None:
         # stray cross-references like "17.1 may only..." are removed by the numbering chain.
         bases = tuple(int(p.rstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZ")) for p in parts)
         letters = tuple(ord(p[-1]) - 64 if p[-1].isalpha() else 0 for p in parts)
+        if len(bases) > 1 and bases[-1] == 0 and letters[-1:] == (0,):
+            # "6.0 ANNUAL FEES" is section 6 written with a zero: number it 6 for the
+            # chain (so 5.0 -> 6.0 and 4.0 -> 4.1 follow), keep the written label.
+            bases, letters = bases[:-1], letters[:-1]
         return Marker(
             "decimal",
             num + dot,
@@ -617,7 +621,9 @@ class _Builder:
             self.stack.pop()
         parent = self.stack[-1].node if self.stack else self.branch
         heading, _ = split_heading(m.rest, bold)
-        key = self._unique(self.prefix + number_key(dec))
+        # "6.0" keeps its written number in the ID; the chain value is 6.
+        written_zero = m.label.count(".") >= len(dec)
+        key = self._unique(self.prefix + (m.label if written_zero else number_key(dec)))
         idx = self._add(key, m.written, heading, parent, line, m.style)
         self.stack.append(_Frame("decimal", idx, decimal=dec))
 

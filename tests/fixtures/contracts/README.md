@@ -25,3 +25,7 @@ licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
   liability cap and Indiana governing law. Printed EDGAR page numbers differ from physical pages.
 
 Both are non-hold-outs and are additional to the original C016/C018/C019 goldens.
+
+- C014.pdf: OASYSMOBILE,INC_07_05_2001-EX-10.17-OUTSOURCING AGREEMENT.PDF.
+  Exhibit A (order form) numbers its sections 1.0, 2.0, 3.0, "4.0.", "5.0." and 6.0 with 4.1/4.2
+  under 4.0; G0 question Q143 showed 6.0 merged into 4.2. Non-hold-out.

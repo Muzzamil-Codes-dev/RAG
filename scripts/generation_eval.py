@@ -34,6 +34,7 @@ from contract_intel.evaluation.generation_metrics import (
     ABSTAIN_STATUS,
     abstention,
     citation_scores,
+    gold_coverage,
     redacted_handled,
 )
 from contract_intel.evaluation.gold import load_gold
@@ -128,6 +129,9 @@ def _summary(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
             ),
             "citation_recall_lenient": mean([r["citation"]["recall_lenient"] for r in scored]),
             "gold_in_evidence": mean([float(r["gold_in_evidence"]) for r in scored]),
+            "gold_all_in_evidence": mean(
+                [float(r["gold_all_in_evidence"]) for r in scored if "gold_all_in_evidence" in r]
+            ),
             "grades": {
                 g: sum(1 for r in graded if r["grade"] == g)
                 for g in ("correct", "partially_correct", "incorrect")
@@ -164,7 +168,7 @@ def run_questions(
     rows = []
     for rec in records:
         qid, cids = rec["question_id"], list(rec["contract_ids"])
-        units, evidence = [], []
+        units, evidence, spans = [], [], []
         for cid in cids:
             for chunk, score in retrieve(rec["question"], top_units, cid):
                 label = f"E{len(units) + 1}"
@@ -176,6 +180,7 @@ def run_questions(
                     corpus[cid].clauses,
                 )
                 units.append(u)
+                spans.append((cid, (chunk.char_start, chunk.char_end)))
                 evidence.append(
                     {
                         "label": label,
@@ -201,18 +206,27 @@ def run_questions(
             for f in first["failures"]
             if f.startswith("quote not in") or f.startswith("unknown clause")
         )
-        gold: list[str] = []
+        gold_by_contract: dict[str, list[str]] = {}
         for cid in cids:
             unit = qid if len(cids) == 1 else f"{qid}:{cid}"
-            gold += (
+            gold_by_contract[cid] = (
                 [t.clause_id for t in gold_targets[unit].targets] if unit in gold_targets else []
             )
+        gold = [g for cid in cids for g in gold_by_contract[cid]]
+        coverage = gold_coverage(
+            gold_by_contract,
+            {cid: [s for c, s in spans if c == cid] for cid in cids},
+            {c.clause_id: (c.char_start, c.char_end) for cid in cids for c in corpus[cid].clauses},
+            {
+                t.clause_id: list(t.quotes)
+                for cid in cids
+                for unit_id in (qid if len(cids) == 1 else f"{qid}:{cid}",)
+                if unit_id in gold_targets
+                for t in gold_targets[unit_id].targets
+            },
+        )
         parent = {c.clause_id: c.parent_id for cid in cids for c in corpus[cid].clauses}
         cited = [c["clause_id"] for claim in out.final["claims"] for c in claim["citations"]]
-        evidence_ids = {i for e in evidence for i in e["clause_ids"]}
-        lineage_hit = any(
-            g == e or parent.get(e) == g or parent.get(g) == e for g in gold for e in evidence_ids
-        )
         row: dict[str, Any] = {
             "question_id": qid,
             "category": rec["category"],
@@ -220,7 +234,11 @@ def run_questions(
             "contract_ids": cids,
             "evidence": evidence,
             "gold_clause_ids": gold,
-            "gold_in_evidence": bool(gold) and (bool(set(gold) & evidence_ids) or lineage_hit),
+            # Own text of a gold clause inside a unit of its own contract (every contract with
+            # gold for comparisons); ancestor headings and slivers do not count.
+            "gold_in_evidence": coverage["each"],
+            "gold_all_in_evidence": coverage["all"],
+            "gold_covered": coverage["covered"],
             "final": out.final,
             "retried": out.retried,
             "abstained": out.final["status"] == ABSTAIN_STATUS,

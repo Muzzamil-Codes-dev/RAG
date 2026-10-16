@@ -1,0 +1,113 @@
+{
+  "run": "G0.1_dev",
+  "grader_model": "gpt-5.5-2026-04-23",
+  "grader_prompt": "src/contract_intel/generation/prompts/grader_v1.md",
+  "overall": {
+    "correct": 82,
+    "partially_correct": 3,
+    "incorrect": 5,
+    "ungraded": 0
+  },
+  "by_answer_type": {
+    "absent": {
+      "correct": 13,
+      "partially_correct": 0,
+      "incorrect": 0,
+      "ungraded": 0
+    },
+    "answered": {
+      "correct": 54,
+      "partially_correct": 3,
+      "incorrect": 5,
+      "ungraded": 0
+    },
+    "redacted": {
+      "correct": 15,
+      "partially_correct": 0,
+      "incorrect": 0,
+      "ungraded": 0
+    }
+  },
+  "by_category": {
+    "clause_number": {
+      "correct": 5,
+      "partially_correct": 0,
+      "incorrect": 0,
+      "ungraded": 0
+    },
+    "comparison": {
+      "correct": 2,
+      "partially_correct": 1,
+      "incorrect": 1,
+      "ungraded": 0
+    },
+    "exact": {
+      "correct": 16,
+      "partially_correct": 0,
+      "incorrect": 0,
+      "ungraded": 0
+    },
+    "multi_clause": {
+      "correct": 6,
+      "partially_correct": 1,
+      "incorrect": 0,
+      "ungraded": 0
+    },
+    "negation": {
+      "correct": 3,
+      "partially_correct": 0,
+      "incorrect": 1,
+      "ungraded": 0
+    },
+    "no_answer": {
+      "correct": 28,
+      "partially_correct": 0,
+      "incorrect": 0,
+      "ungraded": 0
+    },
+    "numeric": {
+      "correct": 9,
+      "partially_correct": 1,
+      "incorrect": 2,
+      "ungraded": 0
+    },
+    "paraphrase": {
+      "correct": 13,
+      "partially_correct": 0,
+      "incorrect": 1,
+      "ungraded": 0
+    }
+  },
+  "previous_grader_overall": {
+    "correct": 78,
+    "partially_correct": 7,
+    "incorrect": 5,
+    "ungraded": 0
+  },
+  "agreement_with_previous": 86,
+  "disagreements": [
+    [
+      "Q010",
+      "partially_correct",
+      "correct"
+    ],
+    [
+      "Q034",
+      "partially_correct",
+      "correct"
+    ],
+    [
+      "Q107",
+      "partially_correct",
+      "correct"
+    ],
+    [
+      "Q138",
+      "partially_correct",
+      "correct"
+    ]
+  ],
+  "cost_usd": 0.3708,
+  "tokens_in": 45025,
+  "tokens_out": 4857
+}

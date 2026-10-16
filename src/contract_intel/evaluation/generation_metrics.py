@@ -72,3 +72,41 @@ def redacted_handled(
     says = "redact" in (final.get("answer") or "").lower()
     cited = [c["clause_id"] for claim in final.get("claims", []) for c in claim["citations"]]
     return bool(says and any(_related(c, g, parent) for c in cited for g in gold))
+
+
+def gold_coverage(
+    gold_by_contract: Mapping[str, Sequence[str]],
+    unit_spans: Mapping[str, Sequence[tuple[int, int]]],
+    clause_spans: Mapping[str, tuple[int, int]],
+    quote_spans: Mapping[str, Sequence[tuple[int, int]]] | None = None,
+) -> dict[str, Any]:
+    """Which gold clauses the generator actually saw.
+
+    A gold clause counts when its own text span lies inside one of its own contract's
+    evidence units, or, for a clause longer than a unit (split by the chunker), when every
+    gold quote span in it lies inside that contract's units. No credit for an ancestor
+    heading, a sliver without the quoted text, or another contract's units. `each` (the
+    headline gold_in_evidence) needs every contract with gold to have at least one covered
+    gold clause; `all` needs every gold clause covered.
+    """
+    quotes = quote_spans or {}
+
+    def inside(span: tuple[int, int], spans: Sequence[tuple[int, int]]) -> bool:
+        return any(s <= span[0] and span[1] <= e for s, e in spans)
+
+    per: dict[str, list[str]] = {}
+    for cid, golds in gold_by_contract.items():
+        spans = unit_spans.get(cid, [])
+        per[cid] = [
+            g
+            for g in golds
+            if inside(clause_spans[g], spans)
+            or (bool(quotes.get(g)) and all(inside(q, spans) for q in quotes[g]))
+        ]
+    with_gold = [cid for cid, golds in gold_by_contract.items() if golds]
+    return {
+        "covered": {cid: per[cid] for cid in with_gold},
+        "each": bool(with_gold) and all(per[cid] for cid in with_gold),
+        "all": bool(with_gold)
+        and all(len(per[cid]) == len(gold_by_contract[cid]) for cid in with_gold),
+    }
