@@ -1,0 +1,21 @@
+# R1c_dev failure labels (LangChain SemanticChunker, untuned). Same cause-first precedence as
+# R0_dev. 123 of 286 semantic chunks exceed the 512-token model limit and are truncated
+# when embedded, so text past the first ~510 tokens of a chunk is invisible to retrieval.
+Q009:C025:
+  failure_category: chunking
+  reason: "clause 2 sits in a 2,209-token chunk the model truncates at 512; C025 has only 11 chunks, and the gold chunk ranks 9"
+Q014:C017:
+  failure_category: chunking
+  reason: "new under R1c: the 13.4 cap sits in a 643-token chunk over the model limit; ranks 7 of 40"
+Q025:
+  failure_category: metadata
+  reason: "'master supply agreement' pulls the title and preamble chunk to rank 1; the 155-token chunk holding 12.1 ranks 9"
+Q034:
+  failure_category: chunking
+  reason: "10.3 sits in a 1,537-token chunk truncated at 512; a 3-token 'ARTICLE 8.' chunk ranks 1 and gold ranks 10"
+Q043:
+  failure_category: chunking
+  reason: "new under R1c: 17.9.2 to 17.9.4 sit in a 567-token chunk over the model limit; ranks 9 of 40"
+Q141:
+  failure_category: chunking
+  reason: "new under R1c: the Exhibit D escalation sentence sits in a 1,705-token chunk truncated at 512; ranks 9 of 13"

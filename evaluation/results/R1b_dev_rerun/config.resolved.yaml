@@ -1,0 +1,20 @@
+chunking:
+  overlap: 100
+  size: 500
+  strategy: recursive
+dataset: gold
+description: recursive character splitting (LangChain defaults) at 500 tokens with
+  100 overlap, dense bge-base-en-v1.5
+embedding:
+  batch_size: 16
+  model: BAAI/bge-base-en-v1.5
+  query_prefix: 'Represent this sentence for searching relevant passages: '
+metrics:
+  budget_tokens: 1500
+  hit_min_fraction: 0.5
+retrieval:
+  method: dense
+  query_normalisation: none
+  top_k: 20
+run_name: R1b
+split: dev

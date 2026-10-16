@@ -1,0 +1,20 @@
+# R1_dev failure labels (clause-aware units). Same cause-first precedence as R0_dev.
+# Ranks are within-contract ranks among R1 units (more, smaller units than R0's chunks).
+Q015:C006:
+  failure_category: lexical
+  reason: "the 123-char '12.3 Governing Law' unit is an exact heading match, but among 89 units the representations and dispute-resolution clauses that mention 'laws' outrank it; beyond rank 10"
+Q025:
+  failure_category: metadata
+  reason: "'the master supply agreement' still pulls the title and preamble unit to rank 1 (0.610); 12.1 ranks 6"
+Q030:
+  failure_category: embedding
+  reason: "new under R1: 'construction and enforcement' matches the '12.10 Construction' unit at rank 1; the 12.3 unit ('construed and enforced ... laws of the State of New Jersey') ranks beyond 10 of 89. In R0 it shared a hitting chunk"
+Q053:
+  failure_category: metadata
+  reason: "'master supply agreement between PNC and Fonterra' pulls the title and preamble unit to rank 1 (0.764); 1.8 nonexclusive ranks beyond 10"
+Q063:
+  failure_category: lexical
+  reason: "'Datec Contact Details [*****]' is a 29-char line inside the 573-char cover-page paragraph; 'Datec' appears in most of the 97 units; gold ranks beyond 10"
+Q098:
+  failure_category: ranking
+  reason: "the paraphrase ('open manufacturing orders', 'deal ends') loses to the Survival and Production Order units; the 135-char 7.6(b) unit ranks 9 of 61"

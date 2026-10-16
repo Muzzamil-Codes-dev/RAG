@@ -1,6 +1,6 @@
 # R0 baseline: fixed 500/100 chunks + dense retrieval
 
-Dev split only; nothing ran on the test split. 15 Oct 2026.
+Dev split only; nothing ran on the test split. 15 Oct 2026; updated 16 Oct 2026 (corpus-wide headline without comparison units, per Ras).
 
 ## Setup
 
@@ -11,7 +11,7 @@ Dev split only; nothing ran on the test split. 15 Oct 2026.
 | corpus | the 20 dev (non-hold-out) contracts; corpus-wide search never sees hold-outs |
 | chunks | 464, from 8 to 59 per contract (median 17.5) |
 | chunks over the token limit | **0 of 464** (500 text tokens + [CLS]/[SEP] = 502 against the 512 limit) |
-| git | `4216f1e` (clean) |
+| git | `4216f1e` (clean); re-run unchanged at `970dec8` under the extended harness (identical within-contract and per-unit results) |
 | index version | `parser-2.0.0-53e0822eb79d30d663b...` (full value in `evaluation/results/R0_dev/run.json`) |
 | runs | `R0_dev`, `R0_dev_rerun`, `R0_silver` in `evaluation/results/`; baseline numbers in `metrics/baseline.json` |
 | determinism | `R0_dev_rerun` used a fresh, empty embedding cache. Its metrics.json, per_question.jsonl and chunks.jsonl are byte-identical to `R0_dev`, and `compare_runs.py` reports 0 wins, 0 losses, CI [0, 0]. |
@@ -47,13 +47,14 @@ Per-category n is small (4 to 16 units), so per-category differences of one or t
 
 R@1500 tok is recall within a 1,500-token context budget, which is the top 3 chunks at 500 tokens each. Full R@5 is defined only for multi_clause: 6 of 7 units had every gold clause in the top 5.
 
-### Corpus-wide (20 dev contracts)
+### Corpus-wide (20 dev contracts), comparison units excluded
+
+Comparison questions identify contracts only by ID ("C006 and C014"), which the text does not contain; in the system they are served by filtering to the two named contracts. Per Ras, they are excluded from the corpus-wide headline and kept in within-contract metrics. The 15 Oct table, which included them, gave R@5 0.541 and R@10 0.591.
 
 | category | n | R@1 | R@5 | R@10 | MRR | full R@5 | R@1500 tok |
 |-|-|-|-|-|-|-|-|
-| **overall** | **81** | **0.337** | **0.541** | **0.591** | **0.440** | **0.571** | **0.479** |
+| **overall** | **73** | **0.374** | **0.600** | **0.628** | **0.486** | **0.571** | **0.532** |
 | clause_number | 5 | 0.200 | 0.400 | 0.400 | 0.240 | - | 0.200 |
-| comparison (per contract) | 8 | 0.000 | 0.000 | 0.250 | 0.028 | - | 0.000 |
 | exact | 16 | 0.125 | 0.375 | 0.438 | 0.209 | - | 0.250 |
 | multi_clause | 7 | 0.429 | 0.643 | 0.643 | 0.579 | 0.571 | 0.643 |
 | negation | 4 | 0.500 | 0.750 | 1.000 | 0.598 | - | 0.500 |
@@ -61,9 +62,9 @@ R@1500 tok is recall within a 1,500-token context budget, which is the top 3 chu
 | numeric | 12 | 0.583 | 0.667 | 0.667 | 0.618 | - | 0.667 |
 | paraphrase | 14 | 0.429 | 0.714 | 0.714 | 0.577 | - | 0.714 |
 
-**Corpus-wide Recall@10: 0.591.**
-- **Comparisons:** these questions identify contracts only by ID ("C006 and C014"), which the text does not contain, so corpus-wide comparison recall is near zero by construction. In the system, comparison is served by filtering to the two named contracts, so the within-contract number is the relevant one.
-- **Exact questions** drop most (0.688 to 0.375): generic clause wording, such as governing law or amendments, matches many contracts.
+**Corpus-wide Recall@10: 0.628** (73 units). Exact questions drop most (0.688 within, 0.375 corpus-wide): generic clause wording, such as governing law or amendments, matches many contracts.
+
+**Citation resolvability@5** (share of top-5 hit chunks that map to exactly one clause): 0.027 within (74 hits), 0.037 corpus-wide (54 hits). Fixed 500-token windows almost always span several clauses.
 
 ### Near-misses and absent questions
 
@@ -105,7 +106,7 @@ Labels are assigned cause-first in this order: parsing, label, chunking, metadat
 
 What each failure category means here:
 - **metadata (6):** the question names the contract or its parties ("the master supply agreement", "the BNY Mellon agreement"). Within the contract, that pulls the title/preamble chunk to rank 1 every time.
-  - 4 of the 6 are agent-drafted numeric questions (Q127, Q129, Q139, Q140), whose drafting style named the contract.
+  - **4 of the 6 metadata failures come from one agent-drafting style:** the agent-drafted numeric questions Q127, Q129, Q139 and Q140 all name the contract or its parties. Only Q025 and Q053 are human-written. The size of this category reflects how those questions were drafted as much as how real users ask.
 - **lexical (5):** a short clause with a distinctive exact term ("Certificate of Analysis", "Governing Law", "CPDC MAXIMUM LIABILITY", "Datec Contact Details") is a small part of a 500-token chunk, and dense similarity ranks it 7 to 14.
 - **chunking (4):** the gold quote straddles a chunk boundary (Q003, Q026: 71% of the quote in the rank-1 chunk; Q034), or the clause sits at the tail of an unrelated chunk (Q073).
 - **ranking (4):** gold at ranks 7 to 9.

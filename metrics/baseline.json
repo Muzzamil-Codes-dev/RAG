@@ -1,6 +1,6 @@
 {
   "config": "experiments/configs/R0.yaml",
-  "config_hash": "a77cbe9e6a475167f5c9236d36f0cec5299ba12a2ca514f979bd83c1d013d7e9",
+  "config_hash": "63b3134413ffe6660f56c330d4f8a48f33ed1b0014160cbb8e5ecbb11eef1d7a",
   "corpus": {
     "by_category": {
       "clause_number": {
@@ -11,15 +11,6 @@
         "recall@10": 0.4,
         "recall@1500tok": 0.2,
         "recall@5": 0.4
-      },
-      "comparison": {
-        "full_recall@5": null,
-        "mrr": 0.028125,
-        "n": 8,
-        "recall@1": 0.0,
-        "recall@10": 0.25,
-        "recall@1500tok": 0.0,
-        "recall@5": 0.0
       },
       "exact": {
         "full_recall@5": null,
@@ -76,25 +67,30 @@
         "recall@5": 0.7142857142857143
       }
     },
+    "citation_resolvability@5": {
+      "hits": 54,
+      "share": 0.037037037037037035
+    },
     "distractor_retrieved@5": {
       "n": 9,
       "rate": 1.0
     },
     "overall": {
       "full_recall@5": 0.5714285714285714,
-      "mrr": 0.44045768414676795,
-      "n": 81,
-      "recall@1": 0.33744855967078186,
-      "recall@10": 0.5905349794238683,
-      "recall@1500tok": 0.47942386831275724,
-      "recall@5": 0.5411522633744856
+      "mrr": 0.4856448276149069,
+      "n": 73,
+      "recall@1": 0.3744292237442922,
+      "recall@10": 0.6278538812785388,
+      "recall@1500tok": 0.5319634703196348,
+      "recall@5": 0.6004566210045662
     }
   },
   "dataset": "gold",
-  "git_sha": "4216f1ecbdd7a385225d0c8fc3a960add2034741",
+  "git_sha": "970dec834dfb59082550f103196c3b1c1ad495ed",
   "index_version": "parser-2.0.0-53e0822eb79d30d663b37e9ca4ae41432f0e58121760503ab31812f374075c3d",
   "model": "BAAI/bge-base-en-v1.5",
   "model_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+  "note": "corpus-wide metrics exclude comparison units (16 Oct 2026)",
   "run_id": "R0_dev",
   "scored_units": 81,
   "split": "dev",
@@ -172,6 +168,10 @@
         "recall@1500tok": 0.8571428571428571,
         "recall@5": 0.9285714285714286
       }
+    },
+    "citation_resolvability@5": {
+      "hits": 74,
+      "share": 0.02702702702702703
     },
     "distractor_retrieved@5": {
       "n": 9,

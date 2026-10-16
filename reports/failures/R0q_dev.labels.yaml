@@ -1,0 +1,57 @@
+# R0q_dev failure labels (R0 + within-contract query normalisation). Same cause-first
+# precedence as R0_dev. "Query unchanged" means normalisation found nothing to strip, so
+# retrieval is identical to R0 and the R0 label carries over.
+Q002:
+  failure_category: lexical
+  reason: "query unchanged; as R0: 'Certificate of Analysis' only in the 141-char clause 1.6, gold ranks 11 of 19"
+Q003:
+  failure_category: chunking
+  reason: "query unchanged; as R0: the documentation-fees sentence straddles a chunk boundary, rank-1 chunk holds 71% of the quote"
+Q009:C025:
+  failure_category: embedding
+  reason: "own ID stripped; the renewal-notice sentence in clause 2 still ranks beyond 10 of 26"
+Q010:C004:
+  failure_category: ranking
+  reason: "own ID stripped; 7.3 'Rights to termination' still ranks first, the six-month notice under '1.3 Renewal' ranks 9 of 10"
+Q015:C006:
+  failure_category: lexical
+  reason: "own ID stripped; the 123-char '12.3 Governing Law' clause is a small part of a boilerplate chunk, rank 10 of 37 (12 in R0)"
+Q015:C014:
+  failure_category: embedding
+  reason: "own ID stripped; the California sentence opening clause 13 GENERAL still ranks beyond 10 of 33"
+Q024:
+  failure_category: lexical
+  reason: "query unchanged; as R0: 'Certificate of Analysis' only in clause 1.6, gold ranks 7"
+Q025:
+  failure_category: embedding
+  reason: "normalised to 'Which state's law governs?'; the title chunk no longer wins, but the 124-char 12.1 clause in a boilerplate chunk falls from rank 6 to beyond 10"
+Q026:
+  failure_category: chunking
+  reason: "query unchanged; as R0: rank-1 chunk holds 71% of the documentation-fees quote"
+Q029:
+  failure_category: ranking
+  reason: "query unchanged; as R0: US-dollar sentence buried in 6.1, gold ranks 9 of 37"
+Q034:
+  failure_category: chunking
+  reason: "query unchanged; as R0: the amendment quote straddles a chunk boundary, full-quote chunk ranks 6"
+Q042:
+  failure_category: ranking
+  reason: "query unchanged; as R0: 7.1 at rank 1, 7.2.3 at rank 7 of 16"
+Q053:
+  failure_category: ranking
+  reason: "title and parties stripped, but the preamble chunk (title plus early clauses) still ranks 1 on 'exclusive supply relationship'; 1.8 ranks 7"
+Q063:
+  failure_category: lexical
+  reason: "'Datec' stripped; the 29-char 'Datec Contact Details [*****]' line rises from rank 13 to 6 but stays outside the top 5"
+Q073:
+  failure_category: chunking
+  reason: "names stripped; 2.1(a) still sits at the tail of a definitions-heavy chunk, now rank 8 (18 in R0)"
+Q098:
+  failure_category: ranking
+  reason: "query unchanged; as R0: 7.6(b) ranks 8 of 21"
+Q138:
+  failure_category: ranking
+  reason: "new under R0q: stripping 'XIMAGE maintenance agreement' leaves a short query; the table-of-contents chunk ranks 1 and clause 2 falls to rank 10 (top 5 in R0)"
+Q139:
+  failure_category: metadata
+  reason: "'Agape' and 'ODM agreement' survive the strip rule (single-word prefixes are excluded; the manifest title is 'ODM SUPPLY AGREEMENT'); the parties-and-title chunk still ranks 1, 14.8 ranks 6"

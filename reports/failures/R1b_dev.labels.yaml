@@ -1,0 +1,51 @@
+# R1b_dev failure labels (LangChain recursive splitting, 500/100 tokens). Same cause-first
+# precedence as R0_dev. R1b windows are close to R0's in size (median 491 tokens), so most
+# causes repeat; no top-5 chunk holds a split gold quote.
+Q002:
+  failure_category: lexical
+  reason: "as R0: 'Certificate of Analysis' only in the 141-char clause 1.6, diluted in a ~490-token chunk; rank 7 of 19"
+Q009:C025:
+  failure_category: embedding
+  reason: "as R0: the query is mostly contract IDs; the renewal-notice sentence in clause 2 ranks beyond 10 of 26"
+Q010:C004:
+  failure_category: ranking
+  reason: "as R0: 7.3 'Rights to termination' ranks first; the notice under '1.3 Renewal' ranks 9 of 10"
+Q015:C006:
+  failure_category: lexical
+  reason: "as R0: the 123-char '12.3 Governing Law' clause is a small part of a boilerplate chunk; beyond rank 10 of 37"
+Q024:
+  failure_category: lexical
+  reason: "as R0: 'Certificate of Analysis' only in clause 1.6; rank 8 of 19"
+Q025:
+  failure_category: metadata
+  reason: "'master supply agreement' pulls the title and preamble chunk to rank 1; 12.1 ranks 10"
+Q029:
+  failure_category: ranking
+  reason: "as R0: the US-dollar sentence buried in the long clause 6.1; rank 8 of 37"
+Q034:
+  failure_category: ranking
+  reason: "the R0 boundary split is gone (no top-5 chunk holds part of the quote), but the 10.3 amendment chunk ranks 7 of 27 behind confidentiality text"
+Q054:
+  failure_category: ranking
+  reason: "new under R1b: the exclusivity clause 17 ranks 7 of 10; a confidentiality chunk ranks first"
+Q063:
+  failure_category: lexical
+  reason: "as R0: the 29-char 'Datec Contact Details [*****]' line in the cover page; beyond rank 10 of 42"
+Q067:
+  failure_category: lexical
+  reason: "as R0: the short all-caps 'CPDC MAXIMUM LIABILITY' clause is diluted in its chunk; beyond rank 10 of 21"
+Q073:
+  failure_category: embedding
+  reason: "the chunk holding 2.1(a) First Payment ranks beyond 10 of 37; the Minimum Payment Period definitions chunk ranks first"
+Q098:
+  failure_category: ranking
+  reason: "as R0: the paraphrase loses to the Production Orders chunk; 7.6(b) ranks 10 of 21"
+Q129:
+  failure_category: metadata
+  reason: "as R0: the contract name pulls the letterhead chunk to rank 1; 5(a) ranks 6 of 8"
+Q139:
+  failure_category: metadata
+  reason: "as R0: the party names pull the parties-and-title chunk to rank 1; 14.8 ranks 6 of 10"
+Q140:
+  failure_category: metadata
+  reason: "as R0: 'BNY Mellon agreement' pulls the title chunk to rank 1; 8(a) ranks beyond 10 of 26"

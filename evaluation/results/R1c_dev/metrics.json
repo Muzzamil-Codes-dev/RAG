@@ -1,0 +1,332 @@
+{
+  "absent_top_scores": {
+    "Q074": {
+      "corpus": 0.6212844848632812,
+      "within": 0.6212844848632812
+    },
+    "Q130": {
+      "corpus": 0.7326239943504333,
+      "within": 0.7326239943504333
+    },
+    "Q131": {
+      "corpus": 0.6833022832870483,
+      "within": 0.6833022832870483
+    },
+    "Q132": {
+      "corpus": 0.7431186437606812,
+      "within": 0.7431186437606812
+    }
+  },
+  "chunks": {
+    "max_tokens": 512,
+    "over_token_limit": 123,
+    "over_token_limit_ids": [
+      "C001:semantic:0003",
+      "C001:semantic:0004",
+      "C001:semantic:0005",
+      "C002:semantic:0000",
+      "C002:semantic:0002",
+      "C002:semantic:0003",
+      "C003:semantic:0000",
+      "C003:semantic:0001",
+      "C003:semantic:0002",
+      "C003:semantic:0003",
+      "C003:semantic:0007",
+      "C004:semantic:0001",
+      "C004:semantic:0003",
+      "C004:semantic:0004",
+      "C004:semantic:0005",
+      "C004:semantic:0006",
+      "C005:semantic:0000",
+      "C005:semantic:0001",
+      "C005:semantic:0002",
+      "C006:semantic:0001",
+      "C006:semantic:0002",
+      "C006:semantic:0003",
+      "C006:semantic:0006",
+      "C006:semantic:0007",
+      "C006:semantic:0008",
+      "C006:semantic:0010",
+      "C006:semantic:0012",
+      "C006:semantic:0014",
+      "C006:semantic:0020",
+      "C008:semantic:0004",
+      "C008:semantic:0006",
+      "C009:semantic:0000",
+      "C009:semantic:0002",
+      "C009:semantic:0004",
+      "C009:semantic:0006",
+      "C010:semantic:0001",
+      "C010:semantic:0003",
+      "C010:semantic:0006",
+      "C012:semantic:0001",
+      "C012:semantic:0002",
+      "C012:semantic:0003",
+      "C012:semantic:0004",
+      "C012:semantic:0006",
+      "C012:semantic:0007",
+      "C012:semantic:0015",
+      "C012:semantic:0016",
+      "C013:semantic:0000",
+      "C013:semantic:0002",
+      "C013:semantic:0003",
+      "C013:semantic:0006",
+      "C013:semantic:0007",
+      "C013:semantic:0009",
+      "C013:semantic:0010",
+      "C013:semantic:0011",
+      "C014:semantic:0003",
+      "C014:semantic:0007",
+      "C014:semantic:0008",
+      "C014:semantic:0009",
+      "C014:semantic:0010",
+      "C014:semantic:0011",
+      "C014:semantic:0012",
+      "C014:semantic:0014",
+      "C014:semantic:0015",
+      "C016:semantic:0003",
+      "C016:semantic:0006",
+      "C016:semantic:0010",
+      "C016:semantic:0017",
+      "C017:semantic:0001",
+      "C017:semantic:0003",
+      "C017:semantic:0004",
+      "C017:semantic:0007",
+      "C017:semantic:0015",
+      "C017:semantic:0018",
+      "C017:semantic:0022",
+      "C017:semantic:0024",
+      "C017:semantic:0025",
+      "C017:semantic:0026",
+      "C017:semantic:0031",
+      "C017:semantic:0033",
+      "C017:semantic:0034",
+      "C017:semantic:0036",
+      "C017:semantic:0037",
+      "C017:semantic:0038",
+      "C018:semantic:0001",
+      "C018:semantic:0002",
+      "C018:semantic:0006",
+      "C018:semantic:0008",
+      "C018:semantic:0009",
+      "C018:semantic:0010",
+      "C018:semantic:0018",
+      "C018:semantic:0019",
+      "C018:semantic:0020",
+      "C018:semantic:0022",
+      "C018:semantic:0029",
+      "C018:semantic:0031",
+      "C018:semantic:0032",
+      "C018:semantic:0035",
+      "C019:semantic:0000",
+      "C019:semantic:0001",
+      "C019:semantic:0002",
+      "C019:semantic:0004",
+      "C019:semantic:0005",
+      "C019:semantic:0006",
+      "C019:semantic:0009",
+      "C019:semantic:0014",
+      "C020:semantic:0000",
+      "C020:semantic:0002",
+      "C020:semantic:0004",
+      "C020:semantic:0008",
+      "C021:semantic:0000",
+      "C021:semantic:0001",
+      "C021:semantic:0002",
+      "C021:semantic:0005",
+      "C023:semantic:0000",
+      "C023:semantic:0001",
+      "C023:semantic:0003",
+      "C025:semantic:0000",
+      "C025:semantic:0001",
+      "C025:semantic:0002",
+      "C025:semantic:0003",
+      "C025:semantic:0006",
+      "C025:semantic:0007",
+      "C025:semantic:0008"
+    ],
+    "total": 286
+  },
+  "corpus": {
+    "by_category": {
+      "clause_number": {
+        "full_recall@5": null,
+        "mrr": 0.27,
+        "n": 5,
+        "recall@1": 0.2,
+        "recall@10": 0.6,
+        "recall@1500tok": 0.2,
+        "recall@5": 0.4
+      },
+      "exact": {
+        "full_recall@5": null,
+        "mrr": 0.3046875,
+        "n": 16,
+        "recall@1": 0.1875,
+        "recall@10": 0.625,
+        "recall@1500tok": 0.25,
+        "recall@5": 0.5
+      },
+      "multi_clause": {
+        "full_recall@5": 0.42857142857142855,
+        "mrr": 0.5238095238095238,
+        "n": 7,
+        "recall@1": 0.2857142857142857,
+        "recall@10": 0.7142857142857143,
+        "recall@1500tok": 0.2857142857142857,
+        "recall@5": 0.5714285714285714
+      },
+      "negation": {
+        "full_recall@5": null,
+        "mrr": 0.625,
+        "n": 4,
+        "recall@1": 0.5,
+        "recall@10": 0.75,
+        "recall@1500tok": 0.5,
+        "recall@5": 0.75
+      },
+      "no_answer": {
+        "full_recall@5": null,
+        "mrr": 0.65,
+        "n": 15,
+        "recall@1": 0.5333333333333333,
+        "recall@10": 0.8,
+        "recall@1500tok": 0.6,
+        "recall@5": 0.8
+      },
+      "numeric": {
+        "full_recall@5": null,
+        "mrr": 0.5814814814814815,
+        "n": 12,
+        "recall@1": 0.5,
+        "recall@10": 0.8333333333333334,
+        "recall@1500tok": 0.5,
+        "recall@5": 0.75
+      },
+      "paraphrase": {
+        "full_recall@5": null,
+        "mrr": 0.3446196660482375,
+        "n": 14,
+        "recall@1": 0.21428571428571427,
+        "recall@10": 0.6428571428571429,
+        "recall@1500tok": 0.21428571428571427,
+        "recall@5": 0.5
+      }
+    },
+    "citation_resolvability@5": {
+      "hits": 46,
+      "share": 0.06521739130434782
+    },
+    "distractor_retrieved@5": {
+      "n": 9,
+      "rate": 0.4444444444444444
+    },
+    "overall": {
+      "full_recall@5": 0.42857142857142855,
+      "mrr": 0.4649879420427365,
+      "n": 73,
+      "recall@1": 0.3424657534246575,
+      "recall@10": 0.7123287671232876,
+      "recall@1500tok": 0.3698630136986301,
+      "recall@5": 0.6164383561643836
+    }
+  },
+  "queries_normalised": 0,
+  "scored_units": 81,
+  "units": 85,
+  "unmapped_evidence": {},
+  "unscored_answered": [],
+  "within": {
+    "by_category": {
+      "clause_number": {
+        "full_recall@5": null,
+        "mrr": 0.4833333333333333,
+        "n": 5,
+        "recall@1": 0.2,
+        "recall@10": 1.0,
+        "recall@1500tok": 0.2,
+        "recall@5": 1.0
+      },
+      "comparison": {
+        "full_recall@5": null,
+        "mrr": 0.6254960317460317,
+        "n": 8,
+        "recall@1": 0.5,
+        "recall@10": 1.0,
+        "recall@1500tok": 0.5,
+        "recall@5": 0.75
+      },
+      "exact": {
+        "full_recall@5": null,
+        "mrr": 0.6090277777777777,
+        "n": 16,
+        "recall@1": 0.4375,
+        "recall@10": 1.0,
+        "recall@1500tok": 0.375,
+        "recall@5": 0.875
+      },
+      "multi_clause": {
+        "full_recall@5": 0.8571428571428571,
+        "mrr": 0.7777777777777778,
+        "n": 7,
+        "recall@1": 0.5714285714285714,
+        "recall@10": 1.0,
+        "recall@1500tok": 0.5714285714285714,
+        "recall@5": 0.8571428571428571
+      },
+      "negation": {
+        "full_recall@5": null,
+        "mrr": 0.7083333333333334,
+        "n": 4,
+        "recall@1": 0.5,
+        "recall@10": 1.0,
+        "recall@1500tok": 0.5,
+        "recall@5": 1.0
+      },
+      "no_answer": {
+        "full_recall@5": null,
+        "mrr": 0.8022222222222222,
+        "n": 15,
+        "recall@1": 0.6666666666666666,
+        "recall@10": 1.0,
+        "recall@1500tok": 0.6,
+        "recall@5": 1.0
+      },
+      "numeric": {
+        "full_recall@5": null,
+        "mrr": 0.6328703703703703,
+        "n": 12,
+        "recall@1": 0.5,
+        "recall@10": 1.0,
+        "recall@1500tok": 0.5833333333333334,
+        "recall@5": 0.9166666666666666
+      },
+      "paraphrase": {
+        "full_recall@5": null,
+        "mrr": 0.6714285714285715,
+        "n": 14,
+        "recall@1": 0.5,
+        "recall@10": 1.0,
+        "recall@1500tok": 0.5714285714285714,
+        "recall@5": 1.0
+      }
+    },
+    "citation_resolvability@5": {
+      "hits": 77,
+      "share": 0.09090909090909091
+    },
+    "distractor_retrieved@5": {
+      "n": 9,
+      "rate": 0.6666666666666666
+    },
+    "overall": {
+      "full_recall@5": 0.8571428571428571,
+      "mrr": 0.6724769743288261,
+      "n": 81,
+      "recall@1": 0.5061728395061729,
+      "recall@10": 1.0,
+      "recall@1500tok": 0.5061728395061729,
+      "recall@5": 0.9259259259259259
+    }
+  }
+}
