@@ -1,0 +1,23 @@
+chunking:
+  max_tokens: 500
+  merge_under: 40
+  strategy: clause
+dataset: gold
+description: R3b with the selected contract's ID, title and party names, and every
+  contract ID named in the request, removed from the within-contract query (manifest
+  data only); corpus-wide queries unchanged
+embedding:
+  batch_size: 16
+  model: BAAI/bge-base-en-v1.5
+  query_prefix: 'Represent this sentence for searching relevant passages: '
+metrics:
+  budget_tokens: 1500
+  hit_min_fraction: 0.5
+retrieval:
+  candidates: 100
+  dense_weight: 0.5
+  method: hybrid_minmax
+  query_normalisation: strip_request_identity
+  top_k: 50
+run_name: R3bq
+split: dev

@@ -121,3 +121,23 @@ Corpus Recall@10 is the closest to significant (5 wins, 0 losses, CI excludes 0,
 4. **Open, for your decision:**
    - **Normalisation:** whether to retry query normalisation (R1q's rule) on R3b as a single variable. It is the only fix for the persistent metadata failures, and on R1 it gave significant R@1 and MRR gains without changing R@5.
    - **Lighter reranker:** whether to test the lighter ms-marco-MiniLM reranker (CLAUDE.md's comparison model) purely for latency.
+
+## Addendum: R3bq and the retrieval freeze (17 Oct 2026)
+
+**What R3bq is:** R3b plus deterministic query normalisation. It strips the selected contract's own ID, title and party names, and now also every contract ID named in the request (so both IDs of a comparison), from the within-contract query. It ran twice, byte-identical, at `e2297fc`.
+
+| comparison vs R3b | net (W/L) | p | 95% CI |
+|-|-|-|-|
+| within R@5 (0.938 -> 0.975) | +3 (3/0) | 0.250 | [+0.000, +0.086] |
+| corpus R@5 (0.863 -> 0.863) | 0 | 1.000 | identical by design |
+| within R@1 (0.722 -> 0.759) | +3 (5/2) | 0.453 | [-0.025, +0.099] |
+| within MRR (0.828 -> 0.864) | +4 (9/5) | 0.424 | [-0.004, +0.076] |
+| within R@1500 tok (0.951 -> 0.988) | +3 (3/0) | 0.250 | [+0.000, +0.086] |
+
+- **Wins:** Q015:C014 (comparison), negation Q053 (metadata) and numeric Q127 (metadata). No losses, and no redacted unit lost.
+
+**Verdict: not retained.** It fails the retention rule, because within R@5 is not significant and the CI includes 0. It also fails the alternative criterion (a significant within R@1 or MRR gain with no Recall@5 or redacted loss): R@1 has p = 0.45 and MRR has p = 0.42. The criterion applied was the retention rule first, then the alternative; neither was met.
+
+**Why it didn't qualify:** R3bq is directionally better everywhere and worse nowhere. It fails only because three units cannot clear the noise band at n = 81.
+
+**Retrieval v1 is frozen as R3b.** CLAUDE.md and `metrics/baseline.json` (`retrieval_v1: true`) record this.
