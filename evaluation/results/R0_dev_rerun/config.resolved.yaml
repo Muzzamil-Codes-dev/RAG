@@ -14,6 +14,7 @@ metrics:
   hit_min_fraction: 0.5
 retrieval:
   method: dense
+  query_normalisation: none
   top_k: 20
 run_name: R0
 split: dev

@@ -1,0 +1,20 @@
+chunking:
+  overlap: 100
+  size: 500
+  strategy: fixed
+dataset: gold
+description: R0 with the selected contract's own ID, title and party names removed
+  from the within-contract query (manifest data only); corpus-wide queries unchanged
+embedding:
+  batch_size: 16
+  model: BAAI/bge-base-en-v1.5
+  query_prefix: 'Represent this sentence for searching relevant passages: '
+metrics:
+  budget_tokens: 1500
+  hit_min_fraction: 0.5
+retrieval:
+  method: dense
+  query_normalisation: strip_own_identity
+  top_k: 20
+run_name: R0q
+split: dev
