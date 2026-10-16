@@ -1,0 +1,20 @@
+# R0q: R0 plus deterministic query normalisation for within-contract search. One variable: the within-contract query.
+run_name: R0q
+description: R0 with the selected contract's own ID, title and party names removed from the within-contract query (manifest data only); corpus-wide queries unchanged
+dataset: gold          # gold | silver (silver is a harness sanity check, never a headline)
+split: dev             # test only through --final
+chunking:
+  strategy: fixed
+  size: 500            # tokens of the embedding model's tokenizer
+  overlap: 100
+embedding:
+  model: BAAI/bge-base-en-v1.5
+  query_prefix: "Represent this sentence for searching relevant passages: "
+  batch_size: 16
+retrieval:
+  method: dense
+  top_k: 20
+  query_normalisation: strip_own_identity
+metrics:
+  hit_min_fraction: 0.5   # chunk covers >= 50% of the gold clause span, or the full gold quote
+  budget_tokens: 1500

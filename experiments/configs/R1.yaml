@@ -1,0 +1,20 @@
+# R1: clause-aware units + the same dense retrieval as R0. One variable: chunking.
+run_name: R1
+description: clause-aware units (clause subtree with ancestors' heading path, split at sub-clause boundaries over 500 tokens, siblings under 40 tokens merged), dense bge-base-en-v1.5
+dataset: gold
+split: dev
+chunking:
+  strategy: clause
+  max_tokens: 500
+  merge_under: 40
+embedding:
+  model: BAAI/bge-base-en-v1.5
+  query_prefix: "Represent this sentence for searching relevant passages: "
+  batch_size: 16
+retrieval:
+  method: dense
+  top_k: 20
+  query_normalisation: none
+metrics:
+  hit_min_fraction: 0.5
+  budget_tokens: 1500
