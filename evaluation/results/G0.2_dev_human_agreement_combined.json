@@ -5,30 +5,30 @@
     "reports\\G0.2_human_grading_round2.csv"
   ],
   "n_human": 47,
-  "exact_agreement": 0.8297872340425532,
-  "cohen_kappa": 0.5135834411384216,
+  "exact_agreement": 0.8723404255319149,
+  "cohen_kappa": 0.6697892271662764,
   "confusion_human_rows_llm_columns": {
     "correct": {
       "correct": 34,
       "partially_correct": 4,
-      "incorrect": 3
+      "incorrect": 0
     },
     "partially_correct": {
       "correct": 0,
       "partially_correct": 1,
-      "incorrect": 1
+      "incorrect": 2
     },
     "incorrect": {
       "correct": 0,
       "partially_correct": 0,
-      "incorrect": 4
+      "incorrect": 6
     }
   },
   "direction_overall": {
     "n": 47,
-    "agree": 39,
+    "agree": 41,
     "llm_more_lenient": 0,
-    "llm_more_strict": 8
+    "llm_more_strict": 6
   },
   "direction_by_slice": {
     "partial": {
@@ -52,9 +52,9 @@
     },
     "wrong_clause": {
       "n": 6,
-      "agree": 5,
+      "agree": 6,
       "llm_more_lenient": 0,
-      "llm_more_strict": 1,
+      "llm_more_strict": 0,
       "questions": [
         "Q004",
         "Q032",
@@ -87,17 +87,6 @@
   },
   "disagreements": [
     {
-      "question_id": "Q010",
-      "category": "comparison",
-      "answer_type": "answered",
-      "system_status": "answered",
-      "human": "correct",
-      "llm": "incorrect",
-      "human_reason": "matches gold answer and gold clause",
-      "llm_reason": "The system correctly states C020 requires 90 days’ advance written notice, but it contradicts the gold answer by saying C004 terminates immediately upon service rather than requiring six months' notice.",
-      "slices": []
-    },
-    {
       "question_id": "Q014",
       "category": "comparison",
       "answer_type": "answered",
@@ -115,9 +104,9 @@
       "category": "comparison",
       "answer_type": "answered",
       "system_status": "partially_answered",
-      "human": "correct",
+      "human": "partially_correct",
       "llm": "incorrect",
-      "human_reason": "graded correct by Ras (no reason recorded)",
+      "human_reason": "one side of comparison missing, same as Q009",
       "llm_reason": "The system correctly identifies C006 as governed by New Jersey law, but it incorrectly says C014's governing law is not stated instead of identifying California law.",
       "slices": [
         "partial"
@@ -175,19 +164,6 @@
       "slices": [
         "partial"
       ]
-    },
-    {
-      "question_id": "Q143",
-      "category": "numeric",
-      "answer_type": "answered",
-      "system_status": "answered",
-      "human": "correct",
-      "llm": "incorrect",
-      "human_reason": "matches gold answer and gold clause",
-      "llm_reason": "The system gives the Year 2 instalment amount as one-fourth of a $250,000–$375,000 annual minimum payment, whereas the gold answer says the annual-maintenance instalments are $12,677.50 each from a $50,710 maintenance fee, though the due dates match.",
-      "slices": [
-        "wrong_clause"
-      ]
     }
   ],
   "blended": {
@@ -195,15 +171,15 @@
     "from_human": 47,
     "from_llm": 43,
     "grades": {
-      "correct": 84,
-      "partially_correct": 2,
-      "incorrect": 4
+      "correct": 81,
+      "partially_correct": 3,
+      "incorrect": 6
     },
     "by_answer_type": {
       "answered": {
-        "correct": 57,
-        "partially_correct": 1,
-        "incorrect": 4
+        "correct": 54,
+        "partially_correct": 2,
+        "incorrect": 6
       },
       "redacted": {
         "correct": 14,
