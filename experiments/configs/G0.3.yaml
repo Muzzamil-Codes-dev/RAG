@@ -43,7 +43,7 @@ validation:
     temperature: 0
     seed: 20261017
     max_tokens: 4000
-    prompt: src/contract_intel/generation/prompts/entailment_v1.md
+    prompt: src/contract_intel/generation/prompts/entailment_v2.md  # v1 -> v2: the one tuning change (answer scope + omission check), see reports/G0_summary.md
     price_in_per_mtok: 2.5
     price_out_per_mtok: 15.0
 human_grading:

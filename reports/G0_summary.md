@@ -1000,3 +1000,174 @@ The grader is never more lenient than Ras.
   This figure is adjudicated (see above). The blind round-1 figure is 30/30.
 - **Blended vs grader-only:** they differ only on Q063 (partial vs incorrect).
 - **Dev only.** The test split has not been run.
+
+---
+
+# G0.3 entailment judge: offline benchmark (17 Oct 2026, no live run)
+
+G0.3 is G0.2 plus one variable: an entailment judge as the last validation step. Code:
+`src/contract_intel/validation/entailment.py`, config `experiments/configs/G0.3.yaml`, 12
+mocked unit tests in `tests/unit/test_entailment.py`.
+
+## Design
+
+**Judge model.** `gpt-5.4-2026-03-05`, run with reasoning_effort none, temperature 0, seed
+20261017 and a strict JSON schema; all were confirmed by a probe call. It costs $2.50 / $15
+per MTok and has no listed shutdown date. It is a different model from both the generator
+(gpt-4.1-2025-04-14) and the grader (gpt-5.5-2026-04-23). It returns no system fingerprint.
+
+**What it judges**, given the question and the full text of each cited clause (ID and
+heading path):
+
+- each claim;
+- the answer as a whole, against all clauses its claims cite;
+- each "not stated / absent" sentence (redaction statements excluded), against all evidence
+  for that contract. Such a sentence is supported only if the text establishes the absence.
+
+**Verdicts.** supported, partially_supported, not_supported, contradicted.
+
+**Policy.**
+
+- not_supported or contradicted fails validation, triggers one retry with the judge's
+  reason, then abstains with the 3 closest clauses.
+- partially_supported is logged and does not fail.
+- A missing or unparseable verdict fails closed.
+- The judge runs only after every deterministic check has passed.
+
+**Offline benchmark.** Script `evaluation/judge_offline.py`, judge calls only. The judge ran
+on the stored G0.2_dev final answer of all 47 hand-graded questions (final human grades),
+plus G0.1_dev Q107. Answers that abstained have no claims and are not judged: 12 rows (Q053,
+Q063, Q074, Q098, Q127, Q128, Q131, Q132, Q144, Q145, Q147, Q149). That leaves 36 judged
+answers. Results are in `evaluation/results/G0.3_offline_judge_{v1,v2}/`.
+
+## Prompt change (the one allowed)
+
+- **v1** (`entailment_v1.md`, committed untuned in d8a20f6). Before the first run I removed
+  examples from the draft that mirrored benchmark rows: "whose liability a cap covers, a
+  carve-out, a payment condition, where something is measured", "a different fee".
+- **v2** (`entailment_v2.md`, after seeing the v1 results). It rewrites only the answer-item
+  instruction into two steps:
+  1. **Scope:** is the cited clause about the specific thing the question asks for? If not,
+     not_supported.
+  2. **Support:** does the answer omit a condition, exception, limitation or the party the
+     term applies to? If so, partially_supported.
+
+  Nothing else changed. v2 is what `G0.3.yaml` now points to. No further tuning was done.
+
+## Results
+
+| | v1 | v2 |
+|---|---|---|
+| Judged answers | 36 | 36 |
+| Blocked | 2 (Q009, Q015) | 2 (Q009, Q015) |
+| Must-catch blocked: Q010 / Q143 / Q015 | no / no / **yes** | no / no / **yes** |
+| G0.1 Q107 (wrong clause) | pass (answer partially_supported) | pass (answer partially_supported) |
+| Partial rows flagged partially_supported: Q014 / Q043 / Q135 / Q142 | no / no / no / yes | no / no / yes / yes |
+| False blocks (Ras correct, judge blocks) | 0 | 0 |
+| partially_supported on Ras-correct rows (logged only) | Q102, Q107 | Q075, Q107 |
+| Judge cost, total / per judged answer | $0.179 / $0.0050 | $0.192 / $0.0053 |
+| Judge latency per judged answer, mean / max | 1.9 s / 2.5 s | 1.9 s / 2.9 s |
+
+**Blocks on Ras's incorrect rows.** Of the 7 incorrect rows, 4 are abstentions and are not
+judged (Q053, Q098, Q127, Q128). Of the 3 judged incorrect rows the judge blocks only Q015,
+1 of 3.
+
+- **Q015 (blocked).** The judge called the absence sentence not_supported: "None of the cited
+  C014 excerpts expressly establishes that no governing law exists; they simply do not
+  mention it." In v1 it also called the answer item not_supported (no C014 citation).
+- **Q010 (passed).** The judge accepted C004:7.3 ("termination takes effect immediately upon
+  service") as the notice requirement for termination at a party's option. v2: "C004:7.3 and
+  C020:12(a)/16 address the notice required for termination and support the stated
+  difference." The gold clause C004:1.3 (six months) was in the evidence but not cited, so
+  the judge never saw it.
+- **Q143 (passed).** The judge accepted ExhibitA/4.1, the Year 2 minimum sell-through payment,
+  as the annual-maintenance instalments. v2 marked the answer only partially_supported. The
+  gold clause ExhibitA/6.0 was not retrieved (parser 2.1.0, rank 16).
+
+**Q009 (blocked; Ras partial).** The absence sentence about C025 is not_supported, so the
+retry would have to drop it and name C025 only in missing_information. This is the intended
+behaviour, not a false block.
+
+**Partial rows.** v2 flags Q142 (the measurement point) and Q135, but on Q135 it names a
+different omission (Affiliates and Partially Treated Product), not the PcoMed payment
+condition. Q014 (whose liability) and Q043 (the injunction carve-out, which is in 17.9.4 and
+not cited) are judged supported. Since partially_supported never blocks, this affects only
+logging.
+
+**Why the misses happen.** The judge is given only the clauses an answer cites. When an
+answer cites a clause that is on a related subject and states it accurately, the judge has
+nothing to compare it against, because the clause that actually answers the question is
+either uncited (Q010) or not retrieved (Q143). The scope instruction in v2 did not change
+this: the judge accepted both clauses as in scope. Prompt wording cannot fix this, because
+the information is not in the judge's input.
+
+## Recommendation
+
+- **Do not run G0.3 live with judge v2.** On these rows it catches 1 of 3 judged incorrect
+  answers and none of the three wrong-clause cases.
+- **Its only blocks are the absence statements**, which a deterministic rule could also
+  handle: forbid absence sentences in the answer text for comparisons too, keeping them in
+  missing_information.
+- **Cost:** about $0.005 and 1.9 s per answer, on top of about 1.6 s of generation.
+- **Options, your call:**
+  1. **Judge v3: give the judge all evidence units, not only the cited clauses.** It can then
+     see that an uncited clause answers the question differently. That would plausibly
+     catch Q010, but not Q143, whose gold clause was never retrieved. This changes the
+     judge's input, so it is a design change (one variable), to be benchmarked offline the
+     same way on these rows before any live run.
+  2. **Drop the judge for V1.** Make the comparison absence rule deterministic, and record
+     Q010 and Q143 as known limits: an answer drawn from a related clause that is quoted
+     correctly.
+
+Per-row results (judge v2 cost and latency; "not judged" means the answer abstained):
+
+| Run | Q | Human | Status | v1 | v2 | v2 partially_supported | v2 cost | v2 latency |
+|---|---|---|---|---|---|---|---|---|
+| G0.2_dev | Q001 | correct | answered | pass | pass | - | $0.0038 | 1.7 s |
+| G0.2_dev | Q003 | correct | answered | pass | pass | - | $0.0038 | 1.3 s |
+| G0.2_dev | Q004 | correct | answered | pass | pass | - | $0.0047 | 1.6 s |
+| G0.2_dev | Q009 | partial | partially_answered | block (answer, absence1) | block (absence1) | answer | $0.0164 | 2.4 s |
+| G0.2_dev | Q010 | incorrect | answered | pass | pass | - | $0.0073 | 2.9 s |
+| G0.2_dev | Q014 | partial | answered | pass | pass | - | $0.0057 | 1.9 s |
+| G0.2_dev | Q015 | incorrect | partially_answered | block (answer, absence1) | block (absence1) | answer | $0.0121 | 2.4 s |
+| G0.2_dev | Q023 | correct | answered | pass | pass | - | $0.0041 | 1.8 s |
+| G0.2_dev | Q027 | correct | answered | pass | pass | - | $0.0046 | 1.9 s |
+| G0.2_dev | Q029 | correct | answered | pass | pass | - | $0.0044 | 1.4 s |
+| G0.2_dev | Q032 | correct | answered | pass | pass | - | $0.0047 | 1.7 s |
+| G0.2_dev | Q033 | correct | answered | pass | pass | - | $0.0039 | 1.6 s |
+| G0.2_dev | Q034 | correct | answered | pass | pass | - | $0.0040 | 1.5 s |
+| G0.2_dev | Q035 | correct | answered | pass | pass | - | $0.0050 | 1.4 s |
+| G0.2_dev | Q043 | partial | answered | pass | pass | - | $0.0061 | 2.5 s |
+| G0.2_dev | Q044 | correct | answered | pass | pass | - | $0.0054 | 1.9 s |
+| G0.2_dev | Q053 | incorrect | insufficient_evidence | not judged | not judged | - | - | - |
+| G0.2_dev | Q056 | correct | answered | pass | pass | - | $0.0037 | 1.5 s |
+| G0.2_dev | Q061 | correct | partially_answered | pass | pass | - | $0.0044 | 1.8 s |
+| G0.2_dev | Q062 | correct | partially_answered | pass | pass | - | $0.0043 | 1.4 s |
+| G0.2_dev | Q063 | partial | insufficient_evidence | not judged | not judged | - | - | - |
+| G0.2_dev | Q065 | correct | partially_answered | pass | pass | - | $0.0039 | 1.9 s |
+| G0.2_dev | Q067 | correct | answered | pass | pass | - | $0.0041 | 1.5 s |
+| G0.2_dev | Q070 | correct | partially_answered | pass | pass | - | $0.0062 | 2.5 s |
+| G0.2_dev | Q074 | correct | insufficient_evidence | not judged | not judged | - | - | - |
+| G0.2_dev | Q075 | correct | answered | pass | pass | answer | $0.0045 | 1.9 s |
+| G0.2_dev | Q098 | incorrect | insufficient_evidence | not judged | not judged | - | - | - |
+| G0.2_dev | Q100 | correct | answered | pass | pass | - | $0.0038 | 1.8 s |
+| G0.2_dev | Q102 | correct | answered | pass | pass | - | $0.0043 | 1.6 s |
+| G0.2_dev | Q103 | correct | answered | pass | pass | - | $0.0042 | 1.9 s |
+| G0.2_dev | Q107 | correct | answered | pass | pass | answer | $0.0044 | 2.3 s |
+| G0.2_dev | Q108 | correct | answered | pass | pass | - | $0.0043 | 2.2 s |
+| G0.2_dev | Q111 | correct | answered | pass | pass | - | $0.0044 | 1.9 s |
+| G0.2_dev | Q127 | incorrect | insufficient_evidence | not judged | not judged | - | - | - |
+| G0.2_dev | Q128 | incorrect | insufficient_evidence | not judged | not judged | - | - | - |
+| G0.2_dev | Q131 | correct | insufficient_evidence | not judged | not judged | - | - | - |
+| G0.2_dev | Q132 | correct | insufficient_evidence | not judged | not judged | - | - | - |
+| G0.2_dev | Q135 | partial | answered | pass | pass | answer | $0.0049 | 2.2 s |
+| G0.2_dev | Q138 | correct | answered | pass | pass | - | $0.0041 | 1.7 s |
+| G0.2_dev | Q139 | correct | answered | pass | pass | - | $0.0041 | 1.5 s |
+| G0.2_dev | Q141 | correct | answered | pass | pass | - | $0.0048 | 1.6 s |
+| G0.2_dev | Q142 | partial | answered | pass | pass | answer | $0.0078 | 1.8 s |
+| G0.2_dev | Q143 | incorrect | answered | pass | pass | answer | $0.0074 | 2.3 s |
+| G0.2_dev | Q144 | correct | insufficient_evidence | not judged | not judged | - | - | - |
+| G0.2_dev | Q145 | correct | insufficient_evidence | not judged | not judged | - | - | - |
+| G0.2_dev | Q147 | correct | insufficient_evidence | not judged | not judged | - | - | - |
+| G0.2_dev | Q149 | correct | insufficient_evidence | not judged | not judged | - | - | - |
+| G0.1_dev | Q107 | (none) | answered | pass | pass | answer | $0.0063 | 2.2 s |

@@ -1,0 +1,14 @@
+{
+  "config": "experiments\\configs\\G0.3.yaml",
+  "judge_model": "gpt-5.4-2026-03-05",
+  "prompt": "src/contract_intel/generation/prompts/entailment_v1.md",
+  "rows": 48,
+  "judged": 36,
+  "blocked": 2,
+  "cost_usd": 0.1789,
+  "cost_usd_per_judged": 0.00497,
+  "latency_ms_mean": 1895.4,
+  "latency_ms_max": 2511.4,
+  "tokens_in": 46589,
+  "tokens_out": 4165
+}
