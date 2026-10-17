@@ -396,6 +396,8 @@ def main() -> int:
     generator = _provider(cfg["generator"])
     grader = None if args.skip_grading else _provider(cfg["grader"])
     judge_cfg = cfg.get("validation", {}).get("entailment_judge")
+    if judge_cfg and not judge_cfg.get("enabled", False):
+        judge_cfg = None  # present but disabled (G0.3 not retained)
     judge = (
         EntailmentJudge(
             _provider(judge_cfg),

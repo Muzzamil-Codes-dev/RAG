@@ -43,7 +43,7 @@ No model-reported confidence. Answer = status (answered | partially_answered | i
 
 ## Validation order
 
-schema -> every claim cited -> quote is substring (normalised) -> numbers/dates/amounts in answer appear in quotes -> status consistency -> LLM entailment judge (validated against human grades). One retry with feedback, then abstain and return the 3 closest clauses. No pre-generation retrieval-score threshold (R4 showed retrieval scores do not separate absent from answered); abstention is the generator's insufficient_evidence status plus validation failure, measured on dev answer_type=absent questions.
+schema -> every claim cited -> quote is substring (normalised) -> numbers/dates/amounts in answer appear in quotes -> status consistency -> LLM entailment judge (validated against human grades; not in the retained config: G0.3 tested a cited-evidence judge and it was not retained, see Generation status). One retry with feedback, then abstain and return the 3 closest clauses. No pre-generation retrieval-score threshold (R4 showed retrieval scores do not separate absent from answered); abstention is the generator's insufficient_evidence status plus validation failure, measured on dev answer_type=absent questions.
 
 ## Experiment ladder (one variable per rung, run within-contract AND corpus-wide)
 
@@ -53,6 +53,39 @@ Current baseline: R3b (R1 clause-aware units, dense + BM25 with weighted min-max
 Retrieval v1 FROZEN (17 Oct 2026): R3b (R1 clause-aware units; dense bge-base-en-v1.5 + BM25 contract-aware tokeniser, min-max fusion 0.5/0.5, top 100 candidates each; no reranker; no query normalisation), config experiments/configs/R3b.yaml, results evaluation/results/R3b_dev, metrics/baseline.json (retrieval_v1). Generation (G0 onwards) uses it unchanged. R3bq (R3b + normalisation that also strips request contract IDs) was not retained: within R@5 0.938 -> 0.975, 3 wins 0 losses but p = 0.25, CI [0, +0.086]; the alternative criterion (significant within R@1 or MRR gain with no R@5 or redacted loss) also failed (R@1 net +3, p = 0.45; MRR net +4, p = 0.42).
 Reranking not retained (Ras, 17 Oct 2026): R4 (bge-reranker-base over the top 20) and R4b (every unit in the contract) failed the retention rule (within R@5 net +2 and +1, not significant; one redacted loss each), and their 11-16 s per-query CPU latency (p50) is not justified. Retrieval scores cannot separate absent from answered questions (best: R4 top-1 minus top-2 margin, AUC 0.75 on 13 dev absent questions), so abstention is decided at generation time, not by a retrieval threshold. The MiniLM reranker comparison is dropped. See reports/R4_summary.md.
 Each rung is a YAML config in experiments/configs; every run records git SHA, config hash and index version.
+
+## Generation status
+
+Retained generation config: G0.2 (experiments/configs/G0.2.yaml; reports/G0_summary.md).
+- Generator: gpt-4.1-2025-04-14, temperature 0, seed 20261017, strict schema with a runtime clause_id enum; prompt g0_v2.
+- Retrieval: retrieval v1 (R3b) on parser 2.1.0, top 5 units per contract.
+- Validation:
+  - numbers check that ignores clause references and contract IDs;
+  - absence only via status (insufficient_evidence, or partially_answered with the contract in missing_information for comparisons), with cited redaction statements exempt;
+  - one retry, then abstain.
+- Grader: pinned gpt-5.5-2026-04-23.
+- Dev results (16-17 Oct 2026):
+  - absent abstention 13/13;
+  - correctness 77/6/7 of 90, using Ras's grades for the 47 hand-graded questions and the grader for the rest;
+  - blind agreement with the grader: round 1 30/30.
+
+Not retained:
+- G0.3, an entailment judge on cited evidence (17 Oct 2026). It failed the pre-set offline bar: it blocked Q015 but not Q010 or Q143. Because it sees only cited clauses, it cannot catch answers drawn from a related non-gold clause. Its code is kept, disabled by default (`enabled: false`).
+- G0.2a: not run, because the redaction exemption changed 0 stored validations.
+- Retry feedback naming the clause that contains a failed quote: below threshold (1 question).
+
+Known bad answers (dev, G0.2):
+- Q010, Q107 (G0.1), Q143: supported but wrong source, docs/LIMITATIONS.md section 11. Q010 and Q107 are citation selection with the gold clause retrieved; Q143 is a retrieval miss.
+- Q009, Q015: one comparison side not retrieved; now partially_answered.
+- Q053, Q098, Q127: retrieval misses, abstained.
+- Q063: redacted value, quote attached to the neighbouring clause, then abstained on retry (docs/LIMITATIONS.md section 10).
+- Q128: correct first attempt rejected because of a number from the question; the retry abstained (run-to-run).
+
+Next steps:
+1. Generation baseline frozen at G0.2 (done).
+2. Contract register: 7 fields for the 20 dev contracts, LLM extraction with verbatim quotes, stored in SQLite, manually spot-checked; no hold-out register yet. Dev portfolio questions drafted for approval.
+3. Portfolio route: SQL over the register.
+4. Possible later: an absence-only judge (caught Q009 and Q015 with 0 false blocks), or a judge given all evidence units, each benchmarked offline first.
 
 ## Metrics
 

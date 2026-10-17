@@ -194,6 +194,27 @@ retries. In the retained configuration (G0.2, parser 2.1.0) the pattern is one q
 (Q063), below the threshold of 3 set for adding retry feedback that names the clause where
 the quote actually appears. Revisit if the pattern recurs on more dev questions.
 
+## 11. Supported but wrong-source answers
+
+Logged 17 Oct 2026 (generation and retrieval). An answer can cite a real clause on a related
+subject, quote it verbatim and state it accurately, and still be wrong because that clause is
+not the one that answers the question. Every deterministic check passes: quotes are
+verbatim, every number is quoted, the status is consistent. The G0.3 entailment judge also
+passed these answers, because it sees only the cited clauses and the clause that actually
+answers the question is not among them.
+
+| Question | Cited | Gold | Gold in the evidence? | Failure |
+|---|---|---|---|---|
+| Q010 (G0.2) | C004:7.3, termination effective on service | C004:1.3, six months' notice | yes (unit rank 2) | citation selection |
+| Q107 (G0.1) | C010:16(a), source code kept on each AS400 | C010:10(a), software updates | yes (unit rank 3) | citation selection |
+| Q143 (G0.2) | C014:ExhibitA/4.1, sell-through minimum payment | C014:ExhibitA/6.0, annual maintenance fee | no (rank 16, parser 2.1.0) | retrieval |
+
+- **Q143** needs the gold clause retrieved. Retrieval v1 is frozen, so it stays a known miss.
+- **Q010 and Q107** had the gold clause in front of the generator. A judge that sees all
+  evidence units, not only the cited ones, might catch them; that is untested.
+- **Status:** G0.3 (the cited-evidence judge) was not retained. Its benchmark is in
+  `reports/G0_summary.md` and `evaluation/results/G0.3_offline_judge_{v1,v2}/`.
+
 ## Hold-out findings retained without further tuning
 
 C007 and C015 exposed the roman-section and exhibit-heading failure classes but were

@@ -1,6 +1,7 @@
 # G0.3: G0.2 plus one variable: an entailment judge as the final validation step (after all
 # deterministic checks). not_supported/contradicted fail -> one retry with the judge's reason
 # -> abstain. Retrieval, prompt g0_v2 and every other check unchanged.
+# NOT RETAINED (17 Oct 2026): failed the offline bar; never run live. G0.2 stays retained.
 # Provider is selected per block; experiments/configs/G0_anthropic.yaml holds the Anthropic variant.
 run_name: G0.3
 description: retrieval v1 (R3b) top 5 units per contract -> gpt-4.1-2025-04-14 strict structured answer (clause IDs limited to the evidence) -> deterministic validation, one retry, then abstain with the 3 closest clauses; no LLM judge
@@ -35,6 +36,10 @@ grader:
 validation:
   absence_rule: true              # G0 and G0.1 ran without it (default false)
   entailment_judge:
+    # G0.3 was not retained (failed the offline bar; see reports/G0_summary.md). Kept for
+    # reproducibility: set enabled: true to run the judge live. evaluation/judge_offline.py
+    # ignores this flag.
+    enabled: false
     provider: openai
     # Pinned dated snapshot, neither the generator (gpt-4.1-2025-04-14) nor the grader
     # (gpt-5.5-2026-04-23). Reasoning off so temperature 0 and a seed apply; strict schema.
