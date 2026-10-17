@@ -1,6 +1,6 @@
 # Contract Intelligence RAG (AJW-inspired)
 
-Portfolio project for AJW Group's AI Engineering leads. Answers questions about a selected contract and cites the exact supporting clause, abstaining when evidence is insufficient. Full design review lives in a Claude Doc ("Contract Intelligence RAG: Technical Design Review"). The learning walkthrough is docs/PROJECT_WALKTHROUGH.md (not yet in the repo as of 17 Oct 2026). This file is the working summary and the standing rules. A fresh session must be able to continue from this file and the repo alone.
+Portfolio project for AJW Group's AI Engineering leads. Answers questions about a selected contract and cites the exact supporting clause, abstaining when evidence is insufficient. Full design review lives in a Claude Doc ("Contract Intelligence RAG: Technical Design Review"). The learning walkthrough is docs/PROJECT_WALKTHROUGH.md. This file is the working summary and the standing rules. A fresh session must be able to continue from this file and the repo alone.
 
 ## Engineering principle
 
