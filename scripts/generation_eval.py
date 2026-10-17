@@ -47,6 +47,7 @@ from contract_intel.providers.base import LLMProvider
 from contract_intel.providers.openai_provider import OpenAIProvider
 from contract_intel.retrieval.corpus import load_contract, split_contracts
 from contract_intel.retrieval.system import RetrievalV1
+from contract_intel.validation.entailment import EntailmentJudge
 
 GOLD = Path("evaluation/gold/questions.csv")
 RESULTS = Path("evaluation/results")
@@ -164,6 +165,7 @@ def run_questions(
     top_units: int,
     grader: LLMProvider | None = None,
     absence_rule: bool = False,
+    judge: EntailmentJudge | None = None,
 ) -> list[dict[str, Any]]:
     gold_targets = {u.unit_id: u for u in build_units(records, corpus)}
     rows = []
@@ -195,6 +197,9 @@ def run_questions(
         for cid in cids:
             ids = [c for u in units if u.contract_id == cid for c in u.clause_ids]
             texts.update(clause_texts(ids, corpus[cid].clauses, corpus[cid].text))
+        headings = {
+            c.clause_id: " > ".join(c.heading_path) for cid in cids for c in corpus[cid].clauses
+        }
         start = time.perf_counter()
         out = answer_question(
             rec["question"],
@@ -204,6 +209,8 @@ def run_questions(
             system_prompt,
             comparison=len(cids) > 1,
             absence_rule=absence_rule,
+            judge=judge,
+            clause_headings=headings,
         )
         first = out.attempts[0]
         first_data = first["data"] or {}
@@ -254,6 +261,7 @@ def run_questions(
             "attempt_failures": [a["failures"] for a in out.attempts],
             # Raw structured output per attempt, so a validator change can be re-scored offline.
             "attempt_outputs": [a["data"] for a in out.attempts],
+            "attempt_judgements": [a.get("judge") for a in out.attempts],
             "attempt_statuses": [(a["data"] or {}).get("status") for a in out.attempts],
             "schema_ok_first": not any(f.startswith("schema") for f in first["failures"]),
             "quotes_first": len(quotes),
@@ -275,6 +283,12 @@ def run_questions(
             "tokens_in": sum(a["usage"]["input_tokens"] for a in out.attempts),
             "tokens_out": sum(a["usage"]["output_tokens"] for a in out.attempts),
             "cost_usd": sum(a["usage"]["cost_usd"] for a in out.attempts),
+            "judge_cost_usd": sum(
+                (a.get("judge") or {}).get("usage", {}).get("cost_usd", 0.0)
+                if (a.get("judge") or {}).get("usage")
+                else 0.0
+                for a in out.attempts
+            ),
             "latency_ms": round((time.perf_counter() - start) * 1000, 1),
             "stop_reasons": [a["usage"]["stop_reason"] for a in out.attempts],
             "system_fingerprints": [
@@ -381,6 +395,16 @@ def main() -> int:
     system_prompt = Path(cfg["generator"]["prompt"]).read_text(encoding="utf-8")
     generator = _provider(cfg["generator"])
     grader = None if args.skip_grading else _provider(cfg["grader"])
+    judge_cfg = cfg.get("validation", {}).get("entailment_judge")
+    judge = (
+        EntailmentJudge(
+            _provider(judge_cfg),
+            Path(judge_cfg["prompt"]).read_text(encoding="utf-8"),
+            int(judge_cfg.get("max_tokens", 4000)),
+        )
+        if judge_cfg
+        else None
+    )
 
     # Fail fast if generation would not see the evaluated retrieval: compare before any API call.
     probe = []
@@ -412,6 +436,7 @@ def main() -> int:
         cfg["context"]["top_units"],
         grader,
         absence_rule=bool(cfg.get("validation", {}).get("absence_rule", False)),
+        judge=judge,
     )
     metrics = _summary(rows)
     run_id = (
@@ -435,6 +460,8 @@ def main() -> int:
         "generator_model": cfg["generator"]["model"],
         "absence_rule": bool(cfg.get("validation", {}).get("absence_rule", False)),
         "grader_model": None if args.skip_grading else cfg["grader"]["model"],
+        "judge_model": judge_cfg["model"] if judge_cfg else None,
+        "judge_cost_usd": round(sum(r.get("judge_cost_usd", 0.0) for r in rows), 4),
         "embedding_revision": retrieval.model_revision,
         "split": split,
         "questions": len(rows),

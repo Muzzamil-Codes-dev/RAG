@@ -18,6 +18,7 @@ from contract_intel.generation.context import EvidenceUnit, render_evidence
 from contract_intel.generation.schema import answer_json_schema
 from contract_intel.providers.base import LLMProvider
 from contract_intel.validation.answer_checks import validate_answer
+from contract_intel.validation.entailment import EntailmentJudge
 
 ABSTAIN_NOTE = "The answer failed validation after one retry, so no answer is given."
 
@@ -58,6 +59,8 @@ def answer_question(
     comparison: bool = False,
     max_tokens: int = 4000,
     absence_rule: bool = False,
+    judge: EntailmentJudge | None = None,
+    clause_headings: Mapping[str, str] | None = None,
 ) -> GenerationOutcome:
     contract_ids = list(dict.fromkeys(u.contract_id for u in units))
     evidence_ids = [cid for u in units for cid in u.clause_ids]
@@ -73,6 +76,15 @@ def answer_question(
         else:
             failures = validate_answer(result.data, clause_text, contract_ids, absence_rule)
         attempts.append({"data": result.data, "failures": failures, "usage": result.usage.__dict__})
+        if not failures and judge is not None:
+            # G0.3: the entailment judge runs only after every deterministic check passed.
+            assert result.data is not None
+            verdict = judge.judge(
+                question, result.data, clause_text, clause_headings or {}, contract_ids
+            )
+            attempts[-1]["judge"] = verdict.as_dict()
+            failures = verdict.failures
+            attempts[-1]["failures"] = failures
         if not failures:
             assert result.data is not None
             return GenerationOutcome(result.data, attempt == 1, False, [], attempts)

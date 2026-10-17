@@ -1,0 +1,51 @@
+# G0.3: G0.2 plus one variable: an entailment judge as the final validation step (after all
+# deterministic checks). not_supported/contradicted fail -> one retry with the judge's reason
+# -> abstain. Retrieval, prompt g0_v2 and every other check unchanged.
+# Provider is selected per block; experiments/configs/G0_anthropic.yaml holds the Anthropic variant.
+run_name: G0.3
+description: retrieval v1 (R3b) top 5 units per contract -> gpt-4.1-2025-04-14 strict structured answer (clause IDs limited to the evidence) -> deterministic validation, one retry, then abstain with the 3 closest clauses; no LLM judge
+split: dev
+retrieval_config: experiments/configs/R3b.yaml
+retrieval_check_run: R3b_dev_p210 # R3b on parser 2.1.0 (C014 Exhibit A fix); top-5 evidence must match it exactly
+context:
+  top_units: 5                    # per contract; comparison questions get 5 per named contract
+generator:
+  provider: openai
+  # OpenAI's newest non-reasoning model with a dated snapshot and strict structured outputs
+  # (shutdown 14 Jan 2027). Current flagships (gpt-6.x) are reasoning models without
+  # temperature control.
+  model: gpt-4.1-2025-04-14
+  temperature: 0
+  seed: 20261017
+  max_tokens: 4000
+  prompt: src/contract_intel/generation/prompts/g0_v2.md
+  price_in_per_mtok: 2.0
+  price_out_per_mtok: 8.0
+grader:
+  provider: openai
+  # Pinned dated snapshot, a different and stronger model than the generator. Replaces the
+  # unpinned gpt-6.1-sol used for G0 and G0.1 (G0.1 re-graded with this grader).
+  model: gpt-5.5-2026-04-23
+  reasoning_effort: medium        # reasoning model: temperature stays at the default
+  seed: 20261017
+  max_tokens: 4000
+  prompt: src/contract_intel/generation/prompts/grader_v1.md
+  price_in_per_mtok: 5.0
+  price_out_per_mtok: 30.0
+validation:
+  absence_rule: true              # G0 and G0.1 ran without it (default false)
+  entailment_judge:
+    provider: openai
+    # Pinned dated snapshot, neither the generator (gpt-4.1-2025-04-14) nor the grader
+    # (gpt-5.5-2026-04-23). Reasoning off so temperature 0 and a seed apply; strict schema.
+    model: gpt-5.4-2026-03-05
+    reasoning_effort: none
+    temperature: 0
+    seed: 20261017
+    max_tokens: 4000
+    prompt: src/contract_intel/generation/prompts/entailment_v1.md
+    price_in_per_mtok: 2.5
+    price_out_per_mtok: 15.0
+human_grading:
+  sample: 30
+  seed: 20261017
