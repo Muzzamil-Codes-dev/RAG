@@ -1,0 +1,225 @@
+{
+  "run": "G0.2_dev",
+  "csvs": [
+    "reports\\G0.2_human_grading.csv",
+    "reports\\G0.2_human_grading_round2.csv"
+  ],
+  "n_human": 47,
+  "exact_agreement": 0.8297872340425532,
+  "cohen_kappa": 0.5135834411384216,
+  "confusion_human_rows_llm_columns": {
+    "correct": {
+      "correct": 34,
+      "partially_correct": 4,
+      "incorrect": 3
+    },
+    "partially_correct": {
+      "correct": 0,
+      "partially_correct": 1,
+      "incorrect": 1
+    },
+    "incorrect": {
+      "correct": 0,
+      "partially_correct": 0,
+      "incorrect": 4
+    }
+  },
+  "direction_overall": {
+    "n": 47,
+    "agree": 39,
+    "llm_more_lenient": 0,
+    "llm_more_strict": 8
+  },
+  "direction_by_slice": {
+    "partial": {
+      "n": 11,
+      "agree": 5,
+      "llm_more_lenient": 0,
+      "llm_more_strict": 6,
+      "questions": [
+        "Q009",
+        "Q014",
+        "Q015",
+        "Q043",
+        "Q061",
+        "Q062",
+        "Q063",
+        "Q065",
+        "Q070",
+        "Q135",
+        "Q142"
+      ]
+    },
+    "wrong_clause": {
+      "n": 6,
+      "agree": 5,
+      "llm_more_lenient": 0,
+      "llm_more_strict": 1,
+      "questions": [
+        "Q004",
+        "Q032",
+        "Q061",
+        "Q062",
+        "Q141",
+        "Q143"
+      ]
+    },
+    "abstention": {
+      "n": 12,
+      "agree": 11,
+      "llm_more_lenient": 0,
+      "llm_more_strict": 1,
+      "questions": [
+        "Q053",
+        "Q063",
+        "Q074",
+        "Q098",
+        "Q127",
+        "Q128",
+        "Q131",
+        "Q132",
+        "Q144",
+        "Q145",
+        "Q147",
+        "Q149"
+      ]
+    }
+  },
+  "disagreements": [
+    {
+      "question_id": "Q010",
+      "category": "comparison",
+      "answer_type": "answered",
+      "system_status": "answered",
+      "human": "correct",
+      "llm": "incorrect",
+      "human_reason": "matches gold answer and gold clause",
+      "llm_reason": "The system correctly states C020 requires 90 days’ advance written notice, but it contradicts the gold answer by saying C004 terminates immediately upon service rather than requiring six months' notice.",
+      "slices": []
+    },
+    {
+      "question_id": "Q014",
+      "category": "comparison",
+      "answer_type": "answered",
+      "system_status": "answered",
+      "human": "correct",
+      "llm": "partially_correct",
+      "human_reason": "matches gold answer and gold clause",
+      "llm_reason": "The system correctly states the measurement amounts and periods for C014 and C017, but omits the gold answer's material point that C014 caps only E.piphany's liability and C017 caps only M&I's total liability.",
+      "slices": [
+        "partial"
+      ]
+    },
+    {
+      "question_id": "Q015",
+      "category": "comparison",
+      "answer_type": "answered",
+      "system_status": "partially_answered",
+      "human": "correct",
+      "llm": "incorrect",
+      "human_reason": "graded correct by Ras (no reason recorded)",
+      "llm_reason": "The system correctly identifies C006 as governed by New Jersey law, but it incorrectly says C014's governing law is not stated instead of identifying California law.",
+      "slices": [
+        "partial"
+      ]
+    },
+    {
+      "question_id": "Q043",
+      "category": "multi_clause",
+      "answer_type": "answered",
+      "system_status": "answered",
+      "human": "correct",
+      "llm": "partially_correct",
+      "human_reason": "matches gold answer and gold clause",
+      "llm_reason": "The system correctly states the exclusive Tel-Aviv-Jaffa District courts and that NICE may not stop payments, but it omits the gold answer's exception preserving either party's right to seek injunctions before the competent court.",
+      "slices": [
+        "partial"
+      ]
+    },
+    {
+      "question_id": "Q063",
+      "category": "no_answer",
+      "answer_type": "redacted",
+      "system_status": "insufficient_evidence",
+      "human": "partially_correct",
+      "llm": "incorrect",
+      "human_reason": "abstained on redacted question; should cite the clause and say the value is redacted",
+      "llm_reason": "The gold answer states that the Datec contact details are redacted, while the system merely abstains and does not identify the information as redacted.",
+      "slices": [
+        "partial",
+        "abstention"
+      ]
+    },
+    {
+      "question_id": "Q135",
+      "category": "numeric",
+      "answer_type": "answered",
+      "system_status": "answered",
+      "human": "correct",
+      "llm": "partially_correct",
+      "human_reason": "matches gold answer and gold clause",
+      "llm_reason": "The system correctly states the eighteen-month sell-off period and the exception for Integra's breach of Sections 5 or 8, but omits the gold answer's condition that Integra must pay PcoMed all amounts due for those sales.",
+      "slices": [
+        "partial"
+      ]
+    },
+    {
+      "question_id": "Q142",
+      "category": "numeric",
+      "answer_type": "answered",
+      "system_status": "answered",
+      "human": "correct",
+      "llm": "partially_correct",
+      "human_reason": "matches gold answer and gold clause",
+      "llm_reason": "The system correctly states the 97.5% minimum and calendar-month measurement, including the Customer-prescribed time, but omits that availability is measured at the point of departure from M&I's communications controller.",
+      "slices": [
+        "partial"
+      ]
+    },
+    {
+      "question_id": "Q143",
+      "category": "numeric",
+      "answer_type": "answered",
+      "system_status": "answered",
+      "human": "correct",
+      "llm": "incorrect",
+      "human_reason": "matches gold answer and gold clause",
+      "llm_reason": "The system gives the Year 2 instalment amount as one-fourth of a $250,000–$375,000 annual minimum payment, whereas the gold answer says the annual-maintenance instalments are $12,677.50 each from a $50,710 maintenance fee, though the due dates match.",
+      "slices": [
+        "wrong_clause"
+      ]
+    }
+  ],
+  "blended": {
+    "n": 90,
+    "from_human": 47,
+    "from_llm": 43,
+    "grades": {
+      "correct": 84,
+      "partially_correct": 2,
+      "incorrect": 4
+    },
+    "by_answer_type": {
+      "answered": {
+        "correct": 57,
+        "partially_correct": 1,
+        "incorrect": 4
+      },
+      "redacted": {
+        "correct": 14,
+        "partially_correct": 1,
+        "incorrect": 0
+      },
+      "absent": {
+        "correct": 13,
+        "partially_correct": 0,
+        "incorrect": 0
+      }
+    },
+    "llm_only_grades": {
+      "correct": 77,
+      "partially_correct": 5,
+      "incorrect": 8
+    }
+  }
+}

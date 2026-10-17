@@ -850,7 +850,7 @@ and `human_notes`; the file never contained the LLM grade). The sample comes fro
   answerable question, system returned insufficient_evidence (retrieval miss)".
 - **Grader checked:** pinned `gpt-5.5-2026-04-23`, the grades stored in G0.2_dev.
 - **Script and output:** `evaluation/human_agreement.py`, writing
-  `evaluation/results/G0.2_dev_human_agreement.json`.
+  `evaluation/results/G0.2_dev_human_agreement_round1.json`.
 
 ## Agreement with the pinned LLM grader
 
@@ -885,3 +885,111 @@ Ras's grade is used for the 30 sampled questions and the pinned grader for the o
   grader-only counts.
 - **Run-to-run spread:** grader-only, run 2 (G0.2_dev_rerun) scores 79/5/6.
 - **Dev only.** These are development figures; the test split has not been run.
+
+---
+
+# Hand grading of G0.2, round 2 (17 Oct 2026)
+
+`reports/G0.2_human_grading_round2.csv`, 17 G0.2_dev questions not in round 1, written blind
+(no grader grade, reasoning or group in the file):
+
+- 10 the grader marked partial or incorrect;
+- 2 the grader marked correct although no cited clause is a gold clause;
+- 5 random grader-correct controls (seed 20261017).
+
+Ras graded all 17: 13 correct, 2 partially_correct (Q009, Q063), 1 incorrect (Q098). Q015,
+Q061 and Q062 were graded correct with no reason recorded.
+
+The script is `evaluation/human_agreement.py`. It writes
+`evaluation/results/G0.2_dev_human_agreement_{round1,round2,combined}.json`.
+
+## Agreement with the pinned grader (gpt-5.5-2026-04-23)
+
+| | n | Exact agreement | Cohen's kappa |
+|---|---|---|---|
+| Round 1 | 30 | 1.000 | 1.000 |
+| Round 2 | 17 | 0.529 (9/17) | 0.227 |
+| Rounds 1+2 | 47 | 0.830 (39/47) | 0.514 |
+
+Round 2 is not a random sample: 12 of its 17 rows were chosen because the grader called them
+non-correct or wrong-clause, so its agreement is expected to be lower than on a random draw.
+
+Confusion, rounds 1+2 (rows Ras, columns grader):
+
+| | Grader correct | Grader partial | Grader incorrect |
+|---|---|---|---|
+| Ras correct | 34 | 4 | 3 |
+| Ras partial | 0 | 1 | 1 |
+| Ras incorrect | 0 | 0 | 4 |
+
+### All 8 disagreements (all in round 2)
+
+| Question | Ras | Grader | Ras's reason | Grader's reason |
+|---|---|---|---|---|
+| Q010 | correct | incorrect | matches gold answer and gold clause | C020 correct (90 days), but says C004 terminates immediately upon service rather than requiring six months' notice |
+| Q014 | correct | partial | matches gold answer and gold clause | amounts and periods right; omits that C014 caps only E.piphany's and C017 only M&I's liability |
+| Q015 | correct | incorrect | graded correct by Ras (no reason recorded) | C006 New Jersey right; says C014's governing law is not stated instead of California |
+| Q043 | correct | partial | matches gold answer and gold clause | court and payment points right; omits the injunction carve-out |
+| Q063 | partial | incorrect | abstained on redacted question; should cite the clause and say the value is redacted | abstains and does not identify the information as redacted |
+| Q135 | correct | partial | matches gold answer and gold clause | 18 months and the breach exception right; omits the payment condition |
+| Q142 | correct | partial | matches gold answer and gold clause | 97.5% and calendar month right; omits the measurement point |
+| Q143 | correct | incorrect | matches gold answer and gold clause | gives one-fourth of a $250,000 to $375,000 annual minimum instead of $12,677.50 instalments; dates match |
+
+### Lenient or strict relative to Ras
+
+The grader is never more lenient than Ras: in all 8 disagreements it is stricter.
+
+| Slice (rounds 1+2) | n | Agree | Grader stricter | Grader more lenient |
+|---|---|---|---|---|
+| (a) Partial answers (status partially_answered, or either grade partial) | 11 | 5 | 6 | 0 |
+| (b) Wrong-clause citations (cites clauses, none is gold) | 6 | 5 | 1 (Q143) | 0 |
+| (c) Abstentions (status insufficient_evidence) | 12 | 11 | 1 (Q063: partial vs incorrect) | 0 |
+
+- **(a) Partial answers.** The grader is clearly stricter: it docks answers that omit a
+  qualifier or exception (Q014, Q043, Q135, Q142) which Ras accepts as correct. This is a
+  real difference in grading policy, not noise. It should be settled in the grader prompt
+  (are omitted qualifiers partial?), or the grader's partials should be read as a separate,
+  stricter scale.
+- **(b) Wrong-clause citations.** They agree on 5 of 6. The one disagreement (Q143) is a grading
+  slip on Ras's side, see below. The leniency seen with the old grader on G0.1's Q107 does
+  not appear with the pinned grader.
+- **(c) Abstentions.** They agree on 11 of 12. Both agree that the absent abstentions are
+  correct and that retrieval-miss abstentions (Q053, Q098, Q127, Q128) are incorrect. They
+  differ only on how much to penalise abstaining on a redacted question (Q063).
+
+### Two round-2 grades contradict the row shown
+
+- **Q143.** Graded "correct, matches gold answer and gold clause". But the row shows an
+  amount of one-fourth of $250,000 to $375,000, not $12,677.50, citing ExhibitA/4.1, not the
+  gold ExhibitA/6.0.
+- **Q010.** Graded the same way. But the row shows C004 terminating "immediately upon
+  service" (citing C004:7.3), not six months (gold C004:1.3).
+
+Both look like the batch default being applied to rows where it does not hold. Also, Q015
+(C014 side missing, status partially_answered) is graded correct, while Q009, with the same
+pattern, is graded partially_correct. The grades are kept as given. The figures below are
+also shown with Q010 and Q143 graded incorrect, as their content indicates:
+
+| | Combined exact | Combined kappa | Round 2 exact | Round 2 kappa |
+|---|---|---|---|---|
+| As graded | 0.830 | 0.514 | 0.529 | 0.227 |
+| Q010 and Q143 incorrect | 0.872 | 0.658 | 0.647 | 0.433 |
+
+## G0.2_dev correctness: Ras's grades for all 47 hand-graded rows, grader for the other 43
+
+| G0.2_dev (run 1) | n | Correct | Partial | Incorrect |
+|---|---|---|---|---|
+| All, as graded | 90 | 84 (93.3%) | 2 | 4 |
+| Answered | 62 | 57 | 1 | 4 |
+| Redacted | 15 | 14 | 1 | 0 |
+| Absent | 13 | 13 | 0 | 0 |
+| All, with Q010 and Q143 incorrect | 90 | 82 (91.1%) | 2 | 6 |
+| All, grader only | 90 | 77 (85.6%) | 5 | 8 |
+
+- **Agreement on the hand-graded rows:** exact 0.83, kappa 0.51 across 47.
+- **Why the blended figure is higher than the grader's:** 6 of the 8 disagreements are the
+  grader's stricter calls on partial answers. The rest of the gap comes from Q010 and Q143,
+  whose hand grades are questionable.
+- **Which figure is defensible:** the 82/90 figure (with Q010 and Q143 incorrect) until the
+  partial-answer policy is settled.
+- **Dev only.** The test split has not been run.

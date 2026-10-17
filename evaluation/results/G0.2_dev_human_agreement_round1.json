@@ -1,0 +1,104 @@
+{
+  "run": "G0.2_dev",
+  "csvs": [
+    "reports\\G0.2_human_grading.csv"
+  ],
+  "n_human": 30,
+  "exact_agreement": 1.0,
+  "cohen_kappa": 1.0,
+  "confusion_human_rows_llm_columns": {
+    "correct": {
+      "correct": 27,
+      "partially_correct": 0,
+      "incorrect": 0
+    },
+    "partially_correct": {
+      "correct": 0,
+      "partially_correct": 0,
+      "incorrect": 0
+    },
+    "incorrect": {
+      "correct": 0,
+      "partially_correct": 0,
+      "incorrect": 3
+    }
+  },
+  "direction_overall": {
+    "n": 30,
+    "agree": 30,
+    "llm_more_lenient": 0,
+    "llm_more_strict": 0
+  },
+  "direction_by_slice": {
+    "partial": {
+      "n": 2,
+      "agree": 2,
+      "llm_more_lenient": 0,
+      "llm_more_strict": 0,
+      "questions": [
+        "Q065",
+        "Q070"
+      ]
+    },
+    "wrong_clause": {
+      "n": 3,
+      "agree": 3,
+      "llm_more_lenient": 0,
+      "llm_more_strict": 0,
+      "questions": [
+        "Q004",
+        "Q032",
+        "Q141"
+      ]
+    },
+    "abstention": {
+      "n": 8,
+      "agree": 8,
+      "llm_more_lenient": 0,
+      "llm_more_strict": 0,
+      "questions": [
+        "Q053",
+        "Q127",
+        "Q128",
+        "Q131",
+        "Q132",
+        "Q145",
+        "Q147",
+        "Q149"
+      ]
+    }
+  },
+  "disagreements": [],
+  "blended": {
+    "n": 90,
+    "from_human": 30,
+    "from_llm": 60,
+    "grades": {
+      "correct": 77,
+      "partially_correct": 5,
+      "incorrect": 8
+    },
+    "by_answer_type": {
+      "answered": {
+        "correct": 50,
+        "partially_correct": 5,
+        "incorrect": 7
+      },
+      "redacted": {
+        "correct": 14,
+        "partially_correct": 0,
+        "incorrect": 1
+      },
+      "absent": {
+        "correct": 13,
+        "partially_correct": 0,
+        "incorrect": 0
+      }
+    },
+    "llm_only_grades": {
+      "correct": 77,
+      "partially_correct": 5,
+      "incorrect": 8
+    }
+  }
+}
