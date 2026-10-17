@@ -1,0 +1,25 @@
+{
+  "run_id": "register_dev_v1",
+  "git_sha": "c8212c657e6c71633c3701be9e7c1749c7422804",
+  "git_dirty": false,
+  "config_hash": "0ab1d281a64f74e909ac176492cd154c21998ad6b6055defb2916b1f92ae3872",
+  "model": "gpt-4.1-2025-04-14",
+  "prompt_sha256": "fc7a2d6f2d0edbb947e72dbd508c38168068f4df0fa6d3ef225452a4edab4c31",
+  "parser_version": "2.1.0",
+  "extracted_at": "2026-10-17T18:57:46+00:00",
+  "contracts": 20,
+  "rows": 140,
+  "by_basis": {
+    "stated": 110,
+    "derived": 25,
+    "unknown": 5
+  },
+  "none_values": 15,
+  "validation_fallbacks": 2,
+  "retried_contracts": 8,
+  "tokens_in": 425530,
+  "tokens_out": 15423,
+  "cost_usd": 0.9744,
+  "elapsed_seconds": 132.9,
+  "db": "data\\contract_intel.sqlite"
+}
