@@ -49,7 +49,7 @@ PyMuPDF (not LangChain loaders) -> header/footer removal -> clause tree from num
 
 ## Architecture (V1 design and status)
 
-- Ingestion: PyMuPDF -> header/footer removal -> clause tree -> definitions table (built). Clause-type classification (LLM, fixed CUAD-aligned taxonomy, scored vs CUAD labels): designed, not built, not in the current next steps. Contract register: dev built (see Contract register).
+- Ingestion: PyMuPDF -> header/footer removal -> clause tree -> definitions table (built). Clause-type classification (LLM, fixed CUAD-aligned taxonomy, scored vs CUAD labels): designed, not built; descoped. Contract register: dev built (see Contract register).
 - Storage: SQLite (data/contract_intel.sqlite, includes table contract_register). FAISS IndexFlatIP (exact). rank_bm25 with a contract-aware tokeniser.
 - Query: deterministic routing from the request (1 contract = single, 2 = comparison, 0 = portfolio). Original single-contract design: filter -> dense + BM25 -> RRF -> cross-encoder rerank -> context (heading paths, definitions, amendment notes) -> generate -> validate -> decide. As built (V1): filter -> dense + BM25 -> weighted min-max fusion (no reranker) -> top-5 units with heading paths -> generate -> validate -> decide; definitions in context (G2) and amendment notes are descoped.
 - Retrieval unit != citation unit. Citations are always a real clause node.
@@ -187,7 +187,7 @@ Every PR: ruff, mypy (core), unit tests (parser golden tests), integration test 
 
 ## Descoped (do not build; list as future work)
 
-G1 parent context, G2 definition expansion, R5 alternative embedding, synthetic amendments, further grading rounds, nightly generation eval, CI generation smoke test, second live G0.3 run, full manual register review, UI, auth. Possible later, each benchmarked offline first: an absence-only judge (caught Q009 and Q015 with 0 false blocks), or a judge given all evidence units (might catch Q010 and Q107, not Q143).
+G1 parent context, G2 definition expansion, R5 alternative embedding, synthetic amendments, clause-type classification (designed, not built; not needed for any evaluated path), further grading rounds, nightly generation eval, CI generation smoke test, second live G0.3 run, full manual register review, UI, auth. Possible later, each benchmarked offline first: an absence-only judge (caught Q009 and Q015 with 0 false blocks), or a judge given all evidence units (might catch Q010 and Q107, not Q143).
 
 ## Not in V1
 
