@@ -897,92 +897,106 @@ It was written blind: no grader grade, reasoning or group label in the file. The
 - 2 the grader marked correct although no cited clause is a gold clause;
 - 5 random grader-correct controls (seed 20261017).
 
-Ras graded all 17: 11 correct, 3 partially_correct (Q009, Q015, Q063) and 3 incorrect (Q010,
-Q098, Q143).
+Final grades: 7 correct, 6 partially_correct (Q009, Q014, Q043, Q063, Q135, Q142) and 4
+incorrect (Q010, Q015, Q098, Q143).
 
-**Amended 17 Oct 2026.** Ras changed three grades after the first round-2 analysis (commit
-ecbbd3c), where the original grades contradicted the rows shown:
+## Grading history (blind grades, then two amendments)
 
-| Question | Original grade | Amended grade | Ras's reason |
+**Blind grades.** The first grades were given without seeing the grader (commit ecbbd3c).
+
+**Amendment 1** (commit 2390099): three grades contradicted the row shown.
+
+| Question | Blind grade | Amended | Ras's reason |
 |---|---|---|---|
 | Q010 | correct | incorrect | wrong C004 notice period, cites non-gold clause |
 | Q143 | correct | incorrect | wrong instalment amount, cites non-gold clause |
 | Q015 | correct | partially_correct | one side of comparison missing, same as Q009 |
 
-The figures below use the amended grades. The script is `evaluation/human_agreement.py`, and it
-writes `evaluation/results/G0.2_dev_human_agreement_{round1,round2,combined}.json`.
+**Amendment 2** (this commit): made after reviewing the grader's grades and reasons, where Ras
+now agrees with the grader.
+
+| Question | Before | Amended | Reason |
+|---|---|---|---|
+| Q015 | partially_correct | incorrect | false claim that C014 governing law is not stated; it is California |
+| Q014 | correct | partially_correct | omits that C014 caps only E.piphany's liability and C017 caps only M&I's total liability |
+| Q043 | correct | partially_correct | omits the exception preserving either party's right to seek injunctions |
+| Q135 | correct | partially_correct | omits the condition that Integra must pay PcoMed all amounts due for those sales |
+| Q142 | correct | partially_correct | omits that availability is measured at the point of departure from M&I's communications controller |
+
+For Q014, Q043, Q135 and Q142 the change was applied only where the gold answer contains the
+omitted qualifier. All four do, and none of the four system answers or cited quotes contains
+it, so all four changed and none were left.
 
 ## Agreement with the pinned grader (gpt-5.5-2026-04-23)
 
-| | n | Exact agreement | Cohen's kappa |
-|---|---|---|---|
-| Round 1 | 30 | 1.000 | 1.000 |
-| Round 2 | 17 | 0.647 (11/17) | 0.440 |
-| Rounds 1+2 | 47 | 0.872 (41/47) | 0.670 |
+| Grades used | Round 2 (n=17) exact / kappa | Rounds 1+2 (n=47) exact / kappa |
+|---|---|---|
+| Blind (as first given) | 0.529 / 0.227 | 0.830 / 0.514 |
+| After amendment 1 (factual slips fixed) | 0.647 / 0.440 | 0.872 / 0.670 |
+| **Final, after amendment 2** | **0.941 / 0.911** | **0.979 / 0.951** |
 
-Round 2 is not a random sample: 12 of its 17 rows were chosen because the grader called them
-non-correct or wrong-clause, so agreement there is expected to be lower than on a random draw.
+**Which figure measures the grader.** The final figure measures agreement with Ras's
+adjudicated grades. Amendment 2 was made after seeing the grader's reasons, so it is not an
+independent test of the grader; it partly agrees by construction. The independent evidence
+is:
 
-Confusion, rounds 1+2 (rows Ras, columns grader):
+- **Round 1:** 30 random questions graded blind, 30/30 agreement.
+- **Round 2, amendment 1 (exact 0.647, kappa 0.440):** the blind round-2 grades corrected only
+  for factual slips. Here the grader was consistently one step stricter on partial answers.
+
+Ras has since accepted the grader's stricter partial-answer standard, so that policy gap is
+closed by decision, not by measurement. Round 2 is not a random sample either: 12 of its 17
+rows were chosen as grader non-correct or wrong-clause cases.
+
+Final confusion, rounds 1+2 (rows Ras, columns grader):
 
 | | Grader correct | Grader partial | Grader incorrect |
 |---|---|---|---|
-| Ras correct | 34 | 4 | 0 |
-| Ras partial | 0 | 1 | 2 |
-| Ras incorrect | 0 | 0 | 6 |
+| Ras correct | 34 | 0 | 0 |
+| Ras partial | 0 | 5 | 1 |
+| Ras incorrect | 0 | 0 | 7 |
 
 Round 2 alone (rows Ras, columns grader):
 
-- Ras correct: 7 / 4 / 0
-- Ras partial: 0 / 1 / 2
-- Ras incorrect: 0 / 0 / 3
+- Ras correct: 7 / 0 / 0
+- Ras partial: 0 / 5 / 1
+- Ras incorrect: 0 / 0 / 4
 
-### All 6 disagreements (all in round 2)
+### Remaining disagreement (1)
 
 | Question | Ras | Grader | Ras's reason | Grader's reason |
 |---|---|---|---|---|
-| Q014 | correct | partial | matches gold answer and gold clause | amounts and periods right; omits that C014 caps only E.piphany's and C017 only M&I's liability |
-| Q015 | partial | incorrect | one side of comparison missing, same as Q009 | C006 New Jersey right; says C014's governing law is not stated instead of California |
-| Q043 | correct | partial | matches gold answer and gold clause | court and payment points right; omits the injunction carve-out |
-| Q063 | partial | incorrect | abstained on redacted question; should cite the clause and say the value is redacted | abstains and does not identify the information as redacted |
-| Q135 | correct | partial | matches gold answer and gold clause | 18 months and the breach exception right; omits the payment condition |
-| Q142 | correct | partial | matches gold answer and gold clause | 97.5% and calendar month right; omits the measurement point |
+| Q063 | partially_correct | incorrect | abstained on redacted question; should cite the clause and say the value is redacted | the gold answer states the Datec contact details are redacted, while the system merely abstains and does not identify the information as redacted |
 
-### Lenient or strict relative to Ras
+### Lenient or strict relative to Ras (final grades)
 
-The grader is never more lenient than Ras: in all 6 disagreements it is one step stricter.
+The grader is never more lenient than Ras.
 
 | Slice (rounds 1+2) | n | Agree | Grader stricter | Grader more lenient |
 |---|---|---|---|---|
-| (a) Partial answers (status partially_answered, or either grade partial) | 11 | 5 | 6 | 0 |
+| (a) Partial answers (status partially_answered, or either grade partial) | 11 | 10 | 1 (Q063) | 0 |
 | (b) Wrong-clause citations (cites clauses, none is gold) | 6 | 6 | 0 | 0 |
 | (c) Abstentions (status insufficient_evidence) | 12 | 11 | 1 (Q063) | 0 |
 
-- **(a) Partial answers.** The grader is stricter. It marks an answer partial when it omits a
-  qualifier or exception (Q014, Q043, Q135, Q142), where Ras accepts it as correct. It also
-  marks incorrect the answers Ras calls partial (Q015: one side of a comparison missing;
-  Q063). This is one consistent policy difference, a one-step offset at the partial
-  boundary, not noise. Settle it in the grader prompt by deciding whether omitted
-  qualifiers make an answer partial and whether a missing comparison side is partial or
-  incorrect. Until then, read the grader's grades as a stricter scale.
-- **(b) Wrong-clause citations.** Full agreement (6 of 6). The grader catches answers that cite
-  a non-gold clause with a wrong value (Q010, Q143). The leniency the old grader showed on
-  G0.1's Q107 is not present.
-- **(c) Abstentions.** Agreement on 11 of 12. Both treat the absent abstentions as correct and
-  the retrieval-miss abstentions (Q053, Q098, Q127, Q128) as incorrect. They differ only on
-  how much to penalise abstaining on a redacted question (Q063: partial vs incorrect).
+- **(a) Partial answers.** The grader and Ras now apply the same standard: an answer that omits
+  a qualifier stated in the gold answer is partial. On the blind grades the grader was
+  stricter here (6 of 11 one step stricter), which Ras has accepted.
+- **(b) Wrong-clause citations.** Full agreement. Answers that cite a non-gold clause with a
+  wrong value (Q010, Q143) are incorrect for both.
+- **(c) Abstentions.** They agree on 11 of 12. The only difference is the severity of
+  abstaining on a redacted question (Q063: partial for Ras, incorrect for the grader).
 
 ## G0.2_dev correctness: Ras's grades for all 47 hand-graded rows, grader for the other 43
 
 | G0.2_dev (run 1) | n | Correct | Partial | Incorrect |
 |---|---|---|---|---|
-| All | 90 | 81 (90.0%) | 3 | 6 |
-| Answered | 62 | 54 | 2 | 6 |
+| All | 90 | 77 (85.6%) | 6 | 7 |
+| Answered | 62 | 50 | 5 | 7 |
 | Redacted | 15 | 14 | 1 | 0 |
 | Absent | 13 | 13 | 0 | 0 |
 | All, grader only (for reference) | 90 | 77 (85.6%) | 5 | 8 |
 
-- **Agreement on the hand-graded rows:** exact 0.87, kappa 0.67 across 47 rows.
-- **Where the gap comes from:** the difference from grader-only (81 vs 77 correct) is the
-  grader's stricter partial-answer calls: 4 correct-vs-partial and 2 partial-vs-incorrect.
+- **Agreement on the hand-graded rows (final grades):** exact 0.98, kappa 0.95 across 47 rows.
+  This figure is adjudicated (see above). The blind round-1 figure is 30/30.
+- **Blended vs grader-only:** they differ only on Q063 (partial vs incorrect).
 - **Dev only.** The test split has not been run.

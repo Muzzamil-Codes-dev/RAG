@@ -5,37 +5,37 @@
     "reports\\G0.2_human_grading_round2.csv"
   ],
   "n_human": 47,
-  "exact_agreement": 0.8723404255319149,
-  "cohen_kappa": 0.6697892271662764,
+  "exact_agreement": 0.9787234042553191,
+  "cohen_kappa": 0.951396070320579,
   "confusion_human_rows_llm_columns": {
     "correct": {
       "correct": 34,
-      "partially_correct": 4,
+      "partially_correct": 0,
       "incorrect": 0
     },
     "partially_correct": {
       "correct": 0,
-      "partially_correct": 1,
-      "incorrect": 2
+      "partially_correct": 5,
+      "incorrect": 1
     },
     "incorrect": {
       "correct": 0,
       "partially_correct": 0,
-      "incorrect": 6
+      "incorrect": 7
     }
   },
   "direction_overall": {
     "n": 47,
-    "agree": 41,
+    "agree": 46,
     "llm_more_lenient": 0,
-    "llm_more_strict": 6
+    "llm_more_strict": 1
   },
   "direction_by_slice": {
     "partial": {
       "n": 11,
-      "agree": 5,
+      "agree": 10,
       "llm_more_lenient": 0,
-      "llm_more_strict": 6,
+      "llm_more_strict": 1,
       "questions": [
         "Q009",
         "Q014",
@@ -87,45 +87,6 @@
   },
   "disagreements": [
     {
-      "question_id": "Q014",
-      "category": "comparison",
-      "answer_type": "answered",
-      "system_status": "answered",
-      "human": "correct",
-      "llm": "partially_correct",
-      "human_reason": "matches gold answer and gold clause",
-      "llm_reason": "The system correctly states the measurement amounts and periods for C014 and C017, but omits the gold answer's material point that C014 caps only E.piphany's liability and C017 caps only M&I's total liability.",
-      "slices": [
-        "partial"
-      ]
-    },
-    {
-      "question_id": "Q015",
-      "category": "comparison",
-      "answer_type": "answered",
-      "system_status": "partially_answered",
-      "human": "partially_correct",
-      "llm": "incorrect",
-      "human_reason": "one side of comparison missing, same as Q009",
-      "llm_reason": "The system correctly identifies C006 as governed by New Jersey law, but it incorrectly says C014's governing law is not stated instead of identifying California law.",
-      "slices": [
-        "partial"
-      ]
-    },
-    {
-      "question_id": "Q043",
-      "category": "multi_clause",
-      "answer_type": "answered",
-      "system_status": "answered",
-      "human": "correct",
-      "llm": "partially_correct",
-      "human_reason": "matches gold answer and gold clause",
-      "llm_reason": "The system correctly states the exclusive Tel-Aviv-Jaffa District courts and that NICE may not stop payments, but it omits the gold answer's exception preserving either party's right to seek injunctions before the competent court.",
-      "slices": [
-        "partial"
-      ]
-    },
-    {
       "question_id": "Q063",
       "category": "no_answer",
       "answer_type": "redacted",
@@ -138,32 +99,6 @@
         "partial",
         "abstention"
       ]
-    },
-    {
-      "question_id": "Q135",
-      "category": "numeric",
-      "answer_type": "answered",
-      "system_status": "answered",
-      "human": "correct",
-      "llm": "partially_correct",
-      "human_reason": "matches gold answer and gold clause",
-      "llm_reason": "The system correctly states the eighteen-month sell-off period and the exception for Integra's breach of Sections 5 or 8, but omits the gold answer's condition that Integra must pay PcoMed all amounts due for those sales.",
-      "slices": [
-        "partial"
-      ]
-    },
-    {
-      "question_id": "Q142",
-      "category": "numeric",
-      "answer_type": "answered",
-      "system_status": "answered",
-      "human": "correct",
-      "llm": "partially_correct",
-      "human_reason": "matches gold answer and gold clause",
-      "llm_reason": "The system correctly states the 97.5% minimum and calendar-month measurement, including the Customer-prescribed time, but omits that availability is measured at the point of departure from M&I's communications controller.",
-      "slices": [
-        "partial"
-      ]
     }
   ],
   "blended": {
@@ -171,15 +106,15 @@
     "from_human": 47,
     "from_llm": 43,
     "grades": {
-      "correct": 81,
-      "partially_correct": 3,
-      "incorrect": 6
+      "correct": 77,
+      "partially_correct": 6,
+      "incorrect": 7
     },
     "by_answer_type": {
       "answered": {
-        "correct": 54,
-        "partially_correct": 2,
-        "incorrect": 6
+        "correct": 50,
+        "partially_correct": 5,
+        "incorrect": 7
       },
       "redacted": {
         "correct": 14,
