@@ -1,6 +1,7 @@
 """Build the contract register for the dev contracts (no hold-out register yet).
 
-    uv run python scripts/build_register.py experiments/configs/register_v1.yaml \n        --run-id register_dev_v1
+    uv run python scripts/build_register.py experiments/configs/register_v1.yaml \
+        --run-id register_dev_v1
 
 Extracts the 7 register fields per contract with the generator model (see
 contract_intel.ingestion.register), stores them in SQLite (table contract_register) and
