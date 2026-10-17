@@ -837,3 +837,51 @@ generation.
 - **G0.2 stays retained.** Current hand-grading sample: `reports/G0.2_human_grading.csv`.
   Superseded: `reports/G0.1_human_grading.SUPERSEDED.csv` and
   `reports/G0_human_grading.SUPERSEDED.csv`, all with the same 30 questions.
+
+---
+
+# Hand grading of G0.2 (17 Oct 2026)
+
+Ras graded the 30-question sample in `reports/G0.2_human_grading.csv` (columns `human_grade`
+and `human_notes`; the file never contained the LLM grade). The sample comes from
+`G0.2_dev` (run 1): 21 answered, 4 redacted and 5 absent questions.
+
+- **Ras's grades:** 27 correct, 3 incorrect. Q053, Q127 and Q128 were marked "false abstention:
+  answerable question, system returned insufficient_evidence (retrieval miss)".
+- **Grader checked:** pinned `gpt-5.5-2026-04-23`, the grades stored in G0.2_dev.
+- **Script and output:** `evaluation/human_agreement.py`, writing
+  `evaluation/results/G0.2_dev_human_agreement.json`.
+
+## Agreement with the pinned LLM grader
+
+| | LLM correct | LLM partial | LLM incorrect |
+|---|---|---|---|
+| Ras correct | 27 | 0 | 0 |
+| Ras partial | 0 | 0 | 0 |
+| Ras incorrect | 0 | 0 | 3 |
+
+- **Agreement:** exact 30/30 (1.00), Cohen's kappa 1.00, no disagreements. On this sample the
+  grader is neither lenient nor strict relative to Ras.
+- **Small sample:** the 95% Clopper-Pearson lower bound on exact agreement is 0.88.
+- **Untested boundary:** neither Ras nor the grader gave any partial grade in the sample, and
+  only 3 of the grader's 13 non-correct G0.2_dev grades are in it (Q053, Q127, Q128). So
+  agreement on the partial vs correct and partial vs incorrect boundaries is untested. The
+  wrong-clause leniency seen on G0.1's Q107 is also outside the sample.
+
+## G0.2 correctness
+
+Ras's grade is used for the 30 sampled questions and the pinned grader for the other 60.
+
+| G0.2_dev (run 1) | n | Correct | Partial | Incorrect |
+|---|---|---|---|---|
+| All | 90 | 77 (85.6%) | 5 | 8 |
+| Answered | 62 | 50 | 5 | 7 |
+| Redacted | 15 | 14 | 0 | 1 |
+| Absent | 13 | 13 | 0 | 0 |
+
+- **Grader agreement on the human-graded sample:** 30/30 (kappa 1.00, lower bound 0.88), with no
+  partials in the sample.
+- **Blended vs grader-only:** because agreement is perfect, the blended counts equal the
+  grader-only counts.
+- **Run-to-run spread:** grader-only, run 2 (G0.2_dev_rerun) scores 79/5/6.
+- **Dev only.** These are development figures; the test split has not been run.
