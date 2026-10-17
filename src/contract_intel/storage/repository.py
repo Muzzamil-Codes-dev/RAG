@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from importlib.resources import files
+from typing import Any
 
 from contract_intel.domain.models import Clause, Contract, Definition, Document
 
@@ -89,3 +90,40 @@ class ContractRepository:
             (contract_id,),
         )
         return [Definition.model_validate(dict(r)) for r in rows]
+
+    def save_register(
+        self,
+        contract_id: str,
+        rows: list[dict[str, Any]],
+        provenance: dict[str, Any] | None = None,
+    ) -> None:
+        """Replace the register rows for one contract in one transaction."""
+        prov = provenance or {}
+        with self._conn:
+            self._conn.execute(
+                "DELETE FROM contract_register WHERE contract_id = ?", (contract_id,)
+            )
+            self._conn.executemany(
+                "INSERT INTO contract_register VALUES (:contract_id, :field, :value, :basis,"
+                " :clause_id, :quote, :page, :validation, :model, :prompt_sha256,"
+                " :parser_version, :extracted_at)",
+                [
+                    {
+                        "contract_id": contract_id,
+                        **r,
+                        "model": prov.get("model"),
+                        "prompt_sha256": prov.get("prompt_sha256"),
+                        "parser_version": prov.get("parser_version"),
+                        "extracted_at": prov.get("extracted_at"),
+                    }
+                    for r in rows
+                ],
+            )
+
+    def get_register(self, contract_id: str | None = None) -> list[dict[str, Any]]:
+        sql = "SELECT * FROM contract_register"
+        args: tuple[str, ...] = ()
+        if contract_id is not None:
+            sql += " WHERE contract_id = ?"
+            args = (contract_id,)
+        return [dict(r) for r in self._conn.execute(sql + " ORDER BY contract_id, field", args)]

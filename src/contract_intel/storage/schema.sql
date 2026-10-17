@@ -42,3 +42,21 @@ CREATE TABLE IF NOT EXISTS definitions (
     source_clause_id TEXT NOT NULL,
     PRIMARY KEY (contract_id, term, source_clause_id)
 );
+
+-- Contract register (7 fields per contract). No foreign key to contracts: the register is
+-- built from the parsed JSON and may be (re)built independently of the ingestion tables.
+CREATE TABLE IF NOT EXISTS contract_register (
+    contract_id    TEXT NOT NULL,
+    field          TEXT NOT NULL,
+    value          TEXT NOT NULL,
+    basis          TEXT NOT NULL CHECK (basis IN ('stated', 'derived', 'unknown')),
+    clause_id      TEXT NOT NULL,
+    quote          TEXT NOT NULL,
+    page           INTEGER,
+    validation     TEXT NOT NULL DEFAULT '',
+    model          TEXT,
+    prompt_sha256  TEXT,
+    parser_version TEXT,
+    extracted_at   TEXT,
+    PRIMARY KEY (contract_id, field)
+);

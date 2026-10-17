@@ -1,0 +1,16 @@
+# Contract register v1: 7 fields per dev contract, extracted from the parsed clauses (parser
+# 2.1.0) by the generator model. Dev only; the hold-out register is not built yet.
+run_name: register_v1
+split: dev
+extractor:
+  provider: openai
+  model: gpt-4.1-2025-04-14       # the generator model (non-reasoning, strict schema)
+  temperature: 0
+  seed: 20261017
+  max_tokens: 4000
+  prompt: src/contract_intel/ingestion/prompts/register_v1.md
+  price_in_per_mtok: 2.0
+  price_out_per_mtok: 8.0
+spotcheck:
+  sample: 10
+  seed: 20261017
