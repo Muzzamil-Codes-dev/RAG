@@ -1,0 +1,204 @@
+{
+  "absent_top_scores": {
+    "Q124": {
+      "corpus": 0.9709173988014634,
+      "within": 1.0
+    },
+    "Q125": {
+      "corpus": 0.8664769121832127,
+      "within": 0.9606604985680496
+    },
+    "Q126": {
+      "corpus": 0.8474696977431413,
+      "within": 0.9418752854983323
+    }
+  },
+  "chunks": {
+    "max_tokens": 512,
+    "over_token_limit": 0,
+    "over_token_limit_ids": [],
+    "total": 196
+  },
+  "corpus": {
+    "by_category": {
+      "clause_number": {
+        "full_recall@5": null,
+        "mrr": 1.0,
+        "n": 5,
+        "recall@1": 1.0,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "exact": {
+        "full_recall@5": null,
+        "mrr": 0.5900000000000001,
+        "n": 5,
+        "recall@1": 0.4,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "multi_clause": {
+        "full_recall@5": 0.8571428571428571,
+        "mrr": 0.7619047619047619,
+        "n": 7,
+        "recall@1": 0.42857142857142855,
+        "recall@10": 1.0,
+        "recall@1500tok": 0.9523809523809524,
+        "recall@5": 0.9047619047619048
+      },
+      "negation": {
+        "full_recall@5": null,
+        "mrr": 0.8333333333333334,
+        "n": 3,
+        "recall@1": 0.6666666666666666,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "no_answer": {
+        "full_recall@5": null,
+        "mrr": 1.0,
+        "n": 4,
+        "recall@1": 1.0,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "numeric": {
+        "full_recall@5": null,
+        "mrr": 0.8444444444444444,
+        "n": 15,
+        "recall@1": 0.7333333333333333,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "paraphrase": {
+        "full_recall@5": null,
+        "mrr": 0.4952127659574468,
+        "n": 6,
+        "recall@1": 0.3333333333333333,
+        "recall@10": 0.8333333333333334,
+        "recall@1500tok": 0.6666666666666666,
+        "recall@5": 0.8333333333333334
+      }
+    },
+    "citation_resolvability@5": {
+      "hits": 46,
+      "share": 0.7391304347826086
+    },
+    "distractor_retrieved@5": {
+      "n": 2,
+      "rate": 1.0
+    },
+    "overall": {
+      "full_recall@5": 0.8571428571428571,
+      "mrr": 0.7871394799054373,
+      "n": 45,
+      "recall@1": 0.6444444444444445,
+      "recall@10": 0.9777777777777777,
+      "recall@1500tok": 0.9481481481481481,
+      "recall@5": 0.962962962962963
+    }
+  },
+  "queries_normalised": 0,
+  "scored_units": 51,
+  "units": 54,
+  "unmapped_evidence": {},
+  "unscored_answered": [],
+  "within": {
+    "by_category": {
+      "clause_number": {
+        "full_recall@5": null,
+        "mrr": 1.0,
+        "n": 5,
+        "recall@1": 1.0,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "comparison": {
+        "full_recall@5": null,
+        "mrr": 0.8055555555555555,
+        "n": 6,
+        "recall@1": 0.6666666666666666,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "exact": {
+        "full_recall@5": null,
+        "mrr": 0.725,
+        "n": 5,
+        "recall@1": 0.6,
+        "recall@10": 1.0,
+        "recall@1500tok": 0.8,
+        "recall@5": 0.8
+      },
+      "multi_clause": {
+        "full_recall@5": 0.8571428571428571,
+        "mrr": 1.0,
+        "n": 7,
+        "recall@1": 0.7619047619047619,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 0.9523809523809524
+      },
+      "negation": {
+        "full_recall@5": null,
+        "mrr": 1.0,
+        "n": 3,
+        "recall@1": 1.0,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "no_answer": {
+        "full_recall@5": null,
+        "mrr": 1.0,
+        "n": 4,
+        "recall@1": 1.0,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "numeric": {
+        "full_recall@5": null,
+        "mrr": 1.0,
+        "n": 15,
+        "recall@1": 1.0,
+        "recall@10": 1.0,
+        "recall@1500tok": 1.0,
+        "recall@5": 1.0
+      },
+      "paraphrase": {
+        "full_recall@5": null,
+        "mrr": 0.5949074074074074,
+        "n": 6,
+        "recall@1": 0.5,
+        "recall@10": 1.0,
+        "recall@1500tok": 0.6666666666666666,
+        "recall@5": 0.6666666666666666
+      }
+    },
+    "citation_resolvability@5": {
+      "hits": 51,
+      "share": 0.7450980392156863
+    },
+    "distractor_retrieved@5": {
+      "n": 2,
+      "rate": 1.0
+    },
+    "overall": {
+      "full_recall@5": 0.8571428571428571,
+      "mrr": 0.9025054466230937,
+      "n": 51,
+      "recall@1": 0.8300653594771242,
+      "recall@10": 1.0,
+      "recall@1500tok": 0.9411764705882353,
+      "recall@5": 0.9346405228758169
+    }
+  }
+}

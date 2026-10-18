@@ -1,0 +1,163 @@
+{
+  "retrieval": {
+    "within": {
+      "full_recall@5": 0.8571428571428571,
+      "mrr": 0.9025054466230937,
+      "n": 51,
+      "recall@1": 0.8300653594771242,
+      "recall@10": 1.0,
+      "recall@1500tok": 0.9411764705882353,
+      "recall@5": 0.9346405228758169
+    },
+    "corpus": {
+      "full_recall@5": 0.8571428571428571,
+      "mrr": 0.7871394799054373,
+      "n": 45,
+      "recall@1": 0.6444444444444445,
+      "recall@10": 0.9777777777777777,
+      "recall@1500tok": 0.9481481481481481,
+      "recall@5": 0.962962962962963
+    }
+  },
+  "generation": {
+    "overall": {
+      "abstained_by_validation": 0,
+      "abstention_rate": 0.09803921568627451,
+      "citation_precision": 1.0,
+      "citation_precision_lenient": 1.0,
+      "citation_recall": 0.9305555555555555,
+      "citation_recall_lenient": 0.9305555555555555,
+      "cost_usd": 0.3475,
+      "gold_all_in_evidence": 0.9166666666666666,
+      "gold_in_evidence": 0.9375,
+      "grades": {
+        "correct": 45,
+        "incorrect": 4,
+        "partially_correct": 2
+      },
+      "latency_ms_mean": 1375.8764705882352,
+      "n": 51,
+      "numeric_pass_first": 0.9803921568627451,
+      "quote_validity_first": 0.9827586206896551,
+      "retry_rate": 0.0392156862745098,
+      "schema_success_first": 1.0,
+      "tokens_in": 138078,
+      "tokens_out": 8915
+    },
+    "by_answer_type": {
+      "absent": {
+        "abstained_by_validation": 0,
+        "abstention_rate": 0.6666666666666666,
+        "citation_precision": null,
+        "citation_precision_lenient": null,
+        "citation_recall": null,
+        "citation_recall_lenient": null,
+        "cost_usd": 0.0276,
+        "gold_all_in_evidence": null,
+        "gold_in_evidence": null,
+        "grades": {
+          "correct": 2,
+          "incorrect": 1,
+          "partially_correct": 0
+        },
+        "latency_ms_mean": 1554.3333333333333,
+        "n": 3,
+        "numeric_pass_first": 1.0,
+        "quote_validity_first": 1.0,
+        "retry_rate": 0.3333333333333333,
+        "schema_success_first": 1.0,
+        "tokens_in": 11434,
+        "tokens_out": 587
+      },
+      "answered": {
+        "abstained_by_validation": 0,
+        "abstention_rate": 0.06818181818181818,
+        "citation_precision": 1.0,
+        "citation_precision_lenient": 1.0,
+        "citation_recall": 0.9242424242424242,
+        "citation_recall_lenient": 0.9242424242424242,
+        "cost_usd": 0.2966,
+        "gold_all_in_evidence": 0.9090909090909091,
+        "gold_in_evidence": 0.9318181818181818,
+        "grades": {
+          "correct": 39,
+          "incorrect": 3,
+          "partially_correct": 2
+        },
+        "latency_ms_mean": 1400.3113636363635,
+        "n": 44,
+        "numeric_pass_first": 0.9772727272727273,
+        "quote_validity_first": 0.9811320754716981,
+        "retry_rate": 0.022727272727272728,
+        "schema_success_first": 1.0,
+        "tokens_in": 116486,
+        "tokens_out": 7948
+      },
+      "redacted": {
+        "abstained_by_validation": 0,
+        "abstention_rate": 0.0,
+        "citation_precision": 1.0,
+        "citation_precision_lenient": 1.0,
+        "citation_recall": 1.0,
+        "citation_recall_lenient": 1.0,
+        "cost_usd": 0.0234,
+        "gold_all_in_evidence": 1.0,
+        "gold_in_evidence": 1.0,
+        "grades": {
+          "correct": 4,
+          "incorrect": 0,
+          "partially_correct": 0
+        },
+        "latency_ms_mean": 973.25,
+        "n": 4,
+        "numeric_pass_first": 1.0,
+        "quote_validity_first": 1.0,
+        "retry_rate": 0.0,
+        "schema_success_first": 1.0,
+        "tokens_in": 10158,
+        "tokens_out": 380
+      }
+    },
+    "abstention": {
+      "absent": 3,
+      "abstained": 5,
+      "false_abstentions": 3,
+      "missed_abstentions": 1,
+      "precision": 0.4,
+      "recall": 0.6666666666666666,
+      "redacted_abstained": 0
+    },
+    "redacted_handled": {
+      "handled": 4,
+      "n": 4
+    }
+  },
+  "portfolio": {
+    "Q134": {
+      "correct": 0,
+      "of": 5,
+      "template": null,
+      "rejected_template": {
+        "fits": false,
+        "field": "governing_law",
+        "operator": "list",
+        "value": "",
+        "reasons": [
+          "no register query template fits the question"
+        ]
+      }
+    }
+  },
+  "cost_usd": {
+    "generation": 0.3475,
+    "grading": 0.2164,
+    "portfolio": 0.0013
+  },
+  "git_sha": "e7cd0eb1ffc6da0a7657a9f96059776585d31e59",
+  "config_hash": "b78195ea8013be9811dba7110e9fde4ab64368c2e4661cda65dc08faa32e09bf",
+  "caveats": [
+    "test abstention rests on 3 absent questions: indicative only",
+    "correctness is LLM-graded (pinned grader), not hand-graded",
+    "portfolio route refuses 'subset and the rest' questions (LIMITATIONS §12)"
+  ]
+}

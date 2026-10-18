@@ -1,0 +1,20 @@
+{
+  "run_id": "final_v1/retrieval",
+  "git_sha": "e7cd0eb1ffc6da0a7657a9f96059776585d31e59",
+  "git_dirty": false,
+  "config_hash": "9fc4369cfed1f89d0d0c196ccbf096bf0d122e6647dbec47a2c8a038cef2cfb4",
+  "index_version": "parser-2.1.0-f1467bf4ce9f2ba842729f7f5826f3c183f6049f602c802e2e61673c2592de3e",
+  "model": "BAAI/bge-base-en-v1.5",
+  "model_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+  "dataset": "gold",
+  "split": "test",
+  "final": true,
+  "contracts": [
+    "C007",
+    "C011",
+    "C015",
+    "C022",
+    "C024"
+  ],
+  "elapsed_seconds": 120.0
+}

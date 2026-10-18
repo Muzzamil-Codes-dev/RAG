@@ -1,0 +1,62 @@
+{
+  "Q134": {
+    "template": null,
+    "rejected_template": {
+      "fits": false,
+      "field": "governing_law",
+      "operator": "list",
+      "value": "",
+      "reasons": [
+        "no register query template fits the question"
+      ]
+    },
+    "answer": {
+      "status": "insufficient_evidence",
+      "answer": "",
+      "claims": [],
+      "missing_information": "No register query template fits this question."
+    },
+    "rows": [],
+    "score": {
+      "question_id": "Q134",
+      "scope": [
+        "C007",
+        "C011",
+        "C015",
+        "C022",
+        "C024"
+      ],
+      "returned": [],
+      "per_contract": [
+        {
+          "contract_id": "C007",
+          "correct": false,
+          "reason": "not returned by the route"
+        },
+        {
+          "contract_id": "C011",
+          "correct": false,
+          "reason": "not returned by the route"
+        },
+        {
+          "contract_id": "C015",
+          "correct": false,
+          "reason": "not returned by the route"
+        },
+        {
+          "contract_id": "C022",
+          "correct": false,
+          "reason": "not returned by the route"
+        },
+        {
+          "contract_id": "C024",
+          "correct": false,
+          "reason": "not returned by the route"
+        }
+      ],
+      "correct": 0,
+      "of": 5
+    },
+    "cost_usd": 0.00127
+  }
+}

@@ -309,17 +309,48 @@ Accepting and writing down limits is part of production work. Ours:
 - **Small dataset:** 25 contracts, 90 dev questions. The noise band is wide; we only claim differences that beat it.
 - **CPU-only:** reranking latency measured on CPU (6 threads on a 12-logical-core machine) with no GPU; a GPU would change the cost side of R4, not the quality side.
 
-**What it means going forward:** final test numbers will be reported with these caveats, and none of these are fixed by tuning on test.
+**What it means going forward:** the final test numbers (Part 9) are reported with these caveats, and none of these were fixed by tuning on test.
 
 ---
 
-## Part 9. What's left (slimmed scope)
+## Part 9. Final test results (the one `--final` run)
 
-1. **Contract register (built for dev, being checked):** 7 fields per contract (counterparty, effective date, expiry, renewal type, termination notice, liability cap, governing law), each with source clause, stated/derived flag and a substring-checked quote; "unknown" and "none" allowed. 140 rows for $0.97. A 10-value hand spot-check and 3 portfolio questions are being reviewed. Portfolio questions are answered by SQL over the register, never by top-k retrieval, because retrieval can't count across 25 documents reliably.
-2. **Hold-out register,** built blind, for the one test portfolio question.
-3. **LangGraph + FastAPI:** three routes (single, comparison, portfolio) and the retry loop; `/ask` and `/health`.
-4. **Logging, Docker, basic CI** (lint, types, unit tests, mocked integration test, retrieval eval vs baseline).
-5. **One `--final` test run,** README, demo.
+The test split was run exactly once, on 18 Oct 2026, at commit e7cd0eb on a clean tree with the freeze hash checked. It ran as a detached process with a status file. Nothing was changed afterwards and it will not be re-run. Full report: reports/FINAL_test_results.md.
+
+| | Dev | Test |
+|-|-|-|
+| Within-contract R@5 / MRR / R@1 | 0.926 / 0.823 / 0.722 | 0.935 / 0.903 / 0.830 |
+| Corpus-wide R@5 / R@10 | 0.849 / 0.877 (20 contracts) | 0.963 / 0.978 (5 contracts) |
+| Correct / partial / incorrect (grader) | 77 / 5 / 8 of 90 (85.6%) | 45 / 2 / 4 of 51 (88.2%) |
+| Citation precision / recall | 0.900 / 0.827 | 1.000 / 0.931 |
+| Quote validity (first attempt) | 0.978 | 0.983 |
+| Abstention precision / recall (absent only) | 0.72 / 1.00 (13 absent) | 0.40 / 0.67 (3 absent) |
+| Redacted handled | 13 / 15 | 4 / 4 |
+| Portfolio | Q153 refused, Q154 and Q155 1.0 | Q134 refused (0/5) |
+
+**What the test run shows.**
+- Test correctness (88.2%, 95% CI 0.77 to 0.95) is consistent with dev (85.6%, CI 0.77 to 0.91). The intervals overlap almost entirely, so the right claim is "the dev numbers held up", not "it got better".
+- The failure pattern is the same as dev:
+  - All 3 false abstentions (Q017, Q092, Q096) are retrieval misses, with the gold clause at rank 8 or 9. The generator correctly refused to answer from evidence that didn't contain the answer. That is a safe failure.
+  - The 2 partials are omitted details or qualifiers.
+  - Q134 fails on the known "subset and the rest" template refusal (LIMITATIONS §12). That limitation was recorded on dev and deliberately not patched.
+- **The one dangerous failure is Q125.** The question asks about a value the contract doesn't contain. The absence rule caught the first attempt, but on retry the model answered with a related formula from a neighbouring clause, marked partially_answered, and that passed every check. It belongs to the same family as the "supported but wrong-source" answers (LIMITATIONS §11).
+
+**Caveats.**
+- 51 questions over 5 contracts: one question moves correctness by 2 points.
+- Abstention rests on 3 absent questions, so it is indicative only.
+- The grader was validated against human grades on dev only, and no test answer was hand-graded.
+- Corpus-wide test retrieval searches 5 contracts, not 20, so it is easier and not comparable.
+
+**Lesson:** a frozen, document-separated test split run exactly once is what makes the dev numbers credible. Here it confirmed them, failure modes included.
+
+## Part 9b. What was built at the end (slimmed scope)
+
+1. **Contract register:** 7 fields per contract, each with source clause, stated/derived flag and a substring-checked quote. Dev: 140 rows, spot-check 10/10, Q153 to Q155 scored by SQL. Hold-out: 35 rows, built blind. Portfolio questions are answered by SQL over the register, never by top-k retrieval, because retrieval can't count across 25 documents reliably.
+2. **LangGraph + FastAPI:** three deterministic routes (single, comparison, portfolio); `/ask` and `/health`; replay parity with G0.2 90/90.
+3. **Logging, Docker, CI** (lint, types, unit tests, mocked integration test, retrieval eval vs baseline, Docker /health). The Docker build has not been verified locally (no disk space).
+4. **Demo UI** (Streamlit, HTTP only, dev contracts only).
+5. **The one `--final` test run** (Part 9). The README is still to finish.
 
 **Descoped on purpose** (future work, listed in the README): G1 parent context, G2 definition expansion, R5 alternative embeddings, synthetic amendments, nightly generation eval, a UI. Retrieval is near its ceiling, so these were the lowest-value remaining items. **Lesson:** scoping down deliberately, with reasons, is part of shipping.
 
@@ -344,7 +375,7 @@ Accepting and writing down limits is part of production work. Ours:
 
 ### A 60-second answer to "tell me about the project"
 
-"I built a contract Q&A system that cites the exact clause and refuses when the contract doesn't say. I started with a hand-labelled, audited gold set of 142 questions over 25 CUAD contracts, with five hold-out contracts and a hash-frozen test split. I then ran a one-variable-at-a-time retrieval ladder with paired significance tests. Clause-aware chunking took Recall@5 from 0.75 to 0.93, and hybrid search got it to 0.94 within a contract and 0.86 across the corpus. A reranker added 11 seconds per query on CPU for no significant gain, so I dropped it. For generation I use a strict schema where the model can only cite clauses it was shown, and deterministic checks that every quote and number is real. Fixing a bug in my own validator cut false refusals from 13 to 4, and an absence rule got the system to refuse on all 13 questions whose answer isn't in the contract. Everything is pinned and reproducible, and the limitations are written down."
+"I built a contract Q&A system that cites the exact clause and refuses when the contract doesn't say. I started with a hand-labelled, audited gold set of 142 questions over 25 CUAD contracts, with five hold-out contracts and a hash-frozen test split. I then ran a one-variable-at-a-time retrieval ladder with paired significance tests. Clause-aware chunking took Recall@5 from 0.75 to 0.93, and hybrid search got it to 0.94 within a contract and 0.86 across the corpus. A reranker added 11 seconds per query on CPU for no significant gain, so I dropped it. For generation I use a strict schema where the model can only cite clauses it was shown, and deterministic checks that every quote and number is real. Fixing a bug in my own validator cut false refusals from 13 to 4, and an absence rule got the system to refuse on all 13 questions whose answer isn't in the contract. I ran the frozen test split once at the end: 88% correct against 86% on dev, with the same failure pattern, mostly safe refusals after retrieval misses. Everything is pinned and reproducible, and the limitations are written down."
 
 ---
 

@@ -13,7 +13,7 @@ Cut agents, UI and extra features first.
 
 ## Hard rules (never break)
 
-- Never tune on, inspect, or print results for the test split or the 5 hold-out contracts. Test runs once, at the end, with `--final`.
+- Never tune on, inspect, or print results for the test split or the 5 hold-out contracts. Test runs once, at the end, with `--final`. DONE 18 Oct 2026 (see Final test results): the test split is spent. Never re-run it, and never change the system in response to test results; any later change is evaluated on dev only and reported as post-final.
 - Never paste or log API keys. Keys live in `.env` (gitignored) or cloud secrets. Never commit `.env`.
 - Gold-set changes need Ras's approval. Agent-drafted questions come from an isolated subagent that has not seen system outputs, are tagged `agent_drafted`, and are blind-audited.
 - Contract IDs come from the request, never from an LLM.
@@ -119,7 +119,17 @@ Reports: reports/{R0,R1,R2_R3,R4,G0}_summary.md, reports/register_summary.md. Fa
 - G0.1 (bug fixed): abstention precision 0.733, false abstentions 4, citation recall 0.846, 12 questions improved, 0 worse.
 - G0.2 (absence rule): 13/13 absent questions abstained in both runs (was 11/13); redacted handled 13/15 (run 1) and 14/15 (run 2): Q063 abstained in both runs, and Q060 in run 1 answered "[***] days" without saying redacted. Retained.
 - Open dangerous failures ("supported but wrong-source", LIMITATIONS §11): Q143 is a retrieval failure (gold clause never retrieved); Q010 and Q107 are citation-selection failures (gold clause retrieved at ranks 2 and 3, generator cited a neighbouring clause). An entailment judge that sees only cited evidence cannot catch either. Q063 (quote attached to wrong clause, LIMITATIONS §10).
-- Cost: $7.49 across recorded runs (G0 to G0.2 runs and grading, G0.1 re-grades, G0.3 offline judge, dev and hold-out registers, graph live parity $0.56 plus portfolio $0.004), plus $1.06 for the discarded dirty register run. Generation is about $0.006 per question.
+- Cost: $8.06 across recorded runs (G0 to G0.2 runs and grading, G0.1 re-grades, G0.3 offline judge, dev and hold-out registers, graph live parity $0.56 plus portfolio $0.004, final test run $0.565), plus $1.06 for the discarded dirty register run. Generation is about $0.006 per question.
+
+## Final test results (18 Oct 2026; report reports/FINAL_test_results.md)
+
+- One `--final` run, clean tree at e7cd0eb, freeze hash matched, exit 0. Outputs: evaluation/results/final_v1/. Index parser-2.1.0-f1467bf4..., R3b config hash 9fc4369c..., G0.2 config hash b78195ea....
+- Retrieval (test vs dev p210): within R@5 0.935 vs 0.926, MRR 0.903 vs 0.823, R@1 0.830 vs 0.722; corpus R@5 0.963 vs 0.849, R@10 0.978 vs 0.877 (test corpus is 5 contracts, not comparable). Within misses: Q017, Q092 (rank 8), Q096 (rank 9).
+- Generation (51 questions, grader only): 45 / 2 / 4 = 88.2% (CI 0.77 to 0.95) vs dev grader-only 77 / 5 / 8 = 85.6%. answered 39/2/3, redacted 4/0/0 (handled 4/4), absent 2/0/1. Citation precision 1.000, recall 0.931, quote validity 0.983, retry 3.9%.
+- Abstention on 3 absent questions (indicative only): precision 0.40, recall 0.67; 3 false abstentions (Q017, Q092, Q096, all retrieval misses), 1 missed abstention (Q125: the retry answered with a formula from C011:2.3, the only dangerous test failure). Partials: Q121 (preamble clause at rank 6), Q123 (omitted carve-outs).
+- Portfolio Q134: 0/5. Template refusal (governing_law/list with fits=false), the same as dev Q153 (LIMITATIONS §12).
+- Cost $0.565, mean latency 1,376 ms (p50 1,110, p95 2,578).
+- Caveats: small n with overlapping CIs; 3 absent questions; grader validated on dev only; no test answer hand-graded.
 
 ## Metrics
 
@@ -200,7 +210,7 @@ Dockerfile (slim, uv, non-root, offline; data/ and the HF cache are mounted) plu
 2. Done (18 Oct 2026): dev register scored by SQL (1.0 / 1.0 on Q153 to Q155); hold-out register built blind. The test-split portfolio scorer (evaluation/portfolio_scoring.py, used by scripts/final_eval.py behind guard_final, for Q134) is built and its test is un-skipped.
 3. Done (18 Oct 2026): LangGraph routes and FastAPI `/ask` and `/health` (see Serving layer). Q153 portfolio miss diagnosed and recorded as a known limitation (LIMITATIONS §12).
 4. Done (18 Oct 2026): JSON logging, Dockerfile plus compose, CI, demo UI (see CI and Docker, Serving layer). Remaining: verify the Docker build and smoke test when disk allows.
-5. One `--final` test run: `uv run python scripts/final_eval.py --final` (without --final it is a dry run printing the plan and cost; estimate $0.52). Built, not run. Needs Ras's go-ahead and a clean tree.
+5. Done (18 Oct 2026): the one `--final` test run (see Final test results). Never re-run.
 6. README (problem, architecture, results tables, what was dropped and why, limitations, how to run, curl demo) and update docs/PROJECT_WALKTHROUGH.md.
 
 ## Descoped (do not build; list as future work)
