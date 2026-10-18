@@ -1,0 +1,89 @@
+{
+  "source": "evaluation/gold/questions.csv, dev split only (written once; the frontend never reads the gold file)",
+  "examples": {
+    "single": [
+      {
+        "question_id": "Q138",
+        "question": "How much notice does a party need to give to stop the XIMAGE maintenance agreement from auto-renewing?",
+        "contract_ids": [
+          "C009"
+        ],
+        "answer_type": "answered",
+        "category": "numeric"
+      },
+      {
+        "question_id": "Q060",
+        "question": "Within how many days of execution must Cremer deliver the Master Batch Records?",
+        "contract_ids": [
+          "C002"
+        ],
+        "answer_type": "redacted",
+        "category": "no_answer"
+      },
+      {
+        "question_id": "Q144",
+        "question": "How much notice must a party give to terminate this agreement for convenience, without cause, during the term?",
+        "contract_ids": [
+          "C002"
+        ],
+        "answer_type": "absent",
+        "category": "no_answer"
+      }
+    ],
+    "compare": [
+      {
+        "question_id": "Q014",
+        "question": "How is the liability limit measured in C014 versus C017?",
+        "contract_ids": [
+          "C014",
+          "C017"
+        ],
+        "answer_type": "answered",
+        "category": "comparison"
+      },
+      {
+        "question_id": "Q010",
+        "question": "How do C004 and C020 differ in the notice required to terminate at a party's option?",
+        "contract_ids": [
+          "C004",
+          "C020"
+        ],
+        "answer_type": "answered",
+        "category": "comparison"
+      },
+      {
+        "question_id": "Q009",
+        "question": "Compare the notice to prevent renewal in C002 and C025. What does each require?",
+        "contract_ids": [
+          "C002",
+          "C025"
+        ],
+        "answer_type": "answered",
+        "category": "comparison"
+      }
+    ],
+    "portfolio": [
+      {
+        "question_id": "Q154",
+        "question": "Which of the contracts renew automatically at the end of their term?",
+        "contract_ids": [],
+        "answer_type": "answered",
+        "category": "portfolio"
+      },
+      {
+        "question_id": "Q155",
+        "question": "Which of the contracts have no cap on the amount of liability?",
+        "contract_ids": [],
+        "answer_type": "answered",
+        "category": "portfolio"
+      },
+      {
+        "question_id": "Q153",
+        "question": "Which of the contracts are governed by Delaware law, and what law governs each of the others?",
+        "contract_ids": [],
+        "answer_type": "answered",
+        "category": "portfolio"
+      }
+    ]
+  }
+}

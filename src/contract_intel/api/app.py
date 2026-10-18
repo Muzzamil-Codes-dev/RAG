@@ -123,6 +123,7 @@ def create_app(
             route=state["route"],
             evidence_clause_ids=state.get("evidence_clause_ids") or [],
             closest_clauses=state.get("closest_clauses") or [],
+            clause_headings=state.get("clause_headings") or {},
             validation=Validation(**validation),
             retry_used=bool(state.get("retried")),
             abstained=abstained,

@@ -148,6 +148,9 @@ LangGraph only for routing, comparison fan-out and the single retry loop. Nodes 
   - The server loads only the 20 dev contracts: BM25 statistics depend on the loaded corpus, and hold-outs stay untouched. Unknown IDs, including hold-outs, get a 422.
   - Degraded start (no data or no key): /health still 200 with status degraded; /ask returns 503.
   - Every response carries versions (git SHA, config hash, index version, parser version, model IDs).
+  - Display-only fields (no effect on answers; replay parity still 90/90): clause_headings (heading path for every evidence, cited, closest and register clause). closest_clauses is also filled when the generator itself returns insufficient_evidence (top 3 evidence clauses, the same rule as validation abstention).
+  - A portfolio request with no fitting template logs the rejected template (fits, field, operator, value) in the JSON record and returns it as portfolio.rejected_template.
+- Demo UI (frontend/, Streamlit 1.66.0 in the optional uv group "demo"): talks to the API over HTTP only and imports nothing from contract_intel. It lists only the 20 dev contracts, and its example questions come from dev gold (frontend/examples.json, generated once). Run it with `uv sync --group demo` and then scripts/run_demo.ps1 or run_demo.sh (uvicorn :8000, streamlit :8501 bound to localhost). Pure helpers are in frontend/helpers.py (tests/unit/test_frontend_helpers.py); the UI itself has no tests. Smoke-tested 18 Oct 2026 with one request per mode plus an abstention (Q138, Q014, Q154, Q144).
 - Logging: one JSON record per request (src/contract_intel/api/request_log.py). It holds IDs, ranks, scores, failure categories, retry, outcome, tokens, cost, per-node latency and versions. No question, clause text, prompts or outputs.
 - Parity with G0.2:
   - Replay of all stored G0.2_dev model outputs: 90/90 exact.
@@ -162,9 +165,10 @@ src/contract_intel/{domain,ingestion,storage,retrieval,generation,validation,pro
 
 Log IDs, ranks, scores, versions, tokens, latency per node, validation results, outcome. Never log clause text, prompts, full outputs or raw questions in the main stream.
 
-## CI (to build)
+## CI and Docker (built 18 Oct 2026)
 
-Every PR: ruff, mypy (core), unit tests (parser golden tests), integration test (mocked LLM), full retrieval eval vs committed baseline (delta threshold), Docker build + /health. Test split never runs in CI. Originally also planned, now descoped: generation smoke on about 15 questions when generation code changes, and a nightly full generation eval.
+.github/workflows/ci.yml, on every PR and push: lint-types (ruff, mypy core), tests (unit plus mocked integration), retrieval-eval (dev R3b vs metrics/baseline.json via scripts/check_baseline.py, at most 1 scored unit lost per scope; the baseline was refreshed to R3b_dev_p210), and docker (image build plus a /health smoke test). Test split never runs in CI. CI has not yet run on GitHub (nothing pushed).
+Dockerfile (slim, uv, non-root, offline; data/ and the HF cache are mounted) plus docker-compose.yml. The image build and container smoke test have NOT been verified locally: disk C: was full and Docker is not used locally. Retry once disk space is free. Originally also planned, now descoped: generation smoke on about 15 questions when generation code changes, and a nightly full generation eval.
 
 ## Human grading (done)
 
@@ -193,10 +197,10 @@ Every PR: ruff, mypy (core), unit tests (parser golden tests), integration test 
 ## Next steps (in order, slimmed scope)
 
 1. Done (18 Oct 2026): register spot-check 10/10; portfolio drafts approved and added as Q153 to Q155.
-2. Done (18 Oct 2026): dev register scored by SQL (1.0 / 1.0 on Q153 to Q155); hold-out register built blind. Remaining: a test-split portfolio scorer with guard_final for Q134 in the --final run (un-skip tests/unit/test_portfolio_scope.py).
+2. Done (18 Oct 2026): dev register scored by SQL (1.0 / 1.0 on Q153 to Q155); hold-out register built blind. The test-split portfolio scorer (evaluation/portfolio_scoring.py, used by scripts/final_eval.py behind guard_final, for Q134) is built and its test is un-skipped.
 3. Done (18 Oct 2026): LangGraph routes and FastAPI `/ask` and `/health` (see Serving layer). Q153 portfolio miss diagnosed and recorded as a known limitation (LIMITATIONS §12).
-4. Structured JSON logging; one Dockerfile plus compose; CI per PR = ruff, mypy, unit tests, mocked integration test, retrieval eval vs baseline.
-5. One `--final` test run.
+4. Done (18 Oct 2026): JSON logging, Dockerfile plus compose, CI, demo UI (see CI and Docker, Serving layer). Remaining: verify the Docker build and smoke test when disk allows.
+5. One `--final` test run: `uv run python scripts/final_eval.py --final` (without --final it is a dry run printing the plan and cost; estimate $0.52). Built, not run. Needs Ras's go-ahead and a clean tree.
 6. README (problem, architecture, results tables, what was dropped and why, limitations, how to run, curl demo) and update docs/PROJECT_WALKTHROUGH.md.
 
 ## Descoped (do not build; list as future work)

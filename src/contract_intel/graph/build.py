@@ -41,6 +41,7 @@ class GraphState(TypedDict, total=False):
     abstained_by_validation: bool
     closest_clauses: list[str]
     portfolio: dict[str, Any] | None
+    clause_headings: dict[str, str]
     node_latency_ms: dict[str, float]
 
 
@@ -52,6 +53,12 @@ def _timed(name: str, state: GraphState, start: float) -> dict[str, float]:
 
 
 def build_graph(services: Services) -> Any:
+    def headings(contract_id: str) -> dict[str, str]:
+        contract = services.corpus.get(contract_id)
+        if contract is None:
+            return {}
+        return {c.clause_id: " > ".join(c.heading_path) for c in contract.clauses}
+
     def route(state: GraphState) -> GraphState:
         start = time.perf_counter()
         return {
@@ -80,6 +87,11 @@ def build_graph(services: Services) -> Any:
             clause_headings=bundle.headings,
         )
         latency["generate_validate"] = round((time.perf_counter() - gen_start) * 1000, 1)
+        # the generator's own insufficient_evidence gets the same 3 closest clauses as a
+        # validation abstention (display only; the answer is unchanged)
+        closest = out.closest_clauses
+        if not closest and out.final["status"] == "insufficient_evidence":
+            closest = [u.clause_ids[0] for u in bundle.units if u.clause_ids][:3]
         return {
             "final": out.final,
             "evidence": bundle.records,
@@ -87,8 +99,17 @@ def build_graph(services: Services) -> Any:
             "attempts": out.attempts,
             "retried": out.retried,
             "abstained_by_validation": out.abstained_by_validation,
-            "closest_clauses": out.closest_clauses,
+            "closest_clauses": closest,
             "portfolio": None,
+            # heading paths for every clause the answer refers to (display only)
+            "clause_headings": {
+                cid: bundle.headings.get(cid, "")
+                for cid in [
+                    *bundle.clause_ids,
+                    *closest,
+                    *(c["clause_id"] for cl in out.final["claims"] for c in cl["citations"]),
+                ]
+            },
             "node_latency_ms": latency,
         }
 
@@ -112,6 +133,11 @@ def build_graph(services: Services) -> Any:
             "final": compose_answer(template, matches),
             "evidence": [],
             "evidence_clause_ids": [m["clause_id"] for m in matches if m["clause_id"]],
+            "clause_headings": {
+                m["clause_id"]: headings(m["contract_id"]).get(m["clause_id"], "")
+                for m in matches
+                if m["clause_id"]
+            },
             "attempts": [{"usage": usage.__dict__, "failures": []}],
             "retried": False,
             "abstained_by_validation": False,

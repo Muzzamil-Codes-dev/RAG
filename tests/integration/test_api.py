@@ -153,6 +153,23 @@ def test_single_route_retries_then_abstains_with_closest_clauses() -> None:
     assert body["closest_clauses"] == ["C001:2", "C001:1"]
 
 
+def test_generator_abstention_also_returns_closest_clauses() -> None:
+    abstain = {
+        "status": "insufficient_evidence",
+        "answer": "",
+        "claims": [],
+        "missing_information": "No termination for convenience is stated.",
+    }
+    with client(FakeLLM(abstain)) as c:
+        body = c.post(
+            "/ask", json={"question": "Can it end for convenience?", "contract_ids": ["C001"]}
+        ).json()
+    assert body["abstained"] is True and body["retry_used"] is False
+    assert body["validation"]["outcome"] == "model_abstained"
+    assert body["closest_clauses"] == ["C001:2", "C001:1"]
+    assert body["clause_headings"]["C001:1"] == "1"
+
+
 def test_comparison_route_is_one_call_over_evidence_grouped_by_contract() -> None:
     reply = answer(
         [("C001:2", "thirty (30) days"), ("C002:2", "sixty (60) days")],
@@ -242,3 +259,18 @@ def test_request_is_logged_as_json_without_question_or_text(
     rec = json.loads(line)
     assert rec["route"] == "single" and rec["evidence"][0]["chunk_id"] == "C001:clause:0000"
     assert question not in line and "thirty (30)" not in line and "Within 30 days" not in line
+
+
+def test_responses_carry_heading_paths_for_cited_closest_and_register_clauses() -> None:
+    llm = FakeLLM(answer([("C001:2", "within thirty (30) days")], "Within 30 days."))
+    with client(llm) as c:
+        single = c.post("/ask", json={"question": "When is payment due?", "contract_ids": ["C001"]})
+    assert single.json()["clause_headings"]["C001:2"] == "2"
+    wrong = answer([("C001:2", "within thirty (30) days")], "Within 45 days.")
+    with client(FakeLLM(wrong)) as c:
+        abstained = c.post("/ask", json={"question": "Q?", "contract_ids": ["C001"]}).json()
+    assert set(abstained["closest_clauses"]) <= set(abstained["clause_headings"])
+    t = {"fits": True, "field": "renewal_type", "operator": "equals", "value": "automatic"}
+    with client(FakeLLM(template=t)) as c:
+        portfolio = c.post("/ask", json={"question": "Which renew?", "contract_ids": []}).json()
+    assert portfolio["clause_headings"] == {"C001:1": "1"}

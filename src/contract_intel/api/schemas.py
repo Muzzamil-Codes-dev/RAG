@@ -41,6 +41,7 @@ class AskResponse(Answer):
     route: Literal["single", "comparison", "portfolio"]
     evidence_clause_ids: list[str]
     closest_clauses: list[str]
+    clause_headings: dict[str, str] = Field(default_factory=dict)  # clause ID -> heading path
     validation: Validation
     retry_used: bool
     abstained: bool
