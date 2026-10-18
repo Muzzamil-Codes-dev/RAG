@@ -72,6 +72,8 @@ Renewal types: automatic 10, by mutual agreement 4, at a party's option 3, none 
 20261017), including unknowns. Each row has contract, field, value, basis, clause_id, quote
 and page, plus empty `human_check` and `human_notes` columns for checking against the PDFs.
 
+**Result (Ras, 18 Oct 2026): 10/10 correct.** The C005 governing_law row is "unknown", and the PDF gives no governing law, so unknown is correct.
+
 ## Portfolio question drafts
 
 `evaluation/gold/drafts/portfolio_dev_drafts.json` holds 3 drafts (PD1 governing law, PD2
@@ -79,5 +81,16 @@ renewal type, PD3 liability cap), tagged `agent_drafted`. They were written by a
 subagent that was told not to read the register outputs, the register code, the SQLite
 file, the gold questions or the hold-outs. Gold answers come from the PDF text, with a per-contract table of all 20 dev contracts
 (value, page, verbatim quote, clause number) and an `uncertain` list. They are not added to
-`evaluation/gold/questions.csv` and await Ras's approval. The register has not been
+`evaluation/gold/questions.csv` and await Ras's approval.
+
+**Decisions (Ras, 18 Oct 2026), recorded in each draft's `decisions` field:**
+
+| Draft | Contract | Question | Decision |
+|---|---|---|---|
+| PD2 | C008 | renews automatically? | yes |
+| PD3 | C002 | monetary cap? | no (added to the no-cap list) |
+| PD3 | C018 | direct damages capped? | yes (stays out of the no-cap list; the text caps indirect and consequential damages at $5,000,000 and delay liquidated damages at 5%) |
+| PD1 | C009 | governing law stated? | no |
+
+Still open in the drafts: C023's "laws of the Arizona" wording (PD1), and notes on C010, C013 and C018 renewal wording (PD2) and on C012's split cap quote (PD3). The register has not been
 compared with the drafts.

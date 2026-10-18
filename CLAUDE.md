@@ -174,11 +174,11 @@ Every PR: ruff, mypy (core), unit tests (parser golden tests), integration test 
 - 20 dev contracts, 140 rows in SQLite table contract_register, gpt-4.1 temperature 0, $0.97, clean-tree run (a dirty first run was discarded). Report: reports/register_summary.md.
 - Each field: value | "unknown" | "none" (contract has no such term; allowed for renewal type, termination notice, liability cap), source clause_id, stated/derived, verbatim quote (substring-checked). 110 stated, 25 derived, 5 unknown, 15 none. Counterparty records both contracting parties.
 - Known gap: the quote need only appear in its clause, not support the whole value (C002 counterparty names both parties, quote covers one).
-- Spot-check: reports/register_spotcheck.csv (10 values, Ras to check). Portfolio drafts: evaluation/gold/drafts/portfolio_dev_drafts.json (PD1 governing law, PD2 auto-renewal, PD3 no liability cap), pending Ras approval. Hold-out register not built yet (needed for Q134).
+- Spot-check: reports/register_spotcheck.csv, 10/10 correct (Ras, 18 Oct 2026). Portfolio drafts: evaluation/gold/drafts/portfolio_dev_drafts.json (PD1 governing law, PD2 auto-renewal, PD3 no liability cap); Ras's decisions recorded (C008 renews automatically; C002 no monetary cap; C018 counted as capped; C009 no governing law); approval of the drafts pending. Hold-out register not built yet (needed for Q134).
 
 ## Next steps (in order, slimmed scope)
 
-1. Ras: spot-check 10 register values; approve the 3 portfolio drafts (decide C008 renewal, C002/C018 "no cap", C009 governing law). Add approved questions to questions.csv (dev).
+1. Ras: approve the 3 portfolio drafts (spot-check done 10/10; C008, C002, C018 and C009 decided 18 Oct 2026; C023 "laws of the Arizona" wording still open). Add approved questions to questions.csv (dev).
 2. Score the register against the approved portfolio golds via SQL; build the hold-out register blind for Q134.
 3. LangGraph: three routes (single, comparison, portfolio) plus the retry loop only. FastAPI: `/ask` and `/health` only.
 4. Structured JSON logging; one Dockerfile plus compose; CI per PR = ruff, mypy, unit tests, mocked integration test, retrieval eval vs baseline.

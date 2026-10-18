@@ -71,7 +71,7 @@
         "page": null,
         "quote": "",
         "clause_number": "",
-        "note": "Searched full text (6 pages). No choice-of-law clause. Section 16 (Arbitration, page 5) sends disputes to AAA arbitration sited in Washington State, USA, but states only the forum, not the governing law. Sections 17 to 20 (Force Majeure, Successors, Amendments, Entire Agreement) checked."
+        "note": "Searched full text (6 pages). No choice-of-law clause. Section 16 (Arbitration, page 5) sends disputes to AAA arbitration sited in Washington State, USA, but states only the forum, not the governing law. Sections 17 to 20 (Force Majeure, Successors, Amendments, Entire Agreement) checked. Decided by Ras (2026-10-18): no governing law is stated."
       },
       {
         "contract_id": "C010",
@@ -172,15 +172,20 @@
     ],
     "uncertain": [
       {
-        "contract_id": "C009",
-        "reason": "No choice-of-law clause, but clause 16 sites arbitration in Washington State. A grader could argue Washington is implied; recorded as none found because only the forum is stated."
-      },
-      {
         "contract_id": "C023",
         "reason": "Text says 'the laws of the Arizona' (missing 'State of'). Read as Arizona; flagged in case the literal wording should be reflected."
       }
     ],
-    "notes": "Each of the 20 PDFs was searched for governing law, applicable law, choice of law, laws of, governed by, construed/interpreted in accordance with, and jurisdiction, and every hit was read in context. C005 and C009 have no governing-law clause after a full read of their general provisions. C012 names both US federal law and Pennsylvania, and C010 names Nova Scotia plus Canadian federal law applicable there; both are listed under the state or province. Quotes are copied from the PyMuPDF page text with runs of whitespace (including line breaks) collapsed to single spaces; each was checked programmatically to be a substring of the normalised page text."
+    "notes": "Each of the 20 PDFs was searched for governing law, applicable law, choice of law, laws of, governed by, construed/interpreted in accordance with, and jurisdiction, and every hit was read in context. C005 and C009 have no governing-law clause after a full read of their general provisions. C012 names both US federal law and Pennsylvania, and C010 names Nova Scotia plus Canadian federal law applicable there; both are listed under the state or province. Quotes are copied from the PyMuPDF page text with runs of whitespace (including line breaks) collapsed to single spaces; each was checked programmatically to be a substring of the normalised page text.",
+    "decisions": [
+      {
+        "contract_id": "C009",
+        "question": "Is a governing law stated?",
+        "answer": "no",
+        "decided_by": "Ras",
+        "date": "2026-10-18"
+      }
+    ]
   },
   {
     "draft_id": "PD2",
@@ -189,7 +194,7 @@
     "category": "portfolio",
     "split": "dev",
     "register_field": "renewal_type",
-    "answer": "Nine contracts renew automatically unless notice is given: C002, C003, C004, C005, C009, C013, C016, C018 and C025. C008 continues annually unless the customer cancels, but also refers to signing a renewal agreement, so it is unclear. The rest do not renew automatically: C006, C012, C014 and C021 renew only by mutual written agreement; C017 and C019 give one party an option to renew; C001 has a one-time extension option for Flotek; C010 runs perpetually while fees are paid; C020 and C023 have open-ended terms with no renewal provision.",
+    "answer": "Ten contracts renew automatically unless notice is given: C002, C003, C004, C005, C008, C009, C013, C016, C018 and C025. The rest do not renew automatically: C006, C012, C014 and C021 renew only by mutual written agreement; C017 and C019 give one party an option to renew; C001 has a one-time extension option for Flotek; C010 runs perpetually while fees are paid; C020 and C023 have open-ended terms with no renewal provision.",
     "answer_type": "answered",
     "per_contract": [
       {
@@ -242,11 +247,11 @@
       },
       {
         "contract_id": "C008",
-        "value": "annual continuation; arguably automatic (unclear)",
+        "value": "automatic (annual continuation unless the customer cancels on thirty days' notice)",
         "page": 2,
         "quote": "Customer, upon thirty days prior written notice, may cancel this Agreement at the end of the Initial Term and thereafter on each anniversary of the end of the Initial Term.",
         "clause_number": "2(d)",
-        "note": "Clause 2(e) says the term 'consists of the Initial Term and any continuations', implying annual continuation unless cancelled, but clauses 1(d) and 1(e) (page 1) refer to a 'Renewal agreement' that must be signed and returned, which implies renewal by a new signed agreement. See uncertain."
+        "note": "Clause 2(e): the term 'consists of the Initial Term and any continuations'; 2(d): the customer may cancel at the end of the Initial Term and on each anniversary. Clauses 1(d) and 1(e) refer to a signed 'Renewal agreement'. Decided by Ras (2026-10-18): renews automatically."
       },
       {
         "contract_id": "C009",
@@ -355,10 +360,6 @@
     ],
     "uncertain": [
       {
-        "contract_id": "C008",
-        "reason": "Clause 2(d) lets the customer cancel at the end of the Initial Term and on each anniversary, and 2(e) defines the term as the Initial Term 'and any continuations', which reads as automatic annual continuation. But clauses 1(d) and 1(e) say coverage is suspended if the 'Renewal agreement' is not signed and returned, which reads as renewal by a new signed agreement. Suggest either excluding C008 from this question's scoring or accepting both answers."
-      },
-      {
         "contract_id": "C010",
         "reason": "The agreement itself is perpetual while fees are paid (17(a)), so it does not renew. Section 10 calls maintenance 'a renewable one-year term' without saying how renewal happens. Classified as not automatic."
       },
@@ -371,7 +372,16 @@
         "reason": "Uses 'automatic extension' (Extension Term) rather than 'renewal'. Counted as automatic renewal."
       }
     ],
-    "notes": "Each PDF was searched for renew, extend, successive, initial term, term of this agreement, and shall commence/continue/remain in force, and the term and termination section of every contract was read. 'Automatic' means the contract continues into a further period without any party acting (C016's 'renewed tacitly every year' counts). Options exercisable by one party, renewal by mutual agreement, perpetual terms and open-ended terms are not automatic. C020 and C023 are recorded as none found because they contain no renewal provision at all (their terms run until terminated); the relevant term clause is cited in the note. C005's initial term length and notice period are redacted, but the automatic renewal sentence is readable, so it is answered. Quotes are copied from the PyMuPDF page text with runs of whitespace (including line breaks) collapsed to single spaces; each was checked programmatically to be a substring of the normalised page text."
+    "notes": "Each PDF was searched for renew, extend, successive, initial term, term of this agreement, and shall commence/continue/remain in force, and the term and termination section of every contract was read. 'Automatic' means the contract continues into a further period without any party acting (C016's 'renewed tacitly every year' counts). Options exercisable by one party, renewal by mutual agreement, perpetual terms and open-ended terms are not automatic. C020 and C023 are recorded as none found because they contain no renewal provision at all (their terms run until terminated); the relevant term clause is cited in the note. C005's initial term length and notice period are redacted, but the automatic renewal sentence is readable, so it is answered. Quotes are copied from the PyMuPDF page text with runs of whitespace (including line breaks) collapsed to single spaces; each was checked programmatically to be a substring of the normalised page text.",
+    "decisions": [
+      {
+        "contract_id": "C008",
+        "question": "Does it renew automatically?",
+        "answer": "yes",
+        "decided_by": "Ras",
+        "date": "2026-10-18"
+      }
+    ]
   },
   {
     "draft_id": "PD3",
@@ -380,7 +390,7 @@
     "category": "portfolio",
     "split": "dev",
     "register_field": "liability_cap",
-    "answer": "Seven contracts have no cap on the amount of liability: C001, C004, C006, C010, C013, C019 and C020 (C006, C010 and C020 exclude consequential or indirect damages but set no amount). C002 also has no monetary cap, though it limits Cremer's liability to intentional misconduct or gross negligence. C018 caps only indirect and consequential damages at $5,000,000, leaving direct damages uncapped. All other contracts cap liability: C003 and C005 at redacted amounts, and C008, C009, C012, C014, C016, C017, C021, C023 and C025 by reference to fees or charges.",
+    "answer": "Eight contracts have no cap on the amount of liability: C001, C002, C004, C006, C010, C013, C019 and C020 (C002 limits Cremer's liability to intentional misconduct or gross negligence but sets no amount; C006, C010 and C020 exclude consequential or indirect damages but set no amount). All other contracts cap liability: C003 and C005 at redacted amounts, C018 at $5,000,000 for indirect and consequential damages, and C008, C009, C012, C014, C016, C017, C021, C023 and C025 by reference to fees or charges.",
     "answer_type": "answered",
     "per_contract": [
       {
@@ -393,11 +403,11 @@
       },
       {
         "contract_id": "C002",
-        "value": "no monetary cap; liability limited to intentional misconduct or gross negligence",
+        "value": "no monetary cap (liability limited by fault only: intentional misconduct or gross negligence)",
         "page": 4,
         "quote": "Cremer’s liability arising from this Agreement is limited to intentional misconduct or gross negligence.",
         "clause_number": "Article 4(9)",
-        "note": "This restricts Cremer's liability by degree of fault, not by amount. Article 4(10) excludes indirect and consequential damages. See uncertain."
+        "note": "Article 4(9) limits Cremer's liability by degree of fault, not by amount; Article 4(10) excludes indirect and consequential damages. Decided by Ras (2026-10-18): no monetary cap."
       },
       {
         "contract_id": "C003",
@@ -497,11 +507,11 @@
       },
       {
         "contract_id": "C018",
-        "value": "partial cap: $5,000,000 on indirect and consequential damages only; no cap on direct damages found",
+        "value": "capped",
         "page": 22,
         "quote": "shall not exceed five million US dollars ($5,000,000) in the aggregate for all claims",
         "clause_number": "15.4",
-        "note": "Same $5,000,000 cap for NICE in 15.5. Applies only to indirect, special, incidental, exemplary or consequential damages, so direct damages are uncapped. See uncertain."
+        "note": "15.4 and 15.5 cap each party's liability for indirect, special, incidental, exemplary or consequential damages at $5,000,000 in the aggregate; 5.3.4 caps delay liquidated damages at 5% of the Product Price. No clause caps direct damages in general. Decided by Ras (2026-10-18): direct damages capped; counted as capped, so not in the no-cap list."
       },
       {
         "contract_id": "C019",
@@ -546,18 +556,26 @@
     ],
     "uncertain": [
       {
-        "contract_id": "C002",
-        "reason": "No monetary cap, but Article 4(9) limits Cremer's liability to intentional misconduct or gross negligence. Whether this counts as 'no cap' depends on whether a fault-based limitation is treated as a cap. Counted as no amount cap but kept out of the core list of seven."
-      },
-      {
-        "contract_id": "C018",
-        "reason": "The $5,000,000 cap (15.4, 15.5) applies only to indirect, special, incidental, exemplary or consequential damages; no cap on direct damages was found. Whether this is capped or uncapped is a judgement call; kept out of the core list of seven."
-      },
-      {
         "contract_id": "C012",
         "reason": "The quote covers limb (I) of the 6.3 cap only, because limb (II) is broken by a page-number artefact in the extracted text. The cap itself is not in doubt."
       }
     ],
-    "notes": "Each PDF was searched for limitation of liability, total/aggregate/maximum/cumulative liability, shall not exceed, limited to, liable, consequential, and in no event; every hit was read in context, and contracts with no hits were checked again with broader terms (damages, maximum, aggregate). A contract counts as capped if any party's overall liability is limited to an amount or formula, even one-sided (C005, C008, C009, C014, C016, C017 and C025 cap only one party). Exclusions of consequential damages without an amount limit are not caps. C003 and C005 have caps whose amounts are redacted ([***]); they count as capped because the cap clearly exists, so the question stays answered rather than redacted. Contracts with no limitation clause at all are recorded as 'no cap found' with an empty quote and the sections checked in the note; contracts with only a consequential-damages exclusion cite that exclusion. Quotes are copied from the PyMuPDF page text with runs of whitespace (including line breaks) collapsed to single spaces; each was checked programmatically to be a substring of the normalised page text."
+    "notes": "Each PDF was searched for limitation of liability, total/aggregate/maximum/cumulative liability, shall not exceed, limited to, liable, consequential, and in no event; every hit was read in context, and contracts with no hits were checked again with broader terms (damages, maximum, aggregate). A contract counts as capped if any party's overall liability is limited to an amount or formula, even one-sided (C005, C008, C009, C014, C016, C017 and C025 cap only one party). Exclusions of consequential damages without an amount limit are not caps. C003 and C005 have caps whose amounts are redacted ([***]); they count as capped because the cap clearly exists, so the question stays answered rather than redacted. Contracts with no limitation clause at all are recorded as 'no cap found' with an empty quote and the sections checked in the note; contracts with only a consequential-damages exclusion cite that exclusion. Quotes are copied from the PyMuPDF page text with runs of whitespace (including line breaks) collapsed to single spaces; each was checked programmatically to be a substring of the normalised page text.",
+    "decisions": [
+      {
+        "contract_id": "C002",
+        "question": "Does it set a monetary cap?",
+        "answer": "no",
+        "decided_by": "Ras",
+        "date": "2026-10-18"
+      },
+      {
+        "contract_id": "C018",
+        "question": "Are direct damages capped?",
+        "answer": "yes",
+        "decided_by": "Ras",
+        "date": "2026-10-18"
+      }
+    ]
   }
 ]
