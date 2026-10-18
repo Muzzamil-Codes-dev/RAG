@@ -40,11 +40,10 @@ from contract_intel.evaluation.generation_metrics import (
 from contract_intel.evaluation.gold import load_gold
 from contract_intel.evaluation.grader import grade
 from contract_intel.evaluation.retrieval_eval import build_units
-from contract_intel.generation.context import clause_texts, evidence_unit
+from contract_intel.generation.evidence import build_evidence
 from contract_intel.generation.pipeline import answer_question
-from contract_intel.providers.anthropic_provider import AnthropicProvider
 from contract_intel.providers.base import LLMProvider
-from contract_intel.providers.openai_provider import OpenAIProvider
+from contract_intel.providers.factory import provider_from_config
 from contract_intel.retrieval.corpus import load_contract, split_contracts
 from contract_intel.retrieval.system import RetrievalV1
 from contract_intel.validation.entailment import EntailmentJudge
@@ -64,20 +63,10 @@ def _git() -> dict[str, Any]:
 
 
 def _provider(c: dict[str, Any]) -> LLMProvider:
-    if c["provider"] == "anthropic":
-        return AnthropicProvider(
-            c["model"], c["effort"], c["thinking"], c["price_in_per_mtok"], c["price_out_per_mtok"]
-        )
-    if c["provider"] == "openai":
-        return OpenAIProvider(
-            c["model"],
-            c["price_in_per_mtok"],
-            c["price_out_per_mtok"],
-            temperature=c.get("temperature"),
-            seed=c.get("seed"),
-            reasoning_effort=c.get("reasoning_effort"),
-        )
-    raise SystemExit(f"unknown provider {c['provider']!r}")
+    try:
+        return provider_from_config(c)
+    except ValueError as err:
+        raise SystemExit(str(err)) from err
 
 
 def check_retrieval(rows: Sequence[dict[str, Any]], run: str) -> list[str]:
@@ -171,35 +160,9 @@ def run_questions(
     rows = []
     for rec in records:
         qid, cids = rec["question_id"], list(rec["contract_ids"])
-        units, evidence, spans = [], [], []
-        for cid in cids:
-            for chunk, score in retrieve(rec["question"], top_units, cid):
-                label = f"E{len(units) + 1}"
-                u = evidence_unit(
-                    label,
-                    cid,
-                    (chunk.char_start, chunk.char_end),
-                    corpus[cid].text,
-                    corpus[cid].clauses,
-                )
-                units.append(u)
-                spans.append((cid, (chunk.char_start, chunk.char_end)))
-                evidence.append(
-                    {
-                        "label": label,
-                        "contract_id": cid,
-                        "chunk_id": chunk.chunk_id,
-                        "score": round(score, 6),
-                        "clause_ids": list(u.clause_ids),
-                    }
-                )
-        texts: dict[str, str] = {}
-        for cid in cids:
-            ids = [c for u in units if u.contract_id == cid for c in u.clause_ids]
-            texts.update(clause_texts(ids, corpus[cid].clauses, corpus[cid].text))
-        headings = {
-            c.clause_id: " > ".join(c.heading_path) for cid in cids for c in corpus[cid].clauses
-        }
+        bundle = build_evidence(rec["question"], cids, corpus, retrieve, top_units)
+        units, evidence, spans = bundle.units, bundle.records, bundle.spans
+        texts, headings = bundle.clause_text, bundle.headings
         start = time.perf_counter()
         out = answer_question(
             rec["question"],

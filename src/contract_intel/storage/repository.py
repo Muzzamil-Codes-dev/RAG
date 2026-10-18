@@ -133,6 +133,33 @@ class ContractRepository:
                 ],
             )
 
+    def query_register(
+        self, field: str, operator: str, value: str, split: str
+    ) -> list[dict[str, Any]]:
+        """Register rows for one portfolio query template, inside one split only."""
+        conditions = {
+            "equals": ("lower(value) = lower(?)", (value,)),
+            "contains": ("lower(value) LIKE '%' || lower(?) || '%'", (value,)),
+            "is_none": ("lower(value) = 'none'", ()),
+            "is_unknown": ("lower(value) = 'unknown'", ()),
+            "list": ("1 = 1", ()),
+        }
+        if operator not in conditions:
+            raise ValueError(f"unknown register operator {operator!r}")
+        cond, extra = conditions[operator]
+        sql = (
+            "SELECT contract_id, field, value, basis, clause_id, quote, page"
+            f" FROM contract_register WHERE split = ? AND field = ? AND {cond}"
+            " ORDER BY contract_id"
+        )
+        return [dict(r) for r in self._conn.execute(sql, (split, field, *extra))]
+
+    def register_counts(self) -> dict[str, int]:
+        rows = self._conn.execute(
+            "SELECT split, COUNT(*) FROM contract_register GROUP BY split"
+        ).fetchall()
+        return {r[0]: r[1] for r in rows}
+
     def get_register(
         self, contract_id: str | None = None, split: str | None = None
     ) -> list[dict[str, Any]]:

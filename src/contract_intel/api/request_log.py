@@ -1,0 +1,78 @@
+"""One structured JSON log record per /ask request.
+
+Logged: request ID, route, contract IDs, evidence chunk IDs with ranks and scores,
+validation failure categories, retry, outcome, tokens, cost, latency per node, versions.
+Never logged: clause text, prompts, model outputs, quotes, or the question (CLAUDE.md
+"Logging"). Validation failures are reduced to their category (the text before the first
+": "), because the full messages quote clause and answer text.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+log = logging.getLogger("contract_intel.request")
+
+
+def failure_category(message: str) -> str:
+    """'quote not in C001:5 (claim 1): ...' -> 'quote not in C001:5 (claim 1)'."""
+    return message.split(": ", 1)[0].strip()
+
+
+def categories(failures: Sequence[str]) -> list[str]:
+    return [failure_category(f) for f in failures]
+
+
+def request_record(
+    request_id: str,
+    state: Mapping[str, Any],
+    validation: Mapping[str, Any],
+    abstained: bool,
+    latency_ms: float,
+    versions: Mapping[str, Any],
+) -> dict[str, Any]:
+    attempts = state.get("attempts") or []
+    usage = [a.get("usage") or {} for a in attempts]
+    portfolio = state.get("portfolio")
+    template = (portfolio or {}).get("template") or {}
+    return {
+        "event": "ask",
+        "request_id": request_id,
+        "route": state.get("route"),
+        "contract_ids": list(state.get("contract_ids") or []),
+        "evidence": [
+            {k: e[k] for k in ("label", "contract_id", "chunk_id", "rank", "score")}
+            for e in state.get("evidence") or []
+        ],
+        "evidence_clause_ids": list(state.get("evidence_clause_ids") or []),
+        "validation": dict(validation),
+        "retry_used": bool(state.get("retried")),
+        "outcome": (state.get("final") or {}).get("status"),
+        "abstained": abstained,
+        "portfolio": (
+            {
+                "field": template.get("field"),
+                "operator": template.get("operator"),
+                "matches": len(portfolio.get("rows") or []),
+            }
+            if portfolio is not None
+            else None
+        ),
+        "tokens_in": sum(int(u.get("input_tokens") or 0) for u in usage),
+        "tokens_out": sum(int(u.get("output_tokens") or 0) for u in usage),
+        "cost_usd": round(sum(float(u.get("cost_usd") or 0.0) for u in usage), 6),
+        "node_latency_ms": dict(state.get("node_latency_ms") or {}),
+        "latency_ms": latency_ms,
+        "versions": {
+            k: versions.get(k)
+            for k in ("git_sha", "git_dirty", "config_hash", "index_version", "parser_version")
+        }
+        | {"models": versions.get("models")},
+    }
+
+
+def log_request(record: Mapping[str, Any]) -> None:
+    log.info(json.dumps(record, sort_keys=True, default=str))
