@@ -1,0 +1,13 @@
+# Contract register v1, hold-out build (blind): the same extractor, model and settings as
+# register_v1.yaml, for the 5 hold-out contracts (needed for Q134). Only counts are reported.
+run_name: register_holdout_v1
+split: holdout
+extractor:
+  provider: openai
+  model: gpt-4.1-2025-04-14       # the generator model (non-reasoning, strict schema)
+  temperature: 0
+  seed: 20261017
+  max_tokens: 4000
+  prompt: src/contract_intel/ingestion/prompts/register_v1.md
+  price_in_per_mtok: 2.0
+  price_out_per_mtok: 8.0

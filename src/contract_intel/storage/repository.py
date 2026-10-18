@@ -20,6 +20,13 @@ class ContractRepository:
 
     def create_schema(self) -> None:
         self._conn.executescript(_SCHEMA)
+        # Registers built before the split column existed are all dev rows.
+        cols = {row[1] for row in self._conn.execute("PRAGMA table_info(contract_register)")}
+        if "split" not in cols:
+            with self._conn:
+                self._conn.execute(
+                    "ALTER TABLE contract_register ADD COLUMN split TEXT NOT NULL DEFAULT 'dev'"
+                )
 
     def save_contract(
         self,
@@ -96,17 +103,22 @@ class ContractRepository:
         contract_id: str,
         rows: list[dict[str, Any]],
         provenance: dict[str, Any] | None = None,
+        split: str = "dev",
     ) -> None:
         """Replace the register rows for one contract in one transaction."""
+        if split not in ("dev", "holdout"):
+            raise ValueError(f"unknown register split {split!r}")
         prov = provenance or {}
         with self._conn:
             self._conn.execute(
                 "DELETE FROM contract_register WHERE contract_id = ?", (contract_id,)
             )
             self._conn.executemany(
-                "INSERT INTO contract_register VALUES (:contract_id, :field, :value, :basis,"
-                " :clause_id, :quote, :page, :validation, :model, :prompt_sha256,"
-                " :parser_version, :extracted_at)",
+                "INSERT INTO contract_register (contract_id, field, value, basis, clause_id,"
+                " quote, page, validation, model, prompt_sha256, parser_version, extracted_at,"
+                " split) VALUES (:contract_id, :field, :value, :basis, :clause_id, :quote,"
+                " :page, :validation, :model, :prompt_sha256, :parser_version, :extracted_at,"
+                " :split)",
                 [
                     {
                         "contract_id": contract_id,
@@ -115,15 +127,21 @@ class ContractRepository:
                         "prompt_sha256": prov.get("prompt_sha256"),
                         "parser_version": prov.get("parser_version"),
                         "extracted_at": prov.get("extracted_at"),
+                        "split": split,
                     }
                     for r in rows
                 ],
             )
 
-    def get_register(self, contract_id: str | None = None) -> list[dict[str, Any]]:
-        sql = "SELECT * FROM contract_register"
-        args: tuple[str, ...] = ()
+    def get_register(
+        self, contract_id: str | None = None, split: str | None = None
+    ) -> list[dict[str, Any]]:
+        where, args = [], []
         if contract_id is not None:
-            sql += " WHERE contract_id = ?"
-            args = (contract_id,)
+            where.append("contract_id = ?")
+            args.append(contract_id)
+        if split is not None:
+            where.append("split = ?")
+            args.append(split)
+        sql = "SELECT * FROM contract_register" + (" WHERE " + " AND ".join(where) if where else "")
         return [dict(r) for r in self._conn.execute(sql + " ORDER BY contract_id, field", args)]

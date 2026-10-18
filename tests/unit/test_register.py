@@ -147,3 +147,32 @@ def test_register_rows_round_trip_through_sqlite() -> None:
     assert {r["field"]: r["value"] for r in stored}["governing_law"] == "Delaware"
     repo.save_register("C001", rows)  # replace, not duplicate
     assert len(repo.get_register("C001")) == len(FIELDS)
+
+
+def test_register_rows_carry_their_split_and_dev_is_the_default() -> None:
+    repo = ContractRepository(sqlite3.connect(":memory:"))
+    repo.create_schema()
+    rows, _ = extract_register("C001", CLAUSES, Scripted([GOOD]), "system")
+    repo.save_register("C001", rows)
+    repo.save_register("C007", rows, split="holdout")
+    splits = {r["contract_id"]: r["split"] for r in repo.get_register()}
+    assert splits == {"C001": "dev", "C007": "holdout"}
+    assert {r["contract_id"] for r in repo.get_register(split="dev")} == {"C001"}
+
+
+def test_create_schema_adds_split_to_an_older_register_table() -> None:
+    conn = sqlite3.connect(":memory:")
+    conn.execute(  # the contract_register layout before the split column existed
+        "CREATE TABLE contract_register (contract_id TEXT NOT NULL, field TEXT NOT NULL,"
+        " value TEXT NOT NULL, basis TEXT NOT NULL, clause_id TEXT NOT NULL,"
+        " quote TEXT NOT NULL, page INTEGER, validation TEXT NOT NULL DEFAULT '',"
+        " model TEXT, prompt_sha256 TEXT, parser_version TEXT, extracted_at TEXT,"
+        " PRIMARY KEY (contract_id, field))"
+    )
+    conn.execute(
+        "INSERT INTO contract_register (contract_id, field, value, basis, clause_id, quote)"
+        " VALUES ('C001', 'governing_law', 'Delaware', 'stated', 'C001:3', 'Delaware')"
+    )
+    repo = ContractRepository(conn)
+    repo.create_schema()
+    assert repo.get_register()[0]["split"] == "dev"

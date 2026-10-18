@@ -58,5 +58,6 @@ CREATE TABLE IF NOT EXISTS contract_register (
     prompt_sha256  TEXT,
     parser_version TEXT,
     extracted_at   TEXT,
+    split          TEXT NOT NULL DEFAULT 'dev' CHECK (split IN ('dev', 'holdout')),
     PRIMARY KEY (contract_id, field)
 );
