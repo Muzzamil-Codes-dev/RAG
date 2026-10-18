@@ -227,6 +227,24 @@ answers the question is not among them.
 - **Status:** G0.3 (the cited-evidence judge) was not retained. Its benchmark is in
   `reports/G0_summary.md` and `evaluation/results/G0.3_offline_judge_{v1,v2}/`.
 
+## 12. Portfolio route refuses "subset and the rest" questions
+
+Logged 18 Oct 2026 (serving layer). The portfolio mapper (prompt
+`src/contract_intel/generation/prompts/portfolio_v1.md`) must set `fits: false` for questions
+"needing more than one condition".
+
+**Example:** Q153 ("Which contracts are governed by Delaware law, and what law governs each of
+the others?"). The mapper chose the right template (governing_law, `list`) but set
+`fits: false`, so the route returned insufficient_evidence. The register itself answers Q153
+correctly (20/20 by SQL).
+
+**Not fixed.** The only remedy is a prompt rule for this question shape, written after seeing
+Q153 and checkable only on Q153 (three dev portfolio questions). Removing the rule would let
+genuinely two-condition questions through, which one template cannot answer.
+
+**Related scoring gap.** A `list` answer must be scored per contract, not as a matched set.
+Diagnosis: reports/serving_parity.md.
+
 ## Hold-out findings retained without further tuning
 
 C007 and C015 exposed the roman-section and exhibit-heading failure classes but were

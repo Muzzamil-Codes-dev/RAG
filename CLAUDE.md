@@ -152,7 +152,7 @@ LangGraph only for routing, comparison fan-out and the single retry loop. Nodes 
 - Parity with G0.2:
   - Replay of all stored G0.2_dev model outputs: 90/90 exact.
   - Live run (temperature 0, seed): evidence identical 90/90. Graph vs G0.2_dev differs on status 2, answer 15 and citations 8, against G0.2's own run-to-run spread of 2, 19 and 8. 71/90 identical on all three fields.
-- Portfolio route live: Q154 and Q155 precision and recall 1.0. Q153 returned insufficient_evidence: the mapper chose governing_law/list but set fits=false, because portfolio_v1 refuses two-part questions. Fix pending Ras's decision (allow list for "which X and what about the others", and score list answers per contract).
+- Portfolio route live: Q154 and Q155 precision and recall 1.0. Q153 returned insufficient_evidence. Diagnosed as cause (a), a template mapping error induced by portfolio_v1's "more than one condition" rule: the model chose governing_law/list but set fits=false. Not fixed, because the only fix is a prompt rule written for Q153's shape and checkable only on Q153. Known limitation, LIMITATIONS §12.
 
 ## Repo layout
 
@@ -194,7 +194,7 @@ Every PR: ruff, mypy (core), unit tests (parser golden tests), integration test 
 
 1. Done (18 Oct 2026): register spot-check 10/10; portfolio drafts approved and added as Q153 to Q155.
 2. Done (18 Oct 2026): dev register scored by SQL (1.0 / 1.0 on Q153 to Q155); hold-out register built blind. Remaining: a test-split portfolio scorer with guard_final for Q134 in the --final run (un-skip tests/unit/test_portfolio_scope.py).
-3. Done (18 Oct 2026): LangGraph routes and FastAPI `/ask` and `/health` (see Serving layer). Open: the Q153 portfolio mapping decision.
+3. Done (18 Oct 2026): LangGraph routes and FastAPI `/ask` and `/health` (see Serving layer). Q153 portfolio miss diagnosed and recorded as a known limitation (LIMITATIONS §12).
 4. Structured JSON logging; one Dockerfile plus compose; CI per PR = ruff, mypy, unit tests, mocked integration test, retrieval eval vs baseline.
 5. One `--final` test run.
 6. README (problem, architecture, results tables, what was dropped and why, limitations, how to run, curl demo) and update docs/PROJECT_WALKTHROUGH.md.

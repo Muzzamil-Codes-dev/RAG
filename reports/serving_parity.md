@@ -104,3 +104,46 @@ two plus `fp_864ab32ff5`.
   matched set.
 
 Portfolio mapping cost: $0.004 for three questions.
+
+## Q153 diagnosis (18 Oct 2026, before any change)
+
+**Question:** "Which of the contracts are governed by Delaware law, and what law governs each
+of the others?" The gold answer is Delaware for C001 and C003, with the law of each of the
+other 18.
+
+- **Template.** The live run kept only the rejected result (`template: None`). Repeating the
+  same mapping call (same prompt, gpt-4.1, temperature 0, seed) returned
+  `{fits: false, field: governing_law, operator: list, value: ""}`. The field and operator
+  are right; only `fits` is false.
+- **SQL that ran:** none. `validate_template` rejects any template with `fits: false`, so no
+  query reached the register.
+- **Rows returned:** none. The answer was insufficient_evidence, against a gold answer of two
+  Delaware contracts plus the other 18 laws.
+- **What the chosen template would have returned:**
+  `SELECT contract_id, field, value, basis, clause_id, quote, page FROM contract_register WHERE split = 'dev' AND field = 'governing_law' ORDER BY contract_id`.
+  Run here for diagnosis only (dev, no LLM), it returns 20 rows. C001 and C003 read "laws of
+  the (s|S)tate of Delaware". The other 18 agree with gold, and C005 and C009 are unknown,
+  where gold says none found. That answers both parts of the question.
+
+**Cause: (a), a template mapping error, induced by the mapping prompt.** Ruling out the
+others:
+
+- **Not (b):** a generic "list every contract's value for a field" template already exists
+  (operator `list`), and the model chose it.
+- **Not (c):** register values contain "Delaware" and match by `contains`, and governing law
+  agrees with gold on 20/20 contracts (`evaluation/score_register.py`).
+- **Not (d):** the route returned nothing, so scoring did not cause the failure. There is a
+  secondary scoring gap, though. The live scorer compares the matched set with the Delaware
+  set, so a correct `list` answer (20 rows) would score precision 0.10. List answers need
+  per-contract scoring, as `score_register.py` already does for Q153.
+
+**The model followed its instructions.** `portfolio_v1.md` says to set fits false for
+questions "needing more than one condition", and Q153 has two parts.
+
+**Not fixed.** The only fix is a prompt rule for the "which X, and what about the others"
+shape. That rule was written after seeing Q153 and could only be checked on Q153 (the dev set
+has three portfolio questions), so I cannot show it is not tuned to Q153. Simply removing the
+one-condition rule would wrongly accept genuinely two-condition questions ("Delaware law and
+automatic renewal") that one template cannot answer. Recorded as a known limitation
+(docs/LIMITATIONS.md §12). Also not done: keeping the rejected raw template in the graph
+state, which would have made this diagnosis possible without a repeat call.
