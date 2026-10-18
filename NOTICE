@@ -14,9 +14,11 @@ NLP Dataset for Legal Contract Review." NeurIPS 2021 Datasets and Benchmarks.
 
 What this repository contains that derives from CUAD: a manifest of 25 selected
 contracts (data/manifest.csv), hand-written evaluation questions with quotes taken
-from those contracts (evaluation/gold/), and short verbatim clause quotes in
-reports and results files. The contract PDFs themselves are not redistributed
-here; scripts/fetch_cuad.sh downloads them from the public CUAD release.
+from those contracts (evaluation/gold/), short verbatim clause quotes in reports
+and results files, and eight unmodified contract PDFs used as parser test fixtures
+(tests/fixtures/contracts/: C004, C008, C014, C016, C018, C019, C025 and F001;
+none is a hold-out contract). The other contract PDFs are not redistributed here;
+scripts/fetch_cuad.sh downloads them from the public CUAD release.
 Changes made: selection of contracts, parsing into clauses, and question labelling.
 
 No licence has been chosen for the code in this repository yet.
