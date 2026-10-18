@@ -212,8 +212,26 @@ docker compose up -d
 
 1. **Citation selection for wrong-source answers** (Q010, Q107, Q125). Benchmark offline a judge that sees all evidence units, not only the cited ones. Also benchmark a stricter rule for questions that ask for a value, so the answer must state the value or abstain rather than describe a mechanism. Each would be tested on dev against a bar set in advance.
 2. **Retrieval for rank 6 to 10 misses** (Q017, Q092, Q096 on test; Q053, Q098, Q127 on dev). These are safe abstentions today but cost answers. Try passing more units to the generator at a fixed token budget, or deterministic query normalisation, judged on dev with the same paired tests.
-3. **Portfolio template mapping.** Let the mapper return a `list` template for "subset and the rest" questions (Q153, Q134), and add more dev portfolio questions first so the change can be measured on more than one question shape.
+3. **Portfolio question decomposition.** Split "subset and the rest" questions (Q153, Q134) into a filter plus a `list` of the remainder, instead of one template that must fit both parts. Add more dev portfolio questions first so the change can be measured on more than one question shape.
 
----
+## 11. Repo map
 
-Data: CUAD v1 (The Atticus Project), CC BY 4.0. Full design notes: `docs/PROJECT_WALKTHROUGH.md`; limitations: `docs/LIMITATIONS.md`.
+| Path | What is in it |
+|-|-|
+| `src/contract_intel/` | The system: `ingestion` (parser), `retrieval`, `generation`, `validation`, `providers`, `storage`, `graph` (LangGraph routes), `api` (FastAPI), `evaluation` |
+| `frontend/` | Streamlit demo (HTTP only, dev contracts only) |
+| `experiments/configs/` | One YAML per experiment rung (R0 to R4b, G0 to G0.3, registers) |
+| `evaluation/gold/` | Gold questions, the test freeze record and hash |
+| `evaluation/results/` | Run outputs, including `final_v1/` (the one test run) |
+| `reports/` | Written results: `FINAL_test_results.md`, ladder summaries, audits, grading |
+| `docs/` | `PROJECT_WALKTHROUGH.md` (how and why, step by step), `LIMITATIONS.md` |
+| `scripts/` | Ingest, eval, final-run, baseline-check and demo scripts |
+| `tests/` | Unit (parser golden tests), integration (mocked LLM), frontend helper tests |
+| `metrics/baseline.json` | Retrieval baseline that CI compares against |
+| `CLAUDE.md` | Working summary and standing rules for this repo |
+
+Raw contract PDFs, parses, indexes and the SQLite register are not in git (`data/` is ignored apart from `data/manifest.csv`). CI rebuilds the dev corpus from public CUAD with `scripts/fetch_cuad.sh`.
+
+Further reading: [`docs/PROJECT_WALKTHROUGH.md`](docs/PROJECT_WALKTHROUGH.md), [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md), [`reports/FINAL_test_results.md`](reports/FINAL_test_results.md).
+
+Data: the contracts come from CUAD v1 (The Atticus Project), licensed CC BY 4.0. See [`NOTICE`](NOTICE).

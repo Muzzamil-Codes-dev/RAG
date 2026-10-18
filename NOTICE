@@ -1,0 +1,22 @@
+Contract Intelligence RAG
+
+This project evaluates question answering over contracts from the Contract
+Understanding Atticus Dataset (CUAD) v1.
+
+CUAD v1 is by The Atticus Project and is licensed under Creative Commons
+Attribution 4.0 International (CC BY 4.0):
+  https://creativecommons.org/licenses/by/4.0/
+  https://www.atticusprojectai.org/cuad
+  https://github.com/TheAtticusProject/cuad
+
+Citation: Hendrycks, D., Burns, C., Chen, A., Ball, S. "CUAD: An Expert-Annotated
+NLP Dataset for Legal Contract Review." NeurIPS 2021 Datasets and Benchmarks.
+
+What this repository contains that derives from CUAD: a manifest of 25 selected
+contracts (data/manifest.csv), hand-written evaluation questions with quotes taken
+from those contracts (evaluation/gold/), and short verbatim clause quotes in
+reports and results files. The contract PDFs themselves are not redistributed
+here; scripts/fetch_cuad.sh downloads them from the public CUAD release.
+Changes made: selection of contracts, parsing into clauses, and question labelling.
+
+No licence has been chosen for the code in this repository yet.
