@@ -334,7 +334,7 @@ The test split was run exactly once, on 18 Oct 2026, at commit e7cd0eb on a clea
   - All 3 false abstentions (Q017, Q092, Q096) are retrieval misses, with the gold clause at rank 8 or 9. The generator correctly refused to answer from evidence that didn't contain the answer. That is a safe failure.
   - The 2 partials are omitted details or qualifiers.
   - Q134 fails on the known "subset and the rest" template refusal (LIMITATIONS §12). That limitation was recorded on dev and deliberately not patched.
-- **The one dangerous failure is Q125.** The question asks about a value the contract doesn't contain. The absence rule caught the first attempt, but on retry the model answered with a related formula from a neighbouring clause, marked partially_answered, and that passed every check. It belongs to the same family as the "supported but wrong-source" answers (LIMITATIONS §11).
+- **The one dangerous failure is Q125.** The question asks about a value the contract doesn't contain. The absence rule caught the first attempt. On retry the model cited the fee clause itself (C011:2.3) and answered with the mechanism, the first-year fee plus an unstated cost increase, marked partially_answered. That passed every check. The clause is the right one, but it answers how the fee is set, not what it is. LIMITATIONS §11 records it as the absent-question variant of supported-but-wrong answers.
 
 **Caveats.**
 - 51 questions over 5 contracts: one question moves correctness by 2 points.

@@ -140,7 +140,7 @@ the reference instead of the heading, cites a clause that does not exist (there 
 against the parsed clause tree and report unresolvable references instead of guessing.
 Gold labels use the printed heading number, never a cross-reference.
 
-## 8. Portfolio test questions need a hold-out-only register (register built; scoring pending)
+## 8. Portfolio test questions need a hold-out-only register (register built; Q134 scored 0/5)
 
 **Example:** Q134 (test, portfolio, governing law) asks across the register. Its notes
 scope it to `holdout register (C007, C011, C015, C022, C024)`.
@@ -157,12 +157,18 @@ aggregate dev contracts, breaking the split rule.
   only (quote-check pass rate 0.971, cost $0.18).
 - **Q134 is answerable by SQL** over the hold-out rows only:
   `SELECT contract_id, value, clause_id, quote FROM contract_register WHERE split = 'holdout' AND field = 'governing_law' ORDER BY contract_id`.
-  All 5 hold-out contracts have a governing_law row. The query has not been run.
+  All 5 hold-out contracts have a governing_law row.
 - **Dev portfolio scoring exists** (`evaluation/score_register.py`, dev split only).
 
-**TODO:** Score Q134 once, in the `--final` run, with a test-split scorer that filters
-`split = 'holdout'` and calls `guard_final`. `tests/unit/test_portfolio_scope.py` still holds
-the skipped test stating this requirement; un-skip it with that scorer.
+**Final result (18 Oct 2026, the one `--final` run; reports/FINAL_test_results.md):** Q134
+scored **0 of 5** hold-out contracts. Q134 asks "which are governed by Delaware law, and what
+governing law applies to each of the others", the same "subset and the rest" shape as dev
+Q153. The template mapper chose governing_law with operator `list` but set `fits: false`, so
+no SQL ran and the route returned insufficient_evidence. This is the §12 refusal, not a
+register error: the failure happens before the register is queried, so it says nothing
+about the hold-out register's values. Scored by `evaluation/portfolio_scoring.py` inside
+`scripts/final_eval.py` (behind `guard_final`); results in
+`evaluation/results/final_v1/portfolio/results.json`. Not fixed after the result (see §12).
 
 ## 9. Gold-set gaps open at freeze
 
@@ -227,6 +233,26 @@ answers the question is not among them.
 - **Status:** G0.3 (the cited-evidence judge) was not retained. Its benchmark is in
   `reports/G0_summary.md` and `evaluation/results/G0.3_offline_judge_{v1,v2}/`.
 
+**Absent-question variant: Q125 (test, final run, 18 Oct 2026).** "What is the monthly
+Service Fee payable under the C011 Maintenance Agreement in its second year?" The gold
+answer is absent: the contract does not state the second-year fee. The first attempt said
+so under partially_answered, and the absence rule rejected it. The retry cited C011:2.3,
+quoting the $40,000 first-year fee and the clause that raises it each anniversary by the
+provider's actual cost increase. It answered with that formula as partially_answered, with
+the unknown percentage in missing_information. It passed every check; the grader marked
+it incorrect.
+
+- This is not wrong-source in the strict sense above: C011:2.3 is the clause that governs
+  the fee. The failure is that a supported, partial answer was given where the expected
+  behaviour is abstention. The supporting clause answers a neighbouring question (how the
+  fee is set), not the one asked (what the fee is).
+- The absence rule catches an answer that states absence under the wrong status. It does
+  not catch an answer that describes a mechanism instead of the value, which is how the
+  retry got through.
+- It is the only test question where the system answered when it should have abstained
+  (abstention recall 2 of 3). Not fixed after the result. Details:
+  reports/FINAL_test_results.md, `evaluation/results/final_v1/generation/per_question.jsonl`.
+
 ## 12. Portfolio route refuses "subset and the rest" questions
 
 Logged 18 Oct 2026 (serving layer). The portfolio mapper (prompt
@@ -244,6 +270,9 @@ genuinely two-condition questions through, which one template cannot answer.
 
 **Related scoring gap.** A `list` answer must be scored per contract, not as a matched set.
 Diagnosis: reports/serving_parity.md.
+
+**Confirmed on test:** Q134, the one test portfolio question, has the same shape and failed
+the same way (0/5; see §8).
 
 ## Hold-out findings retained without further tuning
 
