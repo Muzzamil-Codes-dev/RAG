@@ -35,7 +35,7 @@ PyMuPDF (not LangChain loaders) -> header/footer removal -> clause tree from num
 
 ## Gold set
 
-- evaluation/gold/questions.csv: 142 questions, 90 dev / 52 test (original target 80 / 40; 9 absent dev questions added 17 Oct 2026). Labelled against the PDF, not the parser: contract_id, page, verbatim quote, clause number as written. scripts/map_gold.py maps quotes to clause IDs after each parse (data/gold/clause_map.jsonl).
+- evaluation/gold/questions.csv: 145 questions, 93 dev / 52 test (original target 80 / 40; 9 absent dev questions added 17 Oct 2026; 3 dev portfolio questions Q153 to Q155 added 18 Oct 2026). Labelled against the PDF, not the parser: contract_id, page, verbatim quote, clause number as written. scripts/map_gold.py maps quotes to clause IDs after each parse (data/gold/clause_map.jsonl).
 - Two-way split rule (enforced in scripts/validate_gold.py): test questions use only the five `holdout=yes` contracts; dev questions use only non-hold-out contracts. "Use" covers contract_ids, evidence and distractor_evidence. A question that mixes both kinds fits neither split and must be relabelled. Never move questions from dev contracts into test. A comparison test question must compare two hold-out contracts. A portfolio test question must aggregate only hold-out contracts in the register. Portfolio questions carry one evidence row per aggregated contract; that evidence is their split scope. If the test split is ever short, report how many more hold-out questions are needed and never fill the gap with dev-contract questions.
 - answer_type (required, enforced by the schema):
   - `answered`: value stated and readable.
@@ -45,7 +45,7 @@ PyMuPDF (not LangChain loaders) -> header/footer removal -> clause tree from num
 - Optional `distractor_evidence` marks near-miss trap clauses.
 - Original category targets: exact 20, paraphrase 20, numeric 15, no-answer 20 (half near-miss), multi-clause 12, clause-number 8, negation 8, comparison 8, portfolio 9.
 - Test split frozen 15 Oct 2026: evaluation/gold/TEST_FREEZE.md, SHA-256 `537b3547d398257008a46b430e46fc052bef7be3819b7c48aec153fbe977fd53`. Test rows change only with a dated entry there (one amendment so far, 16 Oct 2026, parser 2.0.0 -> 2.1.0, no row change). Check with `uv run python scripts/test_freeze.py --check`. Every eval script must call `add_final_flag` and `guard_final` (src/contract_intel/evaluation/freeze.py), which refuses to run on a hash mismatch; a unit test enforces this.
-- Known gaps (docs/LIMITATIONS.md §9): 0 dev portfolio questions (3 drafts pending approval), thin negation and comparison, test abstention rests on 3 absent questions (indicative only).
+- Known gaps (docs/LIMITATIONS.md §9): only 3 dev portfolio questions (Q153 governing law, Q154 automatic renewal, Q155 no liability cap; agent_drafted, approved 18 Oct 2026), thin negation and comparison, test abstention rests on 3 absent questions (indicative only).
 
 ## Architecture (V1 design and status)
 
@@ -174,11 +174,11 @@ Every PR: ruff, mypy (core), unit tests (parser golden tests), integration test 
 - 20 dev contracts, 140 rows in SQLite table contract_register, gpt-4.1 temperature 0, $0.97, clean-tree run (a dirty first run was discarded). Report: reports/register_summary.md.
 - Each field: value | "unknown" | "none" (contract has no such term; allowed for renewal type, termination notice, liability cap), source clause_id, stated/derived, verbatim quote (substring-checked). 110 stated, 25 derived, 5 unknown, 15 none. Counterparty records both contracting parties.
 - Known gap: the quote need only appear in its clause, not support the whole value (C002 counterparty names both parties, quote covers one).
-- Spot-check: reports/register_spotcheck.csv, 10/10 correct (Ras, 18 Oct 2026). Portfolio drafts: evaluation/gold/drafts/portfolio_dev_drafts.json (PD1 governing law, PD2 auto-renewal, PD3 no liability cap); Ras's decisions recorded (C008 renews automatically; C002 no monetary cap; C018 counted as capped; C009 no governing law); approval of the drafts pending. Hold-out register not built yet (needed for Q134).
+- Spot-check: reports/register_spotcheck.csv, 10/10 correct (Ras, 18 Oct 2026). Portfolio questions: drafts evaluation/gold/drafts/portfolio_dev_drafts.json approved and added as Q153 (PD1 governing law), Q154 (PD2 auto-renewal), Q155 (PD3 no liability cap), 18 Oct 2026. Ras's decisions: C008 renews automatically; C002 no monetary cap; C018 counted as capped; C009 no governing law; C023 Arizona. Hold-out register not built yet (needed for Q134).
 
 ## Next steps (in order, slimmed scope)
 
-1. Ras: approve the 3 portfolio drafts (spot-check done 10/10; C008, C002, C018 and C009 decided 18 Oct 2026; C023 "laws of the Arizona" wording still open). Add approved questions to questions.csv (dev).
+1. Done (18 Oct 2026): register spot-check 10/10; portfolio drafts approved and added as Q153 to Q155.
 2. Score the register against the approved portfolio golds via SQL; build the hold-out register blind for Q134.
 3. LangGraph: three routes (single, comparison, portfolio) plus the retry loop only. FastAPI: `/ask` and `/health` only.
 4. Structured JSON logging; one Dockerfile plus compose; CI per PR = ruff, mypy, unit tests, mocked integration test, retrieval eval vs baseline.

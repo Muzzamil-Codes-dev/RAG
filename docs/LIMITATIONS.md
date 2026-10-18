@@ -156,7 +156,7 @@ holds a skipped test stating this requirement; un-skip it with the implementatio
 
 Status of `evaluation/gold/questions.csv` after the label audits (reports/label_audit.md, reports/label_audit_full.md, reports/label_changes.md):
 
-- **Dev portfolio questions: 0.** The nine register-count questions (Q112 to Q120) were deleted because they counted hold-out contracts and had no evidence. Dev portfolio questions with one evidence row per aggregated non-hold-out contract must be added before register work starts; until then portfolio behaviour cannot be developed or tuned on dev.
+- **Dev portfolio questions: 3** (updated 18 Oct 2026; was 0). The nine register-count questions (Q112 to Q120) were deleted because they counted hold-out contracts and had no evidence. Q153 (governing law), Q154 (automatic renewal) and Q155 (no liability cap) were added: agent_drafted by an isolated subagent from the PDFs, approved by Ras, one evidence row per dev contract (20 each). Where a contract has no such term, its row quotes the clause the decision rests on or, failing that, the agreement title (scope only; listed in each question's notes). Three is still thin against the original target of 9.
 - **Near-misses: 11 of 26 no_answer questions** (target: half).
 - **Absent questions: 16 (13 dev, 3 test), 9 of them near-misses** (updated 17 Oct 2026: 9 agent-drafted absent dev questions added after a blind audit). Only `answer_type=absent` questions are used for abstention accuracy and threshold calibration; the 19 redacted no_answer questions are not. Thirteen dev questions are enough to describe score separation but still thin for calibrating a threshold; 3 test absent questions remain indicative only.
 - **Negation 7 and comparison 7**, each one under the target of 8.
