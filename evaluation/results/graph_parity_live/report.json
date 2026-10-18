@@ -1,0 +1,541 @@
+{
+  "mode": "live",
+  "run_id": "graph_parity_live",
+  "git_sha": "4eebe630cf795af4305251f2080ab26fdb7f945b",
+  "git_dirty": false,
+  "versions": {
+    "git_sha": "4eebe630cf795af4305251f2080ab26fdb7f945b",
+    "git_dirty": false,
+    "config": "experiments\\configs\\G0.2.yaml",
+    "config_hash": "b78195ea8013be9811dba7110e9fde4ab64368c2e4661cda65dc08faa32e09bf",
+    "index_version": "parser-2.1.0-97c83a58a642c5e9ff87b7deffb05510ce7943792a86dd22de666dae5aef05d6",
+    "parser_version": "2.1.0",
+    "models": {
+      "generator": "gpt-4.1-2025-04-14",
+      "portfolio_mapper": "gpt-4.1-2025-04-14",
+      "embedding": "BAAI/bge-base-en-v1.5",
+      "embedding_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+      "entailment_judge": null
+    },
+    "prompts": {
+      "generator": "src/contract_intel/generation/prompts/g0_v2.md",
+      "portfolio": "src\\contract_intel\\generation\\prompts\\portfolio_v1.md"
+    }
+  },
+  "questions": 90,
+  "evidence_identical": 90,
+  "exact_match_all_fields": 71,
+  "by_field": {
+    "status": {
+      "differs": 2,
+      "of_which_also_differ_between_g02_runs": 1
+    },
+    "answer": {
+      "differs": 15,
+      "of_which_also_differ_between_g02_runs": 11
+    },
+    "citations": {
+      "differs": 8,
+      "of_which_also_differ_between_g02_runs": 6
+    }
+  },
+  "g02_run_to_run_reference": {
+    "status": 2,
+    "answer": 19,
+    "citations": 8
+  },
+  "differences": [
+    {
+      "question_id": "Q002",
+      "field": "answer",
+      "noise_in_g02": false,
+      "same_evidence": true,
+      "graph": "Clause 1.6 requires the Supplier to provide a Certificate of Analysis with each shipment of Ingredients.",
+      "g0.2_dev": "Clause 1.6 requires the Supplier to provide a Certificate of Analysis with any shipment of Ingredients.",
+      "g0.2_dev_rerun": "Clause 1.6 requires the Supplier to provide a Certificate of Analysis with any shipment of Ingredients."
+    },
+    {
+      "question_id": "Q010",
+      "field": "answer",
+      "noise_in_g02": true,
+      "same_evidence": true,
+      "graph": "C004 requires written notice of termination to be served on the other party, with termination taking effect immediately upon service, except for non-breach terminations at the end of a term, which require six months' notice. C020 allows termination at a party's option with 90 days' advance written notice to the other parties.",
+      "g0.2_dev": "C004 requires written notice of termination to be served on the other party, with termination taking effect immediately upon service. C020 requires 90 days’ advance written notice to terminate at a party’s option, and specifies that notice must be given in writing and delivered personally, by certified mail, or by courier service.",
+      "g0.2_dev_rerun": "C004 requires a six (6) months notice for termination at a party's option for any reason other than breach, and the notice must be served in writing. C020 allows termination at a party's option with 90 days' advance written notice to the other parties."
+    },
+    {
+      "question_id": "Q010",
+      "field": "citations",
+      "noise_in_g02": true,
+      "same_evidence": true,
+      "graph": [
+        [
+          "C004:1.3",
+          "A six (6) months notice must be given by either party of their intention to terminate relations due to any reason other than breach of this agreement."
+        ],
+        [
+          "C004:7.3",
+          "For termination to be effective, written notice of termination must be served on the other party. Where valid, termination takes effect immediately upon service."
+        ],
+        [
+          "C020:12(a)",
+          "at the option of any party, upon 90 days’ advance written notice to the other parties hereto"
+        ]
+      ],
+      "g0.2_dev": [
+        [
+          "C004:7.3",
+          "For termination to be effective, written notice of termination must be served on the other party. Where valid, termination takes effect immediately upon service."
+        ],
+        [
+          "C020:12(a)",
+          "at the option of any party, upon 90 days’ advance written notice to the other parties hereto"
+        ],
+        [
+          "C020:16",
+          "Each notice required by this Agreement shall be given in writing and delivered personally or mailed by certified mail or courier service to the other party"
+        ]
+      ],
+      "g0.2_dev_rerun": [
+        [
+          "C004:1.3",
+          "A six (6) months notice must be given by either party of their intention to terminate relations due to any reason other than breach of this agreement."
+        ],
+        [
+          "C004:7.3",
+          "For termination to be effective, written notice of termination must be served on the other party."
+        ],
+        [
+          "C020:12(a)",
+          "at the option of any party, upon 90 days’ advance written notice to the other parties hereto"
+        ]
+      ]
+    },
+    {
+      "question_id": "Q022",
+      "field": "answer",
+      "noise_in_g02": false,
+      "same_evidence": true,
+      "graph": "Delaware law governs the agreement.",
+      "g0.2_dev": "The agreement is governed by the laws of the state of Delaware.",
+      "g0.2_dev_rerun": "The agreement is governed by the laws of the state of Delaware."
+    },
+    {
+      "question_id": "Q023",
+      "field": "answer",
+      "noise_in_g02": true,
+      "same_evidence": true,
+      "graph": "The delivery term that applies to bulk Product, unless otherwise agreed in writing, is EXW (Incoterms 2010).",
+      "g0.2_dev": "The delivery term for bulk Product is EXW (Incoterms 2010), unless otherwise agreed in writing by the Parties.",
+      "g0.2_dev_rerun": "The delivery term for bulk Product is EXW (Incoterms 2010), unless otherwise agreed in writing by the parties."
+    },
+    {
+      "question_id": "Q027",
+      "field": "citations",
+      "noise_in_g02": true,
+      "same_evidence": true,
+      "graph": [
+        [
+          "C004:5.1",
+          "The Customer agrees to pay freight, insurance and any associated expenses. The Customer agrees to help the Manufacturer select the most appropriate carrier for each of the Territories. All freight, insurance, and other shipping expenses shall be paid by the Customer."
+        ]
+      ],
+      "g0.2_dev": [
+        [
+          "C004:5.1",
+          "All freight, insurance, and other shipping expenses shall be paid by the Customer."
+        ],
+        [
+          "C004:5.1",
+          "The Customer agrees to pay freight, insurance and any associated expenses."
+        ]
+      ],
+      "g0.2_dev_rerun": [
+        [
+          "C004:5.1",
+          "The Customer agrees to pay freight, insurance and any associated expenses. The Customer agrees to help the Manufacturer select the most appropriate carrier for each of the Territories. All freight, insurance, and other shipping expenses shall be paid by the Customer."
+        ]
+      ]
+    },
+    {
+      "question_id": "Q041",
+      "field": "answer",
+      "noise_in_g02": false,
+      "same_evidence": true,
+      "graph": "Sparkling may terminate the Agreement at any time upon ninety (90) calendar days written notice to Garman. The Source Code remains the property of Garman unless Sparkling exercises its option to purchase as specified in the Source Code Agreement.",
+      "g0.2_dev": "Sparkling may terminate the Agreement at any time upon ninety (90) calendar days written notice to Garman. Unless Sparkling exercises its option to purchase, the Source Code remains the property of Garman.",
+      "g0.2_dev_rerun": "Sparkling may terminate the Agreement at any time upon ninety (90) calendar days written notice to Garman. Unless Sparkling exercises its option to purchase, the Source Code remains the property of Garman."
+    },
+    {
+      "question_id": "Q043",
+      "field": "answer",
+      "noise_in_g02": true,
+      "same_evidence": true,
+      "graph": "After an unresolved dispute under Section 17.9.1, the dispute must be brought exclusively to the competent courts in the Tel-Aviv-Jaffa District in Israel. NICE may not stop payments while the dispute is pending.",
+      "g0.2_dev": "After an unresolved dispute under Section 17.9.1, the dispute must be brought exclusively to the competent courts in the Tel-Aviv-Jaffa District in Israel, and NICE may not stop payments while the dispute is pending.",
+      "g0.2_dev_rerun": "After an unresolved dispute under Section 17.9.1, the dispute must be brought exclusively to the competent courts in the Tel-Aviv-Jaffa District in Israel. NICE may not stop payments while the dispute is pending."
+    },
+    {
+      "question_id": "Q047",
+      "field": "citations",
+      "noise_in_g02": false,
+      "same_evidence": true,
+      "graph": [
+        [
+          "C020:12(a)",
+          "upon 90 days’ advance written notice to the other parties hereto"
+        ],
+        [
+          "C020:12(b)",
+          "in the event of a material breach that has not been cured within ten days following a written notice of breach to the breaching party"
+        ]
+      ],
+      "g0.2_dev": [
+        [
+          "C020:12(a)",
+          "at the option of any party, upon 90 days’ advance written notice to the other parties hereto"
+        ],
+        [
+          "C020:12(b)",
+          "in the event of a material breach that has not been cured within ten days following a written notice of breach to the breaching party"
+        ]
+      ],
+      "g0.2_dev_rerun": [
+        [
+          "C020:12(a)",
+          "at the option of any party, upon 90 days’ advance written notice to the other parties hereto"
+        ],
+        [
+          "C020:12(b)",
+          "in the event of a material breach that has not been cured within ten days following a written notice of breach to the breaching party"
+        ]
+      ]
+    },
+    {
+      "question_id": "Q055",
+      "field": "answer",
+      "noise_in_g02": true,
+      "same_evidence": true,
+      "graph": "Ultragenyx is required to purchase the Product exclusively from Cremer under this agreement.",
+      "g0.2_dev": "Ultragenyx may not purchase the Product from suppliers other than Cremer under this agreement.",
+      "g0.2_dev_rerun": "Ultragenyx must purchase the Product exclusively from Cremer under this agreement."
+    },
+    {
+      "question_id": "Q062",
+      "field": "answer",
+      "noise_in_g02": true,
+      "same_evidence": true,
+      "graph": "The percentage markup for subcontractor charges is redacted in the evidence provided: \"Subcontractor charges will be billed at cost plus [*] percent ([*]%).\"",
+      "g0.2_dev": "The percentage markup for subcontractor charges is redacted in the evidence provided: 'Subcontractor charges will be billed at cost plus [*] percent ([*]%).'",
+      "g0.2_dev_rerun": "The percentage markup for subcontractor charges is redacted in the evidence: 'Subcontractor charges will be billed at cost plus [*] percent ([*]%).'"
+    },
+    {
+      "question_id": "Q067",
+      "field": "status",
+      "noise_in_g02": false,
+      "same_evidence": true,
+      "graph": "partially_answered",
+      "g0.2_dev": "answered",
+      "g0.2_dev_rerun": "answered"
+    },
+    {
+      "question_id": "Q067",
+      "field": "answer",
+      "noise_in_g02": true,
+      "same_evidence": true,
+      "graph": "CPDC’s maximum liability to FUSION under the supply agreement is redacted: \"CPDC’S MAXIMUM LIABILITY TO FUSION UNDER THIS SUPPLY AGREEMENT FOR ANY REASON WHATSOEVER, INCLUDING, WILL NOT EXCEED [***].\"",
+      "g0.2_dev": "CPDC’s maximum liability to FUSION under the supply agreement is redacted and appears as \"[***]\" in the contract.",
+      "g0.2_dev_rerun": "CPDC’s maximum liability to FUSION under the supply agreement is redacted and stated as: \"CPDC’S MAXIMUM LIABILITY TO FUSION UNDER THIS SUPPLY AGREEMENT FOR ANY REASON WHATSOEVER, INCLUDING, WILL NOT EXCEED [***].\""
+    },
+    {
+      "question_id": "Q101",
+      "field": "answer",
+      "noise_in_g02": true,
+      "same_evidence": true,
+      "graph": "The buyer's (Customer's) insurance for the goods it buys must name the Manufacturer as Additional Insured.",
+      "g0.2_dev": "The Manufacturer's name must appear as an Additional Insured on the Customer's product liability insurance for the goods it buys.",
+      "g0.2_dev_rerun": "The buyer's (Customer's) insurance for the goods it buys must name the Manufacturer as Additional Insured."
+    },
+    {
+      "question_id": "Q101",
+      "field": "citations",
+      "noise_in_g02": false,
+      "same_evidence": true,
+      "graph": [
+        [
+          "C004:6.2",
+          "which policy shall name the Manufacturer as Additional Insured."
+        ]
+      ],
+      "g0.2_dev": [
+        [
+          "C004:6.2",
+          "which policy shall name the Manufacturer as Additional Insured"
+        ]
+      ],
+      "g0.2_dev_rerun": [
+        [
+          "C004:6.2",
+          "which policy shall name the Manufacturer as Additional Insured"
+        ]
+      ]
+    },
+    {
+      "question_id": "Q104",
+      "field": "answer",
+      "noise_in_g02": false,
+      "same_evidence": true,
+      "graph": "On the ending or cancellation of the Agreement, the Customer must destroy or return to MMMW any proprietary information.",
+      "g0.2_dev": "On the ending or cancellation of the agreement, the customer must destroy or return any proprietary information to MMMW.",
+      "g0.2_dev_rerun": "On the ending or cancellation of the agreement, the customer must destroy or return any proprietary information to MMMW."
+    },
+    {
+      "question_id": "Q107",
+      "field": "answer",
+      "noise_in_g02": true,
+      "same_evidence": true,
+      "graph": "Garman must deliver the most current version of all source code for the Software, all program and user documentation, all required tools, explanations of non-standard procedures, and relevant program and module documentation, as well as provide corrections, bug fixes, improvements, new releases, and updated user manuals to keep the licensed software current.",
+      "g0.2_dev": "Garman must provide corrections and bug fixes, all modifications, refinements, enhancements, new releases of the Software, and updated user manuals to keep the licensed software current.",
+      "g0.2_dev_rerun": "Garman must maintain on each AS400 at an Authorized Location the most current version of all source code for the Software, all program and user documentation, all tools required to make the source code into functional Software, a complete explanation of any non-standard procedures required to create the functional Software, and all relevant program and module documentation. The Source Code on each AS400 must be the most current version of all Codes for all corrections, bug fixes, Improvements and new releases of the Software licensed by Sparkling."
+    },
+    {
+      "question_id": "Q107",
+      "field": "citations",
+      "noise_in_g02": true,
+      "same_evidence": true,
+      "graph": [
+        [
+          "C010:10(a)",
+          "Garman shall provide to Sparkling as soon as reasonably available: (1) corrections and bug fixes for the Software; (2) all modifications, refinements, and enhancements (\"Improvements\") of the Software; (3) new releases of the Software; and (4) updated user manuals to support all of the above in a reasonable time frame."
+        ],
+        [
+          "C010:16(a)",
+          "Garman shall maintain on each AS400 at an Authorized Location the most current version of: (1) all source code for the Software in machine readable form, with user option to print; (2) all program and user documentation in machine readable and printed form; (3) all tools such as compilers, assemblers, linkers and editors required to make the source code into the functional Software operating in accordance with the Specifications as amended from time to time; (4) a complete explanation of any procedures that are not standard practice, required to create from the source code the functional Software; (5) all documentation listing program and module inputs and their sources, outputs and their destinations, and any other relevant program and module documentation,"
+        ],
+        [
+          "C010:16(a)",
+          "The Source Code on each AS400 shall be the most current version of all Codes for all corrections, bug fixes, Improvements and new releases of the Software which are licensed by Sparkling hereunder."
+        ]
+      ],
+      "g0.2_dev": [
+        [
+          "C010:10(a)",
+          "Garman shall provide to Sparkling as soon as reasonably available: (1) corrections and bug fixes for the Software; (2) all modifications, refinements, and enhancements (\"Improvements\") of the Software; (3) new releases of the Software; and (4) updated user manuals to support all of the above in a reasonable time frame."
+        ]
+      ],
+      "g0.2_dev_rerun": [
+        [
+          "C010:16(a)",
+          "Garman shall maintain on each AS400 at an Authorized Location the most current version of: (1) all source code for the Software in machine readable form, with user option to print; (2) all program and user documentation in machine readable and printed form; (3) all tools such as compilers, assemblers, linkers and editors required to make the source code into the functional Software operating in accordance with the Specifications as amended from time to time; (4) a complete explanation of any procedures that are not standard practice, required to create from the source code the functional Software; (5) all documentation listing program and module inputs and their sources, outputs and their destinations, and any other relevant program and module documentation,"
+        ],
+        [
+          "C010:16(a)",
+          "The Source Code on each AS400 shall be the most current version of all Codes for all corrections, bug fixes, Improvements and new releases of the Software which are licensed by Sparkling hereunder."
+        ]
+      ]
+    },
+    {
+      "question_id": "Q128",
+      "field": "status",
+      "noise_in_g02": true,
+      "same_evidence": true,
+      "graph": "answered",
+      "g0.2_dev": "insufficient_evidence",
+      "g0.2_dev_rerun": "answered"
+    },
+    {
+      "question_id": "Q128",
+      "field": "answer",
+      "noise_in_g02": true,
+      "same_evidence": true,
+      "graph": "The Customer must pay the Manufacturer AUS $1.00 per book prior to printing each copy of the How to achieve Super Health beyond 2000 – Advanced Edition book.",
+      "g0.2_dev": "",
+      "g0.2_dev_rerun": "The Customer must pay the Manufacturer AUS $1.00 per book prior to printing each copy of the How to achieve Super Health beyond 2000 – Advanced Edition book."
+    },
+    {
+      "question_id": "Q128",
+      "field": "citations",
+      "noise_in_g02": true,
+      "same_evidence": true,
+      "graph": [
+        [
+          "C004:14.10",
+          "The Customer will compensate the Manufacturer the amount of AUS $1.00 per book prior to printing."
+        ],
+        [
+          "C004:14.10",
+          "the book How to achieve Super Health beyond 2000 – Advanced Edition"
+        ]
+      ],
+      "g0.2_dev": [],
+      "g0.2_dev_rerun": [
+        [
+          "C004:14.10",
+          "The Customer will compensate the Manufacturer the amount of AUS $1.00 per book prior to printing."
+        ],
+        [
+          "C004:14.10",
+          "the book How to achieve Super Health beyond 2000 – Advanced Edition"
+        ]
+      ]
+    },
+    {
+      "question_id": "Q135",
+      "field": "answer",
+      "noise_in_g02": true,
+      "same_evidence": true,
+      "graph": "After early termination (other than for Integra's breach of Sections 5 or 8), Integra may sell Treated Integra Product from its inventory for eighteen (18) months.",
+      "g0.2_dev": "After early termination (other than for breach of Sections 5 or 8 by Integra), Integra may sell Treated Integra Product from its inventory for eighteen (18) months after termination.",
+      "g0.2_dev_rerun": "After early termination (other than for Integra's breach of Sections 5 or 8), Integra may sell Treated Integra Product from its inventory for eighteen (18) months."
+    },
+    {
+      "question_id": "Q136",
+      "field": "citations",
+      "noise_in_g02": true,
+      "same_evidence": true,
+      "graph": [
+        [
+          "C005:Schedule1/4",
+          "a fee of $45,000 per month shall apply to [***]"
+        ]
+      ],
+      "g0.2_dev": [
+        [
+          "C005:Schedule1/4",
+          "a fee of $45,000 per month shall apply to [***]."
+        ]
+      ],
+      "g0.2_dev_rerun": [
+        [
+          "C005:Schedule1/4",
+          "a fee of $45,000 per month shall apply to [***]"
+        ]
+      ]
+    },
+    {
+      "question_id": "Q140",
+      "field": "answer",
+      "noise_in_g02": true,
+      "same_evidence": true,
+      "graph": "The aggregate cap on the transfer agent's liability under the BNY Mellon agreement is an amount equal to twenty four (24) times the monthly administrative fee to be paid by Client as set forth in Exhibit B.",
+      "g0.2_dev": "The aggregate cap on the transfer agent's liability under the BNY Mellon agreement is limited to an amount equal to twenty four (24) times the monthly administrative fee to be paid by Client as set forth in Exhibit B.",
+      "g0.2_dev_rerun": "The aggregate cap on the transfer agent's liability under the BNY Mellon agreement is an amount equal to twenty four (24) times the monthly administrative fee to be paid by Client as set forth in Exhibit B."
+    },
+    {
+      "question_id": "Q142",
+      "field": "citations",
+      "noise_in_g02": true,
+      "same_evidence": true,
+      "graph": [
+        [
+          "C017:9.2(B)",
+          "M&I will ensure that its on-line computing facilities are available for the processing of Customer's on-line transactions at a minimum of ninety-seven point five percent (97.5%) of the time, as prescribed by Customer, measured over a calendar month at the point of departure from M&I's communications controller."
+        ]
+      ],
+      "g0.2_dev": [
+        [
+          "C017:9.2(B)",
+          "M&I will ensure that its on-line computing facilities are available for the processing of Customer's on-line transactions at a minimum of ninety-seven point five percent (97.5%) of the time, as prescribed by Customer, measured over a calendar month"
+        ]
+      ],
+      "g0.2_dev_rerun": [
+        [
+          "C017:9.2(B)",
+          "M&I will ensure that its on-line computing facilities are available for the processing of Customer's on-line transactions at a minimum of ninety-seven point five percent (97.5%) of the time, as prescribed by Customer, measured over a calendar month at the point of departure from M&I's communications controller."
+        ]
+      ]
+    }
+  ],
+  "generation_cost_usd": 0.5584,
+  "portfolio": {
+    "Q153": {
+      "template": null,
+      "status": "insufficient_evidence",
+      "register_contracts": [],
+      "gold": [
+        "C001",
+        "C003"
+      ],
+      "precision": null,
+      "recall": 0.0,
+      "false_positives": [],
+      "false_negatives": [
+        "C001",
+        "C003"
+      ],
+      "cost_usd": 0.00126
+    },
+    "Q154": {
+      "template": {
+        "fits": true,
+        "field": "renewal_type",
+        "operator": "equals",
+        "value": "automatic"
+      },
+      "status": "answered",
+      "register_contracts": [
+        "C002",
+        "C003",
+        "C004",
+        "C005",
+        "C008",
+        "C009",
+        "C013",
+        "C016",
+        "C018",
+        "C025"
+      ],
+      "gold": [
+        "C002",
+        "C003",
+        "C004",
+        "C005",
+        "C008",
+        "C009",
+        "C013",
+        "C016",
+        "C018",
+        "C025"
+      ],
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_positives": [],
+      "false_negatives": [],
+      "cost_usd": 0.001232
+    },
+    "Q155": {
+      "template": {
+        "fits": true,
+        "field": "liability_cap",
+        "operator": "is_none",
+        "value": ""
+      },
+      "status": "answered",
+      "register_contracts": [
+        "C001",
+        "C002",
+        "C004",
+        "C006",
+        "C010",
+        "C013",
+        "C019",
+        "C020"
+      ],
+      "gold": [
+        "C001",
+        "C002",
+        "C004",
+        "C006",
+        "C010",
+        "C013",
+        "C019",
+        "C020"
+      ],
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_positives": [],
+      "false_negatives": [],
+      "cost_usd": 0.00124
+    }
+  }
+}

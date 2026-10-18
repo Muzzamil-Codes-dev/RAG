@@ -119,7 +119,7 @@ Reports: reports/{R0,R1,R2_R3,R4,G0}_summary.md, reports/register_summary.md. Fa
 - G0.1 (bug fixed): abstention precision 0.733, false abstentions 4, citation recall 0.846, 12 questions improved, 0 worse.
 - G0.2 (absence rule): 13/13 absent questions abstained in both runs (was 11/13); redacted handled 13/15 (run 1) and 14/15 (run 2): Q063 abstained in both runs, and Q060 in run 1 answered "[***] days" without saying redacted. Retained.
 - Open dangerous failures ("supported but wrong-source", LIMITATIONS §11): Q143 is a retrieval failure (gold clause never retrieved); Q010 and Q107 are citation-selection failures (gold clause retrieved at ranks 2 and 3, generator cited a neighbouring clause). An entailment judge that sees only cited evidence cannot catch either. Q063 (quote attached to wrong clause, LIMITATIONS §10).
-- Cost: $6.92 across recorded runs (G0 to G0.2 runs and grading, G0.1 re-grades, G0.3 offline judge, dev and hold-out registers), plus $1.06 for the discarded dirty register run. Generation is about $0.006 per question.
+- Cost: $7.49 across recorded runs (G0 to G0.2 runs and grading, G0.1 re-grades, G0.3 offline judge, dev and hold-out registers, graph live parity $0.56 plus portfolio $0.004), plus $1.06 for the discarded dirty register run. Generation is about $0.006 per question.
 
 ## Metrics
 
@@ -137,9 +137,22 @@ Generation: answer correctness, citation precision/recall, quote validity, unsup
 LangChain only for model wrappers, structured output, embedding interface, and the RecursiveCharacterTextSplitter and SemanticChunker baselines. Own RRF, BM25, FAISS handling and the parser. No LangSmith by default.
 LangGraph only for routing, comparison fan-out and the single retry loop. Nodes are thin; logic lives in plain tested modules.
 
-## Query routing (to build)
+## Serving layer (built 18 Oct 2026; report reports/serving_parity.md)
 
-Deterministic from the request: 1 contract = single, 2 = comparison, 0 = portfolio. Portfolio answers come from SQL over the contract register, never top-k retrieval. Retrieval unit != citation unit; citations are always a real clause node.
+- Routing is deterministic from the request: 1 contract = single, 2 = comparison, 0 = portfolio. More than 2, or a repeated ID, gets a 422. Never an LLM. Retrieval unit != citation unit; citations are always a real clause node.
+- LangGraph (src/contract_intel/graph, langgraph==1.2.16): route -> contract_answer | portfolio. Nodes are thin.
+  - single and comparison: generation.evidence.build_evidence (shared with scripts/generation_eval.py) then generation.pipeline.answer_question, exactly G0.2. Comparison is one call over evidence grouped by contract, not a fan-out.
+  - The retry loop stays inside answer_question rather than graph edges, so the served path is the evaluated one. This is a deliberate deviation from "LangGraph for the retry loop".
+  - portfolio: generator maps the question to a {fits, field, operator, value} template (strict enums: equals, contains, is_none, is_unknown, list; prompt portfolio_v1.md). SQL runs over contract_register (split dev). Contract IDs never come from the LLM. No fitting template -> insufficient_evidence. The G0.3 judge stays off.
+- FastAPI (src/contract_intel/api): POST /ask, GET /health; services loaded once at start-up.
+  - The server loads only the 20 dev contracts: BM25 statistics depend on the loaded corpus, and hold-outs stay untouched. Unknown IDs, including hold-outs, get a 422.
+  - Degraded start (no data or no key): /health still 200 with status degraded; /ask returns 503.
+  - Every response carries versions (git SHA, config hash, index version, parser version, model IDs).
+- Logging: one JSON record per request (src/contract_intel/api/request_log.py). It holds IDs, ranks, scores, failure categories, retry, outcome, tokens, cost, per-node latency and versions. No question, clause text, prompts or outputs.
+- Parity with G0.2:
+  - Replay of all stored G0.2_dev model outputs: 90/90 exact.
+  - Live run (temperature 0, seed): evidence identical 90/90. Graph vs G0.2_dev differs on status 2, answer 15 and citations 8, against G0.2's own run-to-run spread of 2, 19 and 8. 71/90 identical on all three fields.
+- Portfolio route live: Q154 and Q155 precision and recall 1.0. Q153 returned insufficient_evidence: the mapper chose governing_law/list but set fits=false, because portfolio_v1 refuses two-part questions. Fix pending Ras's decision (allow list for "which X and what about the others", and score list answers per contract).
 
 ## Repo layout
 
@@ -181,7 +194,7 @@ Every PR: ruff, mypy (core), unit tests (parser golden tests), integration test 
 
 1. Done (18 Oct 2026): register spot-check 10/10; portfolio drafts approved and added as Q153 to Q155.
 2. Done (18 Oct 2026): dev register scored by SQL (1.0 / 1.0 on Q153 to Q155); hold-out register built blind. Remaining: a test-split portfolio scorer with guard_final for Q134 in the --final run (un-skip tests/unit/test_portfolio_scope.py).
-3. LangGraph: three routes (single, comparison, portfolio) plus the retry loop only. FastAPI: `/ask` and `/health` only.
+3. Done (18 Oct 2026): LangGraph routes and FastAPI `/ask` and `/health` (see Serving layer). Open: the Q153 portfolio mapping decision.
 4. Structured JSON logging; one Dockerfile plus compose; CI per PR = ruff, mypy, unit tests, mocked integration test, retrieval eval vs baseline.
 5. One `--final` test run.
 6. README (problem, architecture, results tables, what was dropped and why, limitations, how to run, curl demo) and update docs/PROJECT_WALKTHROUGH.md.
