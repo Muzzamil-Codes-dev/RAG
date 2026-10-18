@@ -119,7 +119,7 @@ Reports: reports/{R0,R1,R2_R3,R4,G0}_summary.md, reports/register_summary.md. Fa
 - G0.1 (bug fixed): abstention precision 0.733, false abstentions 4, citation recall 0.846, 12 questions improved, 0 worse.
 - G0.2 (absence rule): 13/13 absent questions abstained in both runs (was 11/13); redacted handled 13/15 (run 1) and 14/15 (run 2): Q063 abstained in both runs, and Q060 in run 1 answered "[***] days" without saying redacted. Retained.
 - Open dangerous failures ("supported but wrong-source", LIMITATIONS §11): Q143 is a retrieval failure (gold clause never retrieved); Q010 and Q107 are citation-selection failures (gold clause retrieved at ranks 2 and 3, generator cited a neighbouring clause). An entailment judge that sees only cited evidence cannot catch either. Q063 (quote attached to wrong clause, LIMITATIONS §10).
-- Cost: $6.74 across recorded runs (G0 to G0.2 runs and grading, G0.1 re-grades, G0.3 offline judge, register), plus $1.06 for the discarded dirty register run. Generation is about $0.006 per question.
+- Cost: $6.92 across recorded runs (G0 to G0.2 runs and grading, G0.1 re-grades, G0.3 offline judge, dev and hold-out registers), plus $1.06 for the discarded dirty register run. Generation is about $0.006 per question.
 
 ## Metrics
 
@@ -169,17 +169,18 @@ Every PR: ruff, mypy (core), unit tests (parser golden tests), integration test 
   - Q063: redacted value, quote attached to the neighbouring clause, then abstained on retry.
   - Q128: correct first attempt rejected because of a number taken from the question; the retry abstained (run 1 only).
 
-## Contract register (dev built)
+## Contract register (dev built and scored; hold-out built blind)
 
 - 20 dev contracts, 140 rows in SQLite table contract_register, gpt-4.1 temperature 0, $0.97, clean-tree run (a dirty first run was discarded). Report: reports/register_summary.md.
 - Each field: value | "unknown" | "none" (contract has no such term; allowed for renewal type, termination notice, liability cap), source clause_id, stated/derived, verbatim quote (substring-checked). 110 stated, 25 derived, 5 unknown, 15 none. Counterparty records both contracting parties.
 - Known gap: the quote need only appear in its clause, not support the whole value (C002 counterparty names both parties, quote covers one).
-- Spot-check: reports/register_spotcheck.csv, 10/10 correct (Ras, 18 Oct 2026). Portfolio questions: drafts evaluation/gold/drafts/portfolio_dev_drafts.json approved and added as Q153 (PD1 governing law), Q154 (PD2 auto-renewal), Q155 (PD3 no liability cap), 18 Oct 2026. Ras's decisions: C008 renews automatically; C002 no monetary cap; C018 counted as capped; C009 no governing law; C023 Arizona. Hold-out register not built yet (needed for Q134).
+- Spot-check: reports/register_spotcheck.csv, 10/10 correct (Ras, 18 Oct 2026). Portfolio questions: drafts evaluation/gold/drafts/portfolio_dev_drafts.json approved and added as Q153 (PD1 governing law), Q154 (PD2 auto-renewal), Q155 (PD3 no liability cap), 18 Oct 2026. Ras's decisions: C008 renews automatically; C002 no monetary cap; C018 counted as capped; C009 no governing law; C023 Arizona. SQL scoring (evaluation/score_register.py, dev only): Q153, Q154 and Q155 all precision 1.0 / recall 1.0; governing law agrees on 20/20 contracts.
+- Hold-out register (18 Oct 2026): built blind with the same extractor and settings (experiments/configs/register_holdout_v1.yaml), 35 rows stored with split='holdout', quote-check pass rate 0.971, $0.18. Only counts were reported; no hold-out value was inspected. Q134 is answerable by SQL over split='holdout' (query in LIMITATIONS §8), to be scored only in the --final run. contract_register has a split column (dev | holdout).
 
 ## Next steps (in order, slimmed scope)
 
 1. Done (18 Oct 2026): register spot-check 10/10; portfolio drafts approved and added as Q153 to Q155.
-2. Score the register against the approved portfolio golds via SQL; build the hold-out register blind for Q134.
+2. Done (18 Oct 2026): dev register scored by SQL (1.0 / 1.0 on Q153 to Q155); hold-out register built blind. Remaining: a test-split portfolio scorer with guard_final for Q134 in the --final run (un-skip tests/unit/test_portfolio_scope.py).
 3. LangGraph: three routes (single, comparison, portfolio) plus the retry loop only. FastAPI: `/ask` and `/health` only.
 4. Structured JSON logging; one Dockerfile plus compose; CI per PR = ruff, mypy, unit tests, mocked integration test, retrieval eval vs baseline.
 5. One `--final` test run.

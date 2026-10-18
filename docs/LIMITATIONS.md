@@ -140,17 +140,29 @@ the reference instead of the heading, cites a clause that does not exist (there 
 against the parsed clause tree and report unresolvable references instead of guessing.
 Gold labels use the printed heading number, never a cross-reference.
 
-## 8. TODO: portfolio test questions need a hold-out-only register
+## 8. Portfolio test questions need a hold-out-only register (register built; scoring pending)
 
 **Example:** Q134 (test, portfolio, governing law) asks across the register. Its notes
 scope it to `holdout register (C007, C011, C015, C022, C024)`.
 
 **Impact:** Scored against the full 25-contract register, a test portfolio answer would
-aggregate dev contracts, breaking the split rule. Register scoring does not exist yet.
+aggregate dev contracts, breaking the split rule.
 
-**TODO:** When portfolio evaluation is built, score test-split portfolio questions against
-a register restricted to the hold-out contracts. `tests/unit/test_portfolio_scope.py`
-holds a skipped test stating this requirement; un-skip it with the implementation.
+**Status (18 Oct 2026):**
+
+- **Hold-out register built blind.** `experiments/configs/register_holdout_v1.yaml` uses the
+  same extractor, model and settings as the dev register. Its 35 rows (5 contracts x 7 fields)
+  are stored in `contract_register` with `split = 'holdout'`. No hold-out value was printed,
+  inspected or written outside SQLite; `evaluation/results/register_holdout_v1/` holds counts
+  only (quote-check pass rate 0.971, cost $0.18).
+- **Q134 is answerable by SQL** over the hold-out rows only:
+  `SELECT contract_id, value, clause_id, quote FROM contract_register WHERE split = 'holdout' AND field = 'governing_law' ORDER BY contract_id`.
+  All 5 hold-out contracts have a governing_law row. The query has not been run.
+- **Dev portfolio scoring exists** (`evaluation/score_register.py`, dev split only).
+
+**TODO:** Score Q134 once, in the `--final` run, with a test-split scorer that filters
+`split = 'holdout'` and calls `guard_final`. `tests/unit/test_portfolio_scope.py` still holds
+the skipped test stating this requirement; un-skip it with that scorer.
 
 ## 9. Gold-set gaps open at freeze
 

@@ -1,4 +1,4 @@
-# Contract register v1 (dev contracts only)
+# Contract register v1 (dev scored; hold-out built blind)
 
 17 Oct 2026. Config `experiments/configs/register_v1.yaml`, run `evaluation/results/register_dev_v1`
 (git c8212c6, clean tree), stored in `data/contract_intel.sqlite`, table `contract_register`.
@@ -94,3 +94,44 @@ file, the gold questions or the hold-outs. Gold answers come from the PDF text, 
 
 Still open in the drafts: C023's "laws of the Arizona" wording (PD1), and notes on C010, C013 and C018 renewal wording (PD2) and on C012's split cap quote (PD3). The register has not been
 compared with the drafts.
+
+## Portfolio scoring by SQL (dev, 18 Oct 2026)
+
+`evaluation/score_register.py` answers each dev portfolio question with one SQL query over
+`contract_register` (split = 'dev'); no retrieval and no LLM are involved. Answers are compared
+with the approved per-contract gold behind Q153 to Q155
+(`evaluation/gold/drafts/portfolio_dev_drafts.json`, including Ras's decisions). Results are
+in `evaluation/results/register_dev_v1_portfolio/score.json`. The register was not edited.
+
+| Question | SQL condition | Gold | Register | Precision | Recall |
+|---|---|---|---|---|---|
+| Q153 Delaware law | governing_law LIKE '%delaware%' | 2 | 2 | 1.0 | 1.0 |
+| Q154 automatic renewal | renewal_type = 'automatic' | 10 | 10 | 1.0 | 1.0 |
+| Q155 no liability cap | liability_cap = 'none' | 8 | 8 | 1.0 | 1.0 |
+
+- **Q153 also asks what law governs each of the others.** Governing law agrees with gold for
+  20 of 20 contracts. C005 and C009 are "unknown" in the register and "none found" in gold.
+- **Mismatches:** none.
+- **Caveats:**
+  - Three aggregate questions cover three of the seven fields.
+  - Counterparty, effective date, expiry and termination notice are checked only by the
+    10-value spot check (10/10).
+  - Four gold decisions (C008, C002, C018, C009) were made by Ras from the PDF text after the
+    register existed. He saw only the PDF clauses, not register values.
+
+## Hold-out register (blind, 18 Oct 2026)
+
+Config `experiments/configs/register_holdout_v1.yaml`: the same extractor, model, prompt and
+settings as the dev register. Run `evaluation/results/register_holdout_v1` (git 01b7e8f, clean
+tree). The rows are stored in SQLite with `split = 'holdout'`.
+
+Only counts were reported. No hold-out value, quote or failure message was printed, inspected
+or written outside SQLite: the results folder has `run.json` and a counts-only `meta.jsonl`,
+and no `register.jsonl`.
+
+| Rows | Contracts | Quote-check pass rate | Validation fallbacks | Contracts retried | Cost |
+|---|---|---|---|---|---|
+| 35 | 5 | 0.971 | 1 | 2 | $0.18 (74,961 in / 4,329 out tokens) |
+
+Q134 can be answered by SQL over these rows alone (query in docs/LIMITATIONS.md §8). It has not
+been run, and will be scored once in the `--final` run.

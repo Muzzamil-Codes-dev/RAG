@@ -1,0 +1,22 @@
+{
+  "run_id": "register_holdout_v1",
+  "git_sha": "01b7e8f3b9868605df1e63aa4ee13c17359b8ef5",
+  "git_dirty": false,
+  "config_hash": "cf5fe4cc6b80ff936b736648edb0edef1ca9b7612f666796b3b6183c91f5e730",
+  "model": "gpt-4.1-2025-04-14",
+  "prompt_sha256": "fc7a2d6f2d0edbb947e72dbd508c38168068f4df0fa6d3ef225452a4edab4c31",
+  "parser_version": "2.1.0",
+  "extracted_at": "2026-10-18T00:32:21+00:00",
+  "split": "holdout",
+  "contracts": 5,
+  "rows": 35,
+  "quote_check_pass_rate": 0.971,
+  "first_attempt_failing_fields": 2,
+  "validation_fallbacks": 1,
+  "retried_contracts": 2,
+  "tokens_in": 74961,
+  "tokens_out": 4329,
+  "cost_usd": 0.1846,
+  "elapsed_seconds": 32.5,
+  "db": "data\\contract_intel.sqlite"
+}
