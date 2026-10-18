@@ -338,6 +338,11 @@ def main() -> int:
     ap.add_argument("--run-id")
     ap.add_argument("--skip-grading", action="store_true")
     ap.add_argument("--human-sample", type=Path, help="write the blind hand-grading CSV here")
+    ap.add_argument(
+        "--retrieval-check-run",
+        help="retrieval run the evidence must match (default: the config's retrieval_check_run;"
+        " the final run passes its own test-split retrieval run)",
+    )
     add_final_flag(ap)
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
@@ -386,10 +391,15 @@ def main() -> int:
                 "evidence": ev,
             }
         )
-    mismatch = check_retrieval(probe, cfg["retrieval_check_run"])
+    check_run = args.retrieval_check_run or cfg["retrieval_check_run"]
+    if args.final and check_run == cfg["retrieval_check_run"]:
+        raise SystemExit(
+            "--final needs --retrieval-check-run pointing at the test-split retrieval run"
+        )
+    mismatch = check_retrieval(probe, check_run)
     if mismatch:
-        raise SystemExit(f"retrieval differs from {cfg['retrieval_check_run']} for {mismatch[:10]}")
-    log.info("retrieval matches %s for %d questions", cfg["retrieval_check_run"], len(probe))
+        raise SystemExit(f"retrieval differs from {check_run} for {mismatch[:10]}")
+    log.info("retrieval matches %s for %d questions", check_run, len(probe))
 
     started = time.perf_counter()
     rows = run_questions(

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from contract_intel.ingestion.register import FIELDS, RENEWAL_VALUES
@@ -54,16 +55,36 @@ def validate_template(t: Mapping[str, Any]) -> list[str]:
     return []
 
 
+@dataclass
+class TemplateMapping:
+    template: dict[str, Any] | None  # accepted template, or None
+    usage: Usage
+    # The template the model returned when it was rejected (fits, field, operator, value
+    # and the reasons), kept so a rejection is diagnosable without a repeat call.
+    rejected: dict[str, Any] | None = None
+
+
+def map_question_detailed(
+    question: str, provider: LLMProvider, system_prompt: str, max_tokens: int = 500
+) -> TemplateMapping:
+    result = provider.generate_structured(
+        system_prompt, f"<question>{question}</question>", template_schema(), max_tokens
+    )
+    if result.data is None:
+        return TemplateMapping(None, result.usage, {"reasons": ["no parseable template"]})
+    reasons = validate_template(result.data)
+    if reasons:
+        raw = {k: result.data.get(k) for k in ("fits", "field", "operator", "value")}
+        return TemplateMapping(None, result.usage, {**raw, "reasons": reasons})
+    return TemplateMapping(dict(result.data), result.usage)
+
+
 def map_question(
     question: str, provider: LLMProvider, system_prompt: str, max_tokens: int = 500
 ) -> tuple[dict[str, Any] | None, Usage]:
     """The template for the question, or None when none fits or it fails validation."""
-    result = provider.generate_structured(
-        system_prompt, f"<question>{question}</question>", template_schema(), max_tokens
-    )
-    if result.data is None or validate_template(result.data):
-        return None, result.usage
-    return dict(result.data), result.usage
+    m = map_question_detailed(question, provider, system_prompt, max_tokens)
+    return m.template, m.usage
 
 
 def describe(t: Mapping[str, Any]) -> str:

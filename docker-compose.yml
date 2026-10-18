@@ -1,0 +1,33 @@
+# Run the API with the project data and the embedding model mounted from the host.
+#
+#   docker compose build --build-arg GIT_SHA=$(git rev-parse HEAD)
+#   docker compose up -d
+#   curl localhost:8000/health
+#
+# .env must hold OPENAI_API_KEY (never committed, never baked into the image).
+# HF_CACHE_DIR points at a host Hugging Face cache that holds BAAI/bge-base-en-v1.5
+# (default ~/.cache/huggingface); the container reads it offline.
+
+services:
+  api:
+    build:
+      context: .
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+    image: contract-intel:latest
+    env_file: .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ${HF_CACHE_DIR:-~/.cache/huggingface}:/home/app/.cache/huggingface:ro
+    healthcheck:
+      test:
+        - CMD
+        - /app/.venv/bin/python
+        - -c
+        - "import json, sys, urllib.request; s = json.load(urllib.request.urlopen('http://localhost:8000/health', timeout=4))['status']; sys.exit(0 if s == 'ok' else 1)"
+      interval: 30s
+      timeout: 5s
+      start_period: 180s
+      retries: 3

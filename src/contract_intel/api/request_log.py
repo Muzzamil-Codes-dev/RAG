@@ -3,8 +3,10 @@
 Logged: request ID, route, contract IDs, evidence chunk IDs with ranks and scores,
 validation failure categories, retry, outcome, tokens, cost, latency per node, versions.
 Never logged: clause text, prompts, model outputs, quotes, or the question (CLAUDE.md
-"Logging"). Validation failures are reduced to their category (the text before the first
-": "), because the full messages quote clause and answer text.
+"Logging"). A rejected portfolio template (fits, field, operator, value, reasons) is logged
+for diagnosis; its value is the short comparison term the mapper chose, not the question.
+Validation failures are reduced to their category (the text before the first ": "),
+because the full messages quote clause and answer text.
 """
 
 from __future__ import annotations
@@ -57,6 +59,7 @@ def request_record(
                 "field": template.get("field"),
                 "operator": template.get("operator"),
                 "matches": len(portfolio.get("rows") or []),
+                "rejected_template": portfolio.get("rejected_template"),
             }
             if portfolio is not None
             else None

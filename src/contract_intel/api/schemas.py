@@ -30,6 +30,8 @@ class Validation(BaseModel):
 
 class PortfolioInfo(BaseModel):
     template: dict[str, Any] | None
+    # set when the model's template was rejected: fits, field, operator, value, reasons
+    rejected_template: dict[str, Any] | None = None
     split: str
     rows: list[dict[str, Any]]
 

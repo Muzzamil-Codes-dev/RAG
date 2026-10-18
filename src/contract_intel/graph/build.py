@@ -6,7 +6,7 @@ Nodes are thin. The logic lives in tested modules:
 - single and comparison: generation.evidence.build_evidence (R3b retrieval filtered to each
   named contract, top 5 per contract, exactly as G0.2) then generation.pipeline.answer_question
   (generate -> validate -> one retry with the failures -> abstain with the 3 closest clauses);
-- portfolio: generation.portfolio.map_question (template under a strict schema),
+- portfolio: generation.portfolio.map_question_detailed (template under a strict schema),
   ContractRepository.query_register (SQL over contract_register) and compose_answer.
 
 Comparison is not a fan-out: G0.2 retrieves per contract and makes one generator call over
@@ -24,7 +24,7 @@ from langgraph.graph import END, START, StateGraph
 
 from contract_intel.generation.evidence import build_evidence
 from contract_intel.generation.pipeline import answer_question
-from contract_intel.generation.portfolio import compose_answer, map_question
+from contract_intel.generation.portfolio import compose_answer, map_question_detailed
 from contract_intel.graph.routing import route_for
 from contract_intel.graph.services import Services
 
@@ -94,9 +94,10 @@ def build_graph(services: Services) -> Any:
 
     def portfolio(state: GraphState) -> GraphState:
         start = time.perf_counter()
-        template, usage = map_question(
+        mapping = map_question_detailed(
             state["question"], services.generator, services.portfolio_prompt
         )
+        template, usage = mapping.template, mapping.usage
         latency = _timed("map_template", state, start)
         sql_start = time.perf_counter()
         matches = (
@@ -117,6 +118,7 @@ def build_graph(services: Services) -> Any:
             "closest_clauses": [],
             "portfolio": {
                 "template": template,
+                "rejected_template": mapping.rejected,
                 "split": services.register_split,
                 "rows": matches,
             },

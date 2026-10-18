@@ -1,0 +1,8 @@
+# Only code and configs go into the image; data, keys and results never do.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+!experiments/configs/
+**/__pycache__

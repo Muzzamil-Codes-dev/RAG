@@ -9,6 +9,7 @@ from contract_intel.generation.portfolio import (
     OPERATORS,
     compose_answer,
     map_question,
+    map_question_detailed,
     template_schema,
     validate_template,
 )
@@ -148,3 +149,23 @@ def test_map_question_returns_the_template_or_none_when_it_does_not_fit() -> Non
     assert t is None
     t, _ = map_question("Which are governed by C003 law?", Scripted(template(value="C003")), "sys")
     assert t is None  # an LLM-produced contract ID never reaches SQL
+
+
+def test_rejected_template_is_kept_with_its_reasons_for_diagnosis() -> None:
+    rejected = template(fits=False, operator="list", value="")
+    out = map_question_detailed("Two-part question?", Scripted(rejected), "sys")
+    assert out.template is None
+    assert out.rejected == {
+        "fits": False,
+        "field": "governing_law",
+        "operator": "list",
+        "value": "",
+        "reasons": ["no register query template fits the question"],
+    }
+    accepted = map_question_detailed("Delaware?", Scripted(template()), "sys")
+    assert accepted.template == template() and accepted.rejected is None
+
+
+def test_unparseable_mapper_output_is_recorded_as_rejected() -> None:
+    out = map_question_detailed("Q?", Scripted(None), "sys")
+    assert out.template is None and out.rejected == {"reasons": ["no parseable template"]}

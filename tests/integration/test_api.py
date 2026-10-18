@@ -186,6 +186,23 @@ def test_portfolio_route_without_a_fitting_template_is_insufficient_evidence() -
     with client(FakeLLM(template=t)) as c:
         body = c.post("/ask", json={"question": "What is the weather?", "contract_ids": []}).json()
     assert body["status"] == "insufficient_evidence" and body["portfolio"]["rows"] == []
+    assert body["portfolio"]["rejected_template"] == {
+        **t,
+        "reasons": ["no register query template fits the question"],
+    }
+
+
+def test_rejected_template_reaches_the_json_log(caplog: pytest.LogCaptureFixture) -> None:
+    t = {"fits": False, "field": "governing_law", "operator": "list", "value": ""}
+    with (
+        caplog.at_level(logging.INFO, logger="contract_intel.request"),
+        client(FakeLLM(template=t)) as c,
+    ):
+        c.post("/ask", json={"question": "Which X, and what about the others?", "contract_ids": []})
+    [line] = [r.getMessage() for r in caplog.records if r.name == "contract_intel.request"]
+    rejected = json.loads(line)["portfolio"]["rejected_template"]
+    assert rejected["fits"] is False and rejected["operator"] == "list"
+    assert rejected["reasons"] == ["no register query template fits the question"]
 
 
 @pytest.mark.parametrize("ids", [["C999"], ["C001", "C002", "C003"], ["C001", "C001"]])

@@ -50,12 +50,12 @@
       },
       "numeric": {
         "full_recall@5": null,
-        "mrr": 0.7111111111111111,
+        "mrr": 0.6738304093567251,
         "n": 12,
         "recall@1": 0.5833333333333334,
-        "recall@10": 0.9166666666666666,
-        "recall@1500tok": 0.9166666666666666,
-        "recall@5": 0.9166666666666666
+        "recall@10": 0.8333333333333334,
+        "recall@1500tok": 0.8333333333333334,
+        "recall@5": 0.8333333333333334
       },
       "paraphrase": {
         "full_recall@5": null,
@@ -68,31 +68,48 @@
       }
     },
     "citation_resolvability@5": {
-      "hits": 66,
-      "share": 0.7878787878787878
+      "hits": 65,
+      "share": 0.8
     },
     "distractor_retrieved@5": {
-      "n": 9,
-      "rate": 0.5555555555555556
+      "n": 12,
+      "rate": 0.4166666666666667
     },
     "overall": {
       "full_recall@5": 1.0,
-      "mrr": 0.7563569720125493,
+      "mrr": 0.7502286374775817,
       "n": 73,
       "recall@1": 0.6506849315068494,
-      "recall@10": 0.8904109589041096,
-      "recall@1500tok": 0.8904109589041096,
-      "recall@5": 0.863013698630137
+      "recall@10": 0.8767123287671232,
+      "recall@1500tok": 0.8767123287671232,
+      "recall@5": 0.8493150684931506
     }
   },
   "dataset": "gold",
-  "git_sha": "b46fdd394accf1e1e187a10ccdff390046835145",
-  "index_version": "parser-2.0.0-c7c6eceee53d01a37602b141d9657a9d81d3757fa48329c3b879de140caf418b",
+  "git_sha": "8751e67eb82c9b1564c4c89de79afb4497409640",
+  "index_version": "parser-2.1.0-97c83a58a642c5e9ff87b7deffb05510ce7943792a86dd22de666dae5aef05d6",
   "model": "BAAI/bge-base-en-v1.5",
   "model_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
-  "note": "Retrieval v1, frozen 17 Oct 2026: R3b (R1 units, dense + BM25, min-max 0.5/0.5, no reranker, no query normalisation); corpus-wide metrics exclude comparison units. R3bq and R4/R4b not retained.",
+  "note": "Retrieval v1, frozen 17 Oct 2026: R3b (R1 units, dense + BM25, min-max 0.5/0.5, no reranker, no query normalisation); corpus-wide metrics exclude comparison units. Refreshed 18 Oct 2026 to the parser 2.1.0 run (R3b_dev_p210) so CI compares like with like; same frozen config. The only metric change from parser 2.0.0 is Q143 (gold rank 2 -> 16).",
+  "parser_version": "2.1.0",
+  "previous": {
+    "corpus": {
+      "recall@10": 0.8904109589041096,
+      "recall@5": 0.863013698630137
+    },
+    "git_sha": "b46fdd394accf1e1e187a10ccdff390046835145",
+    "index_version": "parser-2.0.0-c7c6eceee53d01a37602b141d9657a9d81d3757fa48329c3b879de140caf418b",
+    "parser_version": "2.0.0",
+    "run_id": "R3b_dev",
+    "within": {
+      "mrr": 0.828209342098231,
+      "recall@1": 0.7222222222222222,
+      "recall@1500tok": 0.9506172839506173,
+      "recall@5": 0.9382716049382716
+    }
+  },
   "retrieval_v1": true,
-  "run_id": "R3b_dev",
+  "run_id": "R3b_dev_p210",
   "scored_units": 81,
   "split": "dev",
   "within": {
@@ -153,12 +170,12 @@
       },
       "numeric": {
         "full_recall@5": null,
-        "mrr": 0.7341269841269842,
+        "mrr": 0.6976686507936508,
         "n": 12,
         "recall@1": 0.5833333333333334,
-        "recall@10": 1.0,
-        "recall@1500tok": 0.9166666666666666,
-        "recall@5": 0.9166666666666666
+        "recall@10": 0.9166666666666666,
+        "recall@1500tok": 0.8333333333333334,
+        "recall@5": 0.8333333333333334
       },
       "paraphrase": {
         "full_recall@5": null,
@@ -171,21 +188,21 @@
       }
     },
     "citation_resolvability@5": {
-      "hits": 79,
-      "share": 0.7468354430379747
+      "hits": 78,
+      "share": 0.7564102564102564
     },
     "distractor_retrieved@5": {
-      "n": 9,
+      "n": 12,
       "rate": 0.6666666666666666
     },
     "overall": {
       "full_recall@5": 1.0,
-      "mrr": 0.828209342098231,
+      "mrr": 0.8228081075303298,
       "n": 81,
       "recall@1": 0.7222222222222222,
-      "recall@10": 0.9753086419753086,
-      "recall@1500tok": 0.9506172839506173,
-      "recall@5": 0.9382716049382716
+      "recall@10": 0.9629629629629629,
+      "recall@1500tok": 0.9382716049382716,
+      "recall@5": 0.9259259259259259
     }
   }
 }

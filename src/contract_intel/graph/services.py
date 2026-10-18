@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sqlite3
 import subprocess
 from collections.abc import Mapping
@@ -53,10 +54,18 @@ def config_hash(cfg: Mapping[str, Any]) -> str:
 
 
 def git_state() -> dict[str, Any]:
-    sha = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout
-    dirty = subprocess.run(
-        ["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True
-    ).stdout
+    """Commit and dirty flag; in the Docker image (no git) the SHA given at build time."""
+    try:
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            capture_output=True,
+            text=True,
+        ).stdout
+    except FileNotFoundError:
+        sha, dirty = "", ""
+    if not sha.strip():
+        return {"git_sha": os.environ.get("CONTRACT_INTEL_GIT_SHA", "unknown"), "git_dirty": None}
     return {"git_sha": sha.strip(), "git_dirty": bool(dirty.strip())}
 
 
