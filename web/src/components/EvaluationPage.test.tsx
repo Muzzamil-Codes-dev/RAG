@@ -35,3 +35,16 @@ test("a partial result reports losses, chance and what is missing", async () => 
   expect(screen.getByText(/could be chance/).textContent).toMatch(/preliminary.*incomplete/s);
   expect(screen.getByText("partially correct")).toBeTruthy();
 });
+
+test("an interval above zero does not hide that the result could be chance", async () => {
+  serve({ baseline, agent: { ...agent, complete: true, losses: 0, mcnemar_p: 0.125, ci95: [0.01, 0.09] } });
+  render(<EvaluationPage />);
+  expect(await screen.findByText(/could be chance.*p = 0\.125/s)).toBeTruthy();
+});
+
+test("grades are given in words as well as colour", async () => {
+  serve({ baseline, agent: null });
+  render(<EvaluationPage />);
+  for (const grade of ["77 correct", "5 partly correct", "8 incorrect"])
+    expect(await screen.findByText(grade)).toBeTruthy();
+});
