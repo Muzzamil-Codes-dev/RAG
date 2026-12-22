@@ -158,7 +158,10 @@ def adaptive(
     limit_usd: float = 1.0,
     max_usd: float = 0.5,
     max_turns: int = 6,
+    conclude: bool = False,
 ) -> tuple[AdaptiveAnswerer, Replies, SpendLedger]:
     ledger, judge = SpendLedger(limit_usd), Replies(*verdicts)
-    cfg = AgentConfig("fake", Price(2.0, 8.0, 0.5), max_usd=max_usd, max_turns=max_turns)
+    cfg = AgentConfig(
+        "fake", Price(2.0, 8.0, 0.5), max_usd=max_usd, max_turns=max_turns, conclude=conclude
+    )
     return AdaptiveAnswerer(Verifier(judge), Researcher(cfg, ledger, model)), judge, ledger

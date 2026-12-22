@@ -10,7 +10,7 @@ from fastapi import APIRouter
 
 router = APIRouter()
 RESULTS = Path("evaluation/results")
-BASELINE_RUN, AGENT_RUN = "G0.2_dev", "A1_dev"
+BASELINE_RUN, AGENT_RUN = "G0.2_dev", "A2_dev"
 
 
 def _read(run: str, name: str) -> dict[str, Any] | None:

@@ -1,4 +1,4 @@
-"""Does the agent help? Compare A1 with the stored G0.2 dev run on the same questions.
+"""Does the agent help? Compare the agent with the stored G0.2 dev run on the same questions.
 
     uv run python scripts/agent_eval.py --only Q009,Q053,Q144   # a cheap first look
     uv run python scripts/agent_eval.py                         # the rest
@@ -34,12 +34,17 @@ from contract_intel.providers.base import LLMProvider
 from contract_intel.providers.factory import provider_from_config
 from contract_intel.providers.replay import Replay
 from contract_intel.serving.answering import QuestionAnswerer
-from contract_intel.serving.services import A1_CONFIG, Services, git_state, load_services, price_of
+from contract_intel.serving.services import (
+    AGENT_CONFIG,
+    Services,
+    git_state,
+    load_services,
+    price_of,
+)
 
 RESULTS = Path("evaluation/results")
 GOLD = Path("evaluation/gold/questions.csv")
 SRC = Path("src/contract_intel")
-RUN = "A1_dev"
 PARALLEL = 3
 # The most one question can reserve: two checks, the agent's own cap and one grading call.
 WORST_CASE_USD = 0.25
@@ -54,7 +59,26 @@ def read_rows(path: Path) -> list[dict[str, Any]]:
 
 def system_fingerprint() -> str:
     files = [p for d in SYSTEM for p in (SRC / d).rglob("*") if p.suffix in (".py", ".md")]
-    return fingerprint([*files, A1_CONFIG])
+    return fingerprint([*files, AGENT_CONFIG])
+
+
+def reused(cfg: dict[str, Any], baseline: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Rows of an earlier run whose first answer the same verifier accepted.
+
+    The agent never saw those questions, so a change to the agent cannot affect them.
+    """
+    source = cfg.get("reuse_accepted_from")
+    if not source:
+        return {}
+    earlier = AGENT_CONFIG.with_name(source.removesuffix("_dev") + ".yaml")
+    if yaml.safe_load(earlier.read_text(encoding="utf-8"))["verifier"] != cfg["verifier"]:
+        raise SystemExit(f"the verifier changed since {source}: its verdicts cannot be reused")
+    rows = read_rows(RESULTS / source / "per_question.jsonl")
+    return {
+        r["question_id"]: r | {"reused_from": source}
+        for r in rows
+        if r["path"] == "accepted" and r["question_id"] in baseline
+    }
 
 
 async def run_question(
@@ -129,13 +153,14 @@ async def run_all(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", help="comma-separated question IDs")
+    parser.add_argument("--run-id", help="a folder name for a repeat; default <run_name>_dev")
     add_final_flag(parser)
     args = parser.parse_args()
     guard_final(args.final)
     if args.final:
         raise SystemExit("the test split is spent: this comparison is dev only")
 
-    cfg = yaml.safe_load(A1_CONFIG.read_text(encoding="utf-8"))
+    cfg = yaml.safe_load(AGENT_CONFIG.read_text(encoding="utf-8"))
     state = git_state()
     if state["git_dirty"]:
         raise SystemExit("commit your changes first: a run records the commit it measured")
@@ -153,13 +178,19 @@ def main() -> int:
     judge = first["grader"]
     grader = MeteredProvider(provider_from_config(judge), ledger, price_of(judge), "grader")
 
-    folder = RESULTS / RUN
+    run_id = args.run_id or f"{cfg['run_name']}_dev"
+    folder = RESULTS / run_id
     folder.mkdir(parents=True, exist_ok=True)
     out, system = folder / "per_question.jsonl", system_fingerprint()
     stale = [r for r in read_rows(out) if r["system"] != system]
     if stale:
         raise SystemExit(f"{out} holds {len(stale)} answers from other code. Move it away first.")
     done = {r["question_id"] for r in read_rows(out)}
+    if not done:
+        with out.open("w", encoding="utf-8") as fh:
+            for row in reused(cfg, baseline).values():
+                fh.write(json.dumps(row | {"system": system}, sort_keys=True) + "\n")
+                done.add(row["question_id"])
     wanted = args.only.split(",") if args.only else sorted(baseline)
     if unknown := set(wanted) - set(baseline):
         raise SystemExit(f"not in the baseline run: {', '.join(sorted(unknown))}")
@@ -167,7 +198,7 @@ def main() -> int:
 
     why = asyncio.run(run_all(services, grader, ledger, work, out, system))
     rows = read_rows(out)
-    result = summarise(RUN, baseline, rows) | {
+    result = summarise(run_id, baseline, rows) | {
         "versions": services.versions,
         "system": system,
         "grader": judge["model"],

@@ -5,6 +5,7 @@ import json
 from typing import Any
 
 import pytest
+from agents.testing import function_call
 
 from contract_intel.agent.adaptive import AdaptiveAnswerer, Outcome
 from contract_intel.agent.budget import BudgetExceeded
@@ -140,3 +141,37 @@ def test_a_portfolio_search_never_claims_to_be_complete() -> None:
     out = asyncio.run(a.search_portfolio("Which need notice?", box))
     assert out.final["status"] == "partially_answered"
     assert "not by reviewing every one" in out.final["missing_information"]
+
+
+def tools(model: Any, call: int) -> set[str]:
+    return {t.name for t in model.calls[call].tools}
+
+
+def test_the_last_turn_is_kept_for_a_conclusion() -> None:
+    model = scripted(READ, READ, submit(NO_ANSWER))
+    a, _, _ = adaptive(model, [], max_turns=3, conclude=True)
+    out, _ = improve(a, NO_ANSWER)
+    assert out.path == "agent_abstained"
+    assert "search_clauses" in tools(model, 1) and tools(model, 2) == {"submit_answer"}
+    assert "last turn" not in str(model.calls[1].system_instructions)
+    assert "last turn" in str(model.calls[2].system_instructions)
+    assert "Turns left: 2." in json.dumps(model.calls[1].input, default=str)
+
+
+def test_the_last_money_is_kept_for_a_conclusion_too() -> None:
+    model = scripted(READ, submit(NO_ANSWER))
+    a, _, ledger = adaptive(model, [], max_usd=0.024, conclude=True)
+    out, _ = improve(a, NO_ANSWER)
+    assert out.path == "agent_abstained" and tools(model, 1) == {"submit_answer"}
+    assert ledger.spent_usd <= 0.024
+
+
+def test_parallel_searches_on_the_turn_before_the_last_all_finish() -> None:
+    model = scripted(READ, submit(NOTICE))
+    model._steps[0].output.append(  # type: ignore[attr-defined]
+        function_call("search_clauses", {"query": "payment"}, call_id="call_x")
+    )
+    a, _, _ = adaptive(model, [verdict()], max_turns=2, conclude=True)
+    out, events = improve(a, NO_ANSWER)
+    assert out.final == NOTICE
+    assert sorted(e.title for e in events if e.kind == "tool") == ["read_clause", "search_clauses"]

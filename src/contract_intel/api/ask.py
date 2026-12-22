@@ -160,7 +160,7 @@ def validation_summary(state: dict[str, Any]) -> dict[str, Any]:
 def _explain(err: Exception) -> tuple[int, str]:
     """A message for the user. Provider errors can quote request details, so they stay out."""
     if isinstance(err, BudgetExceeded):
-        return 402, "The spending limit is reached. Raise budget.limit_usd in A1.yaml to go on."
+        return 402, "The spending limit is reached. Raise budget.limit_usd in A2.yaml to go on."
     if isinstance(err, OpenAIError):
         return (
             502,

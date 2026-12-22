@@ -130,7 +130,7 @@ export interface Evaluation {
   agent: Comparison | null;
 }
 
-/** evaluation/results/A1_dev/comparison.json, written by scripts/agent_eval.py. */
+/** evaluation/results/A2_dev/comparison.json, written by scripts/agent_eval.py. */
 export interface Comparison {
   run: string;
   complete: boolean;

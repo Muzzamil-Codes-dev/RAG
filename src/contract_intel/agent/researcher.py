@@ -41,6 +41,10 @@ from contract_intel.generation.schema import Answer
 
 log = logging.getLogger(__name__)
 PROMPT = Path(__file__).with_name("prompts") / "researcher_v1.md"
+LAST_TURN = (
+    "\n\nThis is your last turn, and only submit_answer is available. Submit the answer if a "
+    "clause you were shown states it. Otherwise submit insufficient_evidence."
+)
 
 
 @dataclass(frozen=True)
@@ -51,6 +55,8 @@ class AgentConfig:
     max_turns: int = 6
     max_output_tokens: int = 1200
     max_usd: float = 0.05
+    # Say how many turns are left, and keep the last one (or the last money) for submitting.
+    conclude: bool = False
 
 
 @dataclass
@@ -64,8 +70,9 @@ class Research:
 class _Run:
     """What one run has submitted and spent."""
 
-    def __init__(self, toolbox: ContractToolbox, emit: Emit) -> None:
-        self.toolbox, self.emit = toolbox, emit
+    def __init__(self, toolbox: ContractToolbox, emit: Emit, cfg: AgentConfig) -> None:
+        self.toolbox, self.emit, self.cfg = toolbox, emit, cfg
+        self.concluding = False
         self.accepted: dict[str, Any] | None = None
         self.turns = 0
 
@@ -77,6 +84,21 @@ class _Meter(RunHooks[Any]):
         self._run, self._cfg = run, cfg
         self._ledgers = (SpendLedger(cfg.max_usd), ledger)
         self._open: list[Reservation] = []
+        self._prompt_chars = 0
+
+    def must_conclude(self, new_chars: int) -> bool:
+        """Whether the next turn has to be the last, given the size of this turn's results.
+
+        True when it is the last turn allowed, or when the run's cap could not pay for
+        another round of similar size and a conclusion after it.
+        """
+        following = self._prompt_chars + new_chars
+        both = self._worst(following) + self._worst(following + new_chars)
+        too_dear = self.spent_usd + both > self._cfg.max_usd
+        return self._run.turns >= self._cfg.max_turns - 1 or too_dear
+
+    def _worst(self, chars: int) -> float:
+        return self._cfg.price.worst_case(chars, self._cfg.max_output_tokens)
 
     @property
     def spent_usd(self) -> float:
@@ -96,7 +118,8 @@ class _Meter(RunHooks[Any]):
     ) -> None:
         self._run.turns += 1
         chars = len(system_prompt or "") + len(json.dumps(input_items, default=str))
-        worst = self._cfg.price.worst_case(chars, self._cfg.max_output_tokens)
+        self._prompt_chars = chars
+        worst = self._worst(chars)
         for ledger in self._ledgers:
             self._open.append(ledger.reserve(worst, "agent"))
 
@@ -121,9 +144,15 @@ def _tools(run: _Run) -> list[Tool]:
             run.emit(StepEvent("tool", name, {**shown, "error": str(err)}))
             return json.dumps({"error": str(err)})
         run.emit(StepEvent("tool", name, {**shown, "clause_ids": _clause_ids(result)}))
-        return json.dumps(result, ensure_ascii=False)
+        text = json.dumps(result, ensure_ascii=False)
+        if run.cfg.conclude:
+            text += f"\n\nTurns left: {run.cfg.max_turns - run.turns}."
+        return text
 
-    @function_tool
+    def searching(_: RunContextWrapper[Any], __: Any) -> bool:
+        return not run.concluding
+
+    @function_tool(is_enabled=searching)
     async def search_clauses(query: str, contract_id: str | None = None) -> str:
         """Search for clauses you have not been shown yet.
 
@@ -137,7 +166,7 @@ def _tools(run: _Run) -> list[Tool]:
             lambda: box.search_clauses(query, contract_id),
         )
 
-    @function_tool
+    @function_tool(is_enabled=searching)
     async def read_clause(clause_id: str) -> str:
         """Read one clause in full, with its sub-clauses and the IDs of its neighbours.
 
@@ -148,7 +177,7 @@ def _tools(run: _Run) -> list[Tool]:
             "read_clause", {"clause_id": clause_id}, lambda: box.read_clause(clause_id)
         )
 
-    @function_tool
+    @function_tool(is_enabled=searching)
     async def lookup_definition(term: str, contract_id: str | None = None) -> str:
         """Find how a contract defines a capitalised term.
 
@@ -162,7 +191,7 @@ def _tools(run: _Run) -> list[Tool]:
             lambda: box.lookup_definition(term, contract_id),
         )
 
-    @function_tool
+    @function_tool(is_enabled=searching)
     async def follow_references(clause_id: str) -> str:
         """Read the clauses, exhibits and schedules that a clause refers to.
 
@@ -231,20 +260,27 @@ class Researcher:
         emit: Emit = ignore,
         trace: bool = False,
     ) -> Research:
-        run = _Run(toolbox, emit)
+        run = _Run(toolbox, emit, self._cfg)
         meter = _Meter(run, self._cfg, self._ledger)
 
         def finish_when_accepted(
-            _: RunContextWrapper[Any], __: Sequence[FunctionToolResult]
+            _: RunContextWrapper[Any], results: Sequence[FunctionToolResult]
         ) -> ToolsToFinalOutputResult:
             done = run.accepted is not None
+            # Only here have all of this turn's tools finished: switching the search tools off
+            # any earlier could cancel one that is still running.
+            if self._cfg.conclude and not done:
+                run.concluding = meter.must_conclude(sum(len(str(r.output)) for r in results))
             return ToolsToFinalOutputResult(
                 is_final_output=done, final_output="accepted" if done else None
             )
 
+        def instructions(_: RunContextWrapper[Any], __: Agent[Any]) -> str:
+            return self._instructions + (LAST_TURN if run.concluding else "")
+
         agent: Agent[Any] = Agent(
             name="Contract researcher",
-            instructions=self._instructions,
+            instructions=instructions,
             tools=_tools(run),
             model=self._model or self._cfg.model,
             model_settings=ModelSettings(

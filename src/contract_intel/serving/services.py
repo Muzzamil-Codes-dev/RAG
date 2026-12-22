@@ -1,6 +1,6 @@
 """Everything answering needs, loaded once (at server start-up or by an offline runner).
 
-load_services builds the A1 configuration around the retained G0.2 one: the dev corpus on
+load_services builds the A2 configuration around the retained G0.2 one: the dev corpus on
 the current parse, retrieval v1 (R3b) over it, the gpt-4.1 generator with prompt g0_v2 and
 the absence rule, the contract register (split dev), and the verifier and agent. Only the 20
 dev contracts are loaded: BM25 statistics are computed over the loaded corpus, so adding the
@@ -36,7 +36,7 @@ from contract_intel.providers.base import LLMProvider
 from contract_intel.storage.repository import ContractRepository
 
 log = logging.getLogger(__name__)
-A1_CONFIG = Path("experiments/configs/A1.yaml")
+AGENT_CONFIG = Path("experiments/configs/A2.yaml")
 G02_CONFIG = Path("experiments/configs/G0.2.yaml")
 PORTFOLIO_PROMPT = Path("src/contract_intel/generation/prompts/portfolio_v1.md")
 REGISTER_DB = Path("data/contract_intel.sqlite")
@@ -137,6 +137,7 @@ def build_adaptive(cfg: Mapping[str, Any], ledger: SpendLedger) -> AdaptiveAnswe
         max_turns=int(a["max_turns"]),
         max_output_tokens=int(a["max_output_tokens"]),
         max_usd=float(a["max_usd_per_question"]),
+        conclude=bool(a.get("conclude_on_last_turn", False)),
     )
     return AdaptiveAnswerer(
         Verifier(judge, max_tokens=int(v["max_tokens"])), Researcher(agent, ledger)
@@ -164,7 +165,7 @@ def load_services(
     config_path: Path = G02_CONFIG,
     register_db: Path = REGISTER_DB,
     generator: LLMProvider | None = None,
-    adaptive_config: Path | None = A1_CONFIG,
+    adaptive_config: Path | None = AGENT_CONFIG,
 ) -> Services:
     """`generator` replaces the paid model (tests, replay). `adaptive_config=None` turns the
     verifier and the agent off."""

@@ -28,6 +28,6 @@ The retention rule asks for p < 0.05 and an interval that excludes 0. Two gains 
 - **The agent never concludes.** It was used on 19 questions. It answered 2 and ran into its turn or cost limit on the other 17. It never submitted "no answer" itself. All 13 absent questions still end in a correct abstention, but because the limit was reached, not because the agent decided. Watching Q130 live showed it repeating the same search, which returns new clauses each time, until it had paged through the contract.
 - **Three retrieval misses remain:** Q098, Q127 and Q128.
 
-## Next experiment (not run)
+## Next experiment
 
-One change: tell the agent how many turns are left, and allow only `submit_answer` on the last one. It should make absent questions cheaper and turn the limit into a decision. It was suggested by these results, so its score on the same questions would be optimistic.
+One change: tell the agent how many turns are left, and allow only `submit_answer` on the last one (`experiments/configs/A2.yaml`). It was suggested by these results, so its score on the same questions is optimistic. Results: `reports/A2_summary.md`.

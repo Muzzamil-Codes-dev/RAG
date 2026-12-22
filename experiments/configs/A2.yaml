@@ -1,0 +1,30 @@
+# A2: A1 with one change. The agent is told how many turns are left, and its last affordable
+# turn offers only submit_answer. In A1 it searched until a limit stopped it on 17 of 19
+# questions (reports/A1_summary.md).
+run_name: A2
+description: G0.2 first answer -> verifier over all evidence -> OpenAI Agents SDK researcher on abstention or rejection -> verifier again, abstain if rejected
+split: dev
+baseline_config: experiments/configs/G0.2.yaml
+baseline_run: G0.2_dev            # stored answers and grades reused as arm A
+reuse_accepted_from: A1_dev         # same verifier, so answers it accepted in A1 stand
+verifier:
+  provider: openai
+  model: gpt-4.1-2025-04-14       # same model as the generator: the variable is the architecture
+  temperature: 0
+  seed: 20261017
+  max_tokens: 400
+  price_in_per_mtok: 2.0
+  price_out_per_mtok: 8.0
+agent:
+  model: gpt-4.1-2025-04-14
+  temperature: 0
+  max_turns: 6
+  max_output_tokens: 1200
+  max_usd_per_question: 0.05
+  conclude_on_last_turn: true
+  price_in_per_mtok: 2.0
+  price_out_per_mtok: 8.0
+  price_cached_in_per_mtok: 0.5
+budget:
+  limit_usd: 2.50                 # hard stop across every paid call, shared by server and eval
+  ledger: data/spend.jsonl
