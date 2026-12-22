@@ -17,7 +17,7 @@ services:
     image: contract-intel:latest
     env_file: .env
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"  # local only: the API has no sign-in
     volumes:
       - ./data:/app/data
       - ${HF_CACHE_DIR:-~/.cache/huggingface}:/home/app/.cache/huggingface:ro

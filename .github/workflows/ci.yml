@@ -31,6 +31,22 @@ jobs:
       - name: Integration tests (mocked LLM)
         run: uv run pytest tests/integration
 
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
   retrieval-eval:
     # Rebuilds the dev corpus from public CUAD v1 (CC BY 4.0) with the repo's own scripts,
     # runs the frozen retrieval v1 config on the dev split and fails on a regression beyond
@@ -74,6 +90,7 @@ jobs:
           for i in $(seq 1 30); do
             if body=$(curl -fs localhost:8000/health); then
               echo "$body"
+              curl -fs localhost:8000/ | grep -q '<div id="root">' || exit 1
               echo "$body" | python3 -c "import json,sys; s=json.load(sys.stdin)['status']; sys.exit(0 if s in ('ok','degraded') else 1)"
               exit $?
             fi
