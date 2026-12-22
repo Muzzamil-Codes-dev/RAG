@@ -1,0 +1,36 @@
+"""What the routes need from the running app."""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastapi import Depends, HTTPException, Request
+
+from contract_intel.documents.library import ContractLibrary
+from contract_intel.serving.answering import QuestionAnswerer
+from contract_intel.serving.services import Services
+
+
+def get_services(request: Request) -> Services:
+    services: Services | None = request.app.state.services
+    if services is None:
+        raise HTTPException(503, f"service not loaded: {request.app.state.load_error}")
+    return services
+
+
+def get_answerer(
+    request: Request, _: Annotated[Services, Depends(get_services)]
+) -> QuestionAnswerer:
+    answerer: QuestionAnswerer = request.app.state.answerer
+    return answerer
+
+
+def get_library(services: Annotated[Services, Depends(get_services)]) -> ContractLibrary:
+    if services.library is None:
+        raise HTTPException(503, "no contract library is loaded")
+    return services.library
+
+
+ServicesDep = Annotated[Services, Depends(get_services)]
+AnswererDep = Annotated[QuestionAnswerer, Depends(get_answerer)]
+LibraryDep = Annotated[ContractLibrary, Depends(get_library)]

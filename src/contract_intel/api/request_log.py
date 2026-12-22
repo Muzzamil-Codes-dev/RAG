@@ -66,7 +66,9 @@ def request_record(
         ),
         "tokens_in": sum(int(u.get("input_tokens") or 0) for u in usage),
         "tokens_out": sum(int(u.get("output_tokens") or 0) for u in usage),
-        "cost_usd": round(sum(float(u.get("cost_usd") or 0.0) for u in usage), 6),
+        "cost_usd": round(float(state.get("cost_usd") or 0.0), 6),
+        "mode": state.get("mode"),
+        "path": (state.get("verification") or {}).get("path"),
         "node_latency_ms": dict(state.get("node_latency_ms") or {}),
         "latency_ms": latency_ms,
         "versions": {

@@ -13,12 +13,16 @@ from __future__ import annotations
 
 import json
 import time
-from typing import Any, cast
+from functools import cached_property
+from typing import TYPE_CHECKING, Any, cast
 
 from openai.types.chat import ChatCompletionMessageParam
 from openai.types.shared_params import ResponseFormatJSONSchema
 
 from contract_intel.providers.base import StructuredResult, Usage
+
+if TYPE_CHECKING:
+    from openai import OpenAI
 
 
 class OpenAIProvider:
@@ -32,14 +36,19 @@ class OpenAIProvider:
         reasoning_effort: str | None = None,
         timeout_s: float = 120.0,
     ) -> None:
-        import openai
-
         self.model = model
         self.temperature = temperature
         self.seed = seed
         self.reasoning_effort = reasoning_effort
         self._price = (price_in_per_mtok, price_out_per_mtok)
-        self._client = openai.OpenAI(timeout=timeout_s, max_retries=3)
+        self._timeout_s = timeout_s
+
+    @cached_property
+    def _client(self) -> OpenAI:
+        """Built on first use, so contracts can be browsed without an API key."""
+        import openai
+
+        return openai.OpenAI(timeout=self._timeout_s, max_retries=3)
 
     def _sampling(self) -> dict[str, Any]:
         params = {

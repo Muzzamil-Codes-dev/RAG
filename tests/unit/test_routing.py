@@ -1,6 +1,6 @@
 import pytest
 
-from contract_intel.graph.routing import route_for
+from contract_intel.serving.routing import route_for
 
 
 def test_route_is_decided_by_the_number_of_contracts_in_the_request() -> None:

@@ -1,0 +1,169 @@
+"""POST /ask returns the answer; POST /ask/stream sends each step first, then the answer."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import time
+import uuid
+from collections.abc import AsyncIterator
+from typing import Any
+
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
+from openai import OpenAIError
+
+from contract_intel.agent.adaptive import ABSTAIN
+from contract_intel.agent.budget import BudgetExceeded
+from contract_intel.agent.events import Emit, StepEvent, ignore
+from contract_intel.api.deps import AnswererDep, ServicesDep
+from contract_intel.api.request_log import categories, log_request, request_record
+from contract_intel.api.schemas import (
+    AskRequest,
+    AskResponse,
+    PortfolioInfo,
+    Validation,
+    Verification,
+)
+from contract_intel.serving.answering import QuestionAnswerer
+from contract_intel.serving.routing import route_for
+from contract_intel.serving.services import Services
+
+log = logging.getLogger("contract_intel.api")
+router = APIRouter()
+
+
+@router.post("/ask", response_model=AskResponse)
+async def ask(req: AskRequest, services: ServicesDep, answerer: AnswererDep) -> AskResponse:
+    _check_contracts(req, services)
+    try:
+        return await _answer(req, services, answerer)
+    except (BudgetExceeded, OpenAIError) as err:
+        status, message = _explain(err)
+        raise HTTPException(status, message) from err
+
+
+@router.post("/ask/stream")
+async def ask_stream(
+    req: AskRequest, services: ServicesDep, answerer: AnswererDep
+) -> StreamingResponse:
+    """Server-sent events: `step` for each step, then exactly one `answer` or `error`."""
+    _check_contracts(req, services)
+    loop = asyncio.get_running_loop()
+    queue: asyncio.Queue[tuple[str, dict[str, Any]]] = asyncio.Queue()
+
+    def emit(event: StepEvent) -> None:  # called from worker threads as well as the loop
+        loop.call_soon_threadsafe(queue.put_nowait, ("step", event.as_dict()))
+
+    async def work() -> None:
+        try:
+            response = await _answer(req, services, answerer, emit)
+            result = ("answer", response.model_dump())
+        except Exception as err:  # the client must always get a last event
+            log.exception("ask stream failed")
+            result = ("error", {"message": _explain(err)[1]})
+        # Through the loop as well, so the result cannot overtake a step still in transit.
+        loop.call_soon_threadsafe(queue.put_nowait, result)
+
+    async def events() -> AsyncIterator[str]:
+        task = asyncio.create_task(work())
+        try:
+            while True:
+                name, data = await queue.get()
+                yield f"event: {name}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+                if name != "step":
+                    return
+        finally:
+            task.cancel()  # the reader left: stop spending
+
+    return StreamingResponse(
+        events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"}
+    )
+
+
+def _check_contracts(req: AskRequest, services: Services) -> None:
+    unknown = [c for c in req.contract_ids if c not in services.corpus]
+    if unknown:
+        raise HTTPException(422, f"unknown contract IDs: {unknown}")
+    try:
+        route_for(req.contract_ids)
+    except ValueError as err:
+        raise HTTPException(422, str(err)) from err
+
+
+async def _answer(
+    req: AskRequest, services: Services, answerer: QuestionAnswerer, emit: Emit = ignore
+) -> AskResponse:
+    request_id = uuid.uuid4().hex
+    start = time.perf_counter()
+    state = await answerer.answer(req.question, list(req.contract_ids), req.mode, emit)
+    latency = round((time.perf_counter() - start) * 1000, 1)
+    validation = validation_summary(state)
+    final = state["final"]
+    abstained = final["status"] == ABSTAIN
+    log_request(
+        request_record(request_id, state, validation, abstained, latency, services.versions)
+    )
+    portfolio, verification = state["portfolio"], state.get("verification")
+    return AskResponse(
+        **final,
+        request_id=request_id,
+        route=state["route"],
+        evidence_clause_ids=state["evidence_clause_ids"],
+        closest_clauses=state["closest_clauses"],
+        clause_headings=state["clause_headings"],
+        validation=Validation(**validation),
+        retry_used=state["retried"],
+        abstained=abstained,
+        latency_ms=latency,
+        node_latency_ms=state["node_latency_ms"],
+        versions=services.versions,
+        portfolio=PortfolioInfo(**portfolio) if portfolio else None,
+        mode=state["mode"],
+        verification=Verification(**verification) if verification else None,
+        steps=state["steps"],
+        cost_usd=round(state["cost_usd"], 6),
+    )
+
+
+def validation_summary(state: dict[str, Any]) -> dict[str, Any]:
+    path = (state.get("verification") or {}).get("path", "")
+    if state["route"] == "portfolio":
+        return {
+            "outcome": path or "register",
+            "passed_first_attempt": None,
+            "failures_first_attempt": [],
+            "failures_retry": [],
+        }
+    attempts = state["attempts"]
+    first = attempts[0]["failures"] if attempts else []
+    retry = attempts[1]["failures"] if len(attempts) > 1 else []
+    if path.startswith("agent_"):
+        outcome = path
+    elif state["abstained_by_validation"]:
+        outcome = "abstained_by_validation"
+    elif state["final"]["status"] == ABSTAIN:
+        outcome = "model_abstained"
+    elif state["retried"]:
+        outcome = "accepted_after_retry"
+    else:
+        outcome = "accepted"
+    return {
+        "outcome": outcome,
+        "passed_first_attempt": not first,
+        "failures_first_attempt": categories(first),
+        "failures_retry": categories(retry),
+    }
+
+
+def _explain(err: Exception) -> tuple[int, str]:
+    """A message for the user. Provider errors can quote request details, so they stay out."""
+    if isinstance(err, BudgetExceeded):
+        return 402, "The spending limit is reached. Raise budget.limit_usd in A1.yaml to go on."
+    if isinstance(err, OpenAIError):
+        return (
+            502,
+            f"The model provider failed ({type(err).__name__}). Check the API key and credit.",
+        )
+    return 500, "Something went wrong while answering. The server log has the details."

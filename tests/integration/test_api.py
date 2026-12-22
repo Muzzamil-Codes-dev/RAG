@@ -11,9 +11,9 @@ from fastapi.testclient import TestClient
 
 from contract_intel.api.app import create_app
 from contract_intel.domain.models import Clause
-from contract_intel.graph.services import Services
 from contract_intel.providers.base import StructuredResult, Usage
 from contract_intel.retrieval.chunking import Chunk
+from contract_intel.serving.services import Services
 from contract_intel.storage.repository import ContractRepository
 
 TEXTS = {

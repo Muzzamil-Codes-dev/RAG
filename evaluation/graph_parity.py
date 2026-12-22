@@ -1,4 +1,4 @@
-"""Parity of the serving graph with the evaluated G0.2 runs (dev only).
+"""Parity of the served baseline path with the evaluated G0.2 runs (dev only).
 
     uv run python evaluation/graph_parity.py replay
     uv run python evaluation/graph_parity.py live --run-id graph_parity_live
@@ -24,9 +24,9 @@ from pathlib import Path
 from typing import Any
 
 from contract_intel.evaluation.gold import load_gold
-from contract_intel.graph.build import build_graph
-from contract_intel.graph.services import git_state, load_services
 from contract_intel.providers.base import StructuredResult, Usage
+from contract_intel.serving.answering import QuestionAnswerer
+from contract_intel.serving.services import git_state, load_services
 
 RESULTS = Path("evaluation/results")
 GOLD = Path("evaluation/gold/questions.csv")
@@ -79,17 +79,15 @@ def questions() -> dict[str, dict[str, Any]]:
     return recs
 
 
-def run_graph(graph: Any, rec: dict[str, Any]) -> dict[str, Any]:
-    return dict(
-        graph.invoke({"question": rec["question"], "contract_ids": list(rec["contract_ids"])})
-    )
+def run_graph(graph: QuestionAnswerer, rec: dict[str, Any]) -> dict[str, Any]:
+    return graph.baseline(rec["question"], list(rec["contract_ids"]))
 
 
 def replay() -> int:
     g02, recs = stored("G0.2_dev"), questions()
     provider = Replay()
-    services = load_services(generator=provider)
-    graph = build_graph(services)
+    services = load_services(generator=provider, adaptive_config=None)
+    graph = QuestionAnswerer(services)
     mismatches = []
     for qid in sorted(g02):
         row = g02[qid]
@@ -123,8 +121,8 @@ def replay() -> int:
 
 def live(run_id: str) -> int:
     g02, rerun, recs = stored("G0.2_dev"), stored("G0.2_dev_rerun"), questions()
-    services = load_services()
-    graph = build_graph(services)
+    services = load_services(adaptive_config=None)
+    graph = QuestionAnswerer(services)
     out = RESULTS / run_id
     out.mkdir(parents=True, exist_ok=True)
     rows, diffs = [], []
@@ -208,7 +206,7 @@ def live(run_id: str) -> int:
     return 0
 
 
-def score_portfolio(graph: Any, recs: dict[str, dict[str, Any]]) -> dict[str, Any]:
+def score_portfolio(graph: QuestionAnswerer, recs: dict[str, dict[str, Any]]) -> dict[str, Any]:
     drafts = {d["draft_id"]: d for d in json.loads(DRAFTS.read_text(encoding="utf-8"))}
     out: dict[str, Any] = {}
     for qid, (did, member) in PORTFOLIO.items():
