@@ -44,7 +44,8 @@ LangGraph is removed. It only chose between two functions, which plain code does
 1. G0.2 answers (unchanged).
 2. If it answered, the verifier reads the question, answer and all evidence, and accepts or objects.
 3. If it abstained or the verifier objected, the agent runs. Tools: search, read clause, look up
-   definition, follow cross-references, query register, submit answer.
+   definition, follow cross-references, submit answer. (As built, the register stays with the
+   portfolio planner and the MCP server; the agent has no register tool.)
 4. `submit_answer` runs the same deterministic checks as G0.2 and returns the failures, so the
    agent can correct itself. Only clauses it has opened or seen in search can be cited.
 5. The verifier checks the agent's answer. If it objects, the system abstains.

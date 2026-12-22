@@ -146,10 +146,12 @@ Generation: answer correctness, citation precision/recall, quote validity, unsup
 
 Design: docs/superpowers/specs/2026-12-22-agentic-rag-design.md. Where this section and an older one disagree (LangGraph, Streamlit, FAISS), this one is right.
 
-- G0.2 is unchanged and answers first (`serving/answering.py`, `baseline`). Replay parity is still 90/90: run `uv run python evaluation/graph_parity.py replay` after touching retrieval, generation or serving.
+- G0.2 is unchanged and answers first (`serving/answering.py`, `baseline`). Replay parity is still 90/90: run `uv run python evaluation/baseline_parity.py replay` after touching retrieval, generation or serving (CI runs it too, and it exits 1 on a mismatch).
 - `agent/verifier.py` sees all evidence units. `agent/researcher.py` is the OpenAI Agents SDK agent. `agent/adaptive.py` holds the rules for which answer is shown. `agent/toolbox.py` holds the tools with no framework in them; the agent and `mcp_server.py` both wrap it.
 - Contract scope is enforced in the toolbox, not in a prompt. Keep it that way.
-- Every paid call goes through `agent/budget.py`. The limit is in experiments/configs/A2.yaml and the ledger is data/spend.jsonl. Do not add a paid call that skips it.
+- Every paid call goes through `agent/budget.py`. The limit is in experiments/configs/A2.yaml and the ledger is data/spend.jsonl. Do not add a paid call that skips it. Reservations are per process, so run one paid process at a time.
+- Production code never imports `evaluation` (tests/unit/test_architecture.py). Shared text matching lives in `domain/text.py`. Provider failures are `ProviderError`; only `researcher.py`, the OpenAI adapter, catches OpenAI types.
+- Held for a measured A3, because they change the scored system: evidence units found by one search share a label in the verifier prompt (`toolbox.py`), and agent cost estimates leave out the tool schemas (about $0.002 a turn).
 - Scored on dev. A1: 79 vs 77 (reports/A1_summary.md). A2, the current config, 81 vs 77 in two identical runs, 4 gained, 0 lost, p = 0.125 (reports/A2_summary.md). Still below the retention rule, and optimistic because A2 was designed from A1 failures. The verifier is the weak part (1 of 8 flawed answers caught).
 - `scripts/agent_eval.py` runs the comparison (dev only, resumable). Commit first: it refuses a dirty tree.
 - Removed: LangGraph, Streamlit, FAISS (it crashed with torch on macOS; numpy gives identical rankings).

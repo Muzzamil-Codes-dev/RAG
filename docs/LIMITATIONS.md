@@ -295,6 +295,10 @@ and [the full parse summary](../reports/parse/summary.md). No test-split evaluat
 - **The verifier can reject a correct answer.** The agent then has to find it again, and if it fails the user gets an abstention where G0.2 was right. The paired comparison counts these as losses.
 - **Verifier, agent and generator are the same model,** so they can share a blind spot. This was chosen to keep the architecture as the only variable.
 - **Portfolio search is not exhaustive.** A question the register cannot answer is searched, so the answer is always marked partial.
+- **Unknown register values make an answer partial.** The dev register has 5 unknown values. A contract that might match is named instead of being left out silently.
+- **The spending limit is per process.** Two processes that spend at the same moment can pass it by the calls in flight.
+- **Closing the page does not stop a first answer already being written.** It finishes, with its one retry if needed. The verifier and the agent do not start.
+- **The A1 and A2 result files name only the G0.2 config hash.** Later runs also record the agent config hash. The git SHA identifies the earlier ones.
 - **Uploads are less certain than the evaluated corpus.** The parser was tuned on 20 contracts, and no accuracy has been measured on other documents. Scanned PDFs are refused because there is no OCR.
 - **Privacy.** The text of an upload is sent to OpenAI when a question needs it. Agent tracing is off for uploads.
 - **Local use only.** There is no sign-in. The server accepts localhost only.

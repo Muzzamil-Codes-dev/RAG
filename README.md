@@ -66,7 +66,7 @@ flowchart LR
 ```
 
 - **Verifier.** One call that sees every retrieved clause, not only the cited ones. That is the difference from the entailment judge that failed its bar (G0.3), which could not notice that a neighbouring clause answers better.
-- **Research agent.** It can search again (without repeats), read a clause in full, look up definitions, follow "subject to Section 12" references and query the register. Its only way out is `submit_answer`, which runs the same deterministic quote and number checks as the first answer and returns the failures for it to fix. An answer the verifier rejects is never shown.
+- **Research agent.** It can search again (without repeats), read a clause in full, look up definitions and follow "subject to Section 12" references. Its only way out is `submit_answer`, which runs the same deterministic quote and number checks as the first answer and returns the failures for it to fix. An answer the verifier rejects is never shown.
 - **Limits.** The tools refuse any contract outside the request, so scope does not depend on the prompt. Each question has a turn limit and a cost limit, and the last affordable turn offers only `submit_answer`, so the agent has to conclude. A ledger on disk refuses any call whose worst case would pass the total limit (`experiments/configs/A2.yaml`).
 - **Portfolio plans.** Up to three AND conditions, plus values to show for the matches and for the rest. This handles "which are governed by Delaware law, and what governs the others?", which the single template refused.
 
@@ -180,9 +180,11 @@ curl -s localhost:8000/ask -H "Content-Type: application/json" -d '{"question": 
 
 ```bash
 uv run python -m contract_intel.mcp_server
+# from a client that starts it in another folder:
+uv --directory /path/to/this/repo run python -m contract_intel.mcp_server
 ```
 
-**Score the agent.** Dev only. It resumes where it stopped and never passes the spending limit:
+**Score the agent.** Dev only. It resumes where it stopped and stops before the spending limit. Run one paid process at a time, because reservations are not shared between processes:
 
 ```bash
 uv run python scripts/agent_eval.py

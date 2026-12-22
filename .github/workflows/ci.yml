@@ -78,6 +78,8 @@ jobs:
         run: uv run python scripts/retrieval_eval.py experiments/configs/R3b.yaml --run-id ci_R3b
       - name: Compare with metrics/baseline.json
         run: uv run python scripts/check_baseline.py evaluation/results/ci_R3b/metrics.json
+      - name: Served answers still match the stored G0.2 run (replay, no model calls)
+        run: uv run python evaluation/baseline_parity.py replay
 
   docker:
     runs-on: ubuntu-latest

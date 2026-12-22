@@ -1,13 +1,14 @@
 """Parity of the served baseline path with the evaluated G0.2 runs (dev only).
 
-    uv run python evaluation/graph_parity.py replay
-    uv run python evaluation/graph_parity.py live --run-id graph_parity_live
+    uv run python evaluation/baseline_parity.py replay
+    uv run python evaluation/baseline_parity.py live --run-id graph_parity_live
 
 replay: every stored G0.2_dev attempt output is fed back as the model's reply, so the
-check is deterministic. The graph must reproduce the stored evidence (chunk IDs), final
-answer, retry and abstention for all 90 non-portfolio dev questions.
+check is deterministic. The served path must reproduce the stored evidence (chunk IDs), final
+answer, retry and abstention for all 90 non-portfolio dev questions, or the exit code is 1.
+CI runs it. (Result folders keep their first name, graph_parity_*.)
 
-live: the graph runs with the real generator (temperature 0, seed 20261017) over the same
+live: the served path runs with the real generator (temperature 0, seed 20261017) over the same
 90 questions, and status, answer text and citations are compared with G0.2_dev. A
 difference is classed as run-to-run noise when the same field also differs between G0.2_dev
 and G0.2_dev_rerun. Q153 to Q155 then run through the portfolio route and are scored
@@ -61,20 +62,20 @@ def questions() -> dict[str, dict[str, Any]]:
     return recs
 
 
-def run_graph(graph: QuestionAnswerer, rec: dict[str, Any]) -> dict[str, Any]:
-    return graph.baseline(rec["question"], list(rec["contract_ids"]))
+def run_baseline(answerer: QuestionAnswerer, rec: dict[str, Any]) -> dict[str, Any]:
+    return answerer.baseline(rec["question"], list(rec["contract_ids"]))
 
 
 def replay() -> int:
     g02, recs = stored("G0.2_dev"), questions()
     provider = Replay()
     services = load_services(generator=provider, adaptive_config=None)
-    graph = QuestionAnswerer(services)
+    answerer = QuestionAnswerer(services)
     mismatches = []
     for qid in sorted(g02):
         row = g02[qid]
         provider.load(row)
-        state = run_graph(graph, recs[qid])
+        state = run_baseline(answerer, recs[qid])
         checks = {
             "evidence": [e["chunk_id"] for e in state["evidence"]]
             == [e["chunk_id"] for e in row["evidence"]],
@@ -98,18 +99,18 @@ def replay() -> int:
     out.mkdir(parents=True, exist_ok=True)
     (out / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(f"replay: {report['exact']}/{report['questions']} exact; mismatches {mismatches}")
-    return 0
+    return 1 if mismatches else 0
 
 
 def live(run_id: str) -> int:
     g02, rerun, recs = stored("G0.2_dev"), stored("G0.2_dev_rerun"), questions()
     services = load_services(adaptive_config=None)
-    graph = QuestionAnswerer(services)
+    answerer = QuestionAnswerer(services)
     out = RESULTS / run_id
     out.mkdir(parents=True, exist_ok=True)
     rows, diffs = [], []
     for qid in sorted(g02):
-        state = run_graph(graph, recs[qid])
+        state = run_baseline(answerer, recs[qid])
         usage = [a["usage"] for a in state["attempts"]]
         row = {
             "question_id": qid,
@@ -147,7 +148,7 @@ def live(run_id: str) -> int:
         for r in rows:
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
     differing = sorted({d["question_id"] for d in diffs})
-    portfolio = score_portfolio(graph, recs)
+    portfolio = score_portfolio(answerer, recs)
     report = {
         "mode": "live",
         "run_id": run_id,
@@ -188,7 +189,7 @@ def live(run_id: str) -> int:
     return 0
 
 
-def score_portfolio(graph: QuestionAnswerer, recs: dict[str, dict[str, Any]]) -> dict[str, Any]:
+def score_portfolio(answerer: QuestionAnswerer, recs: dict[str, dict[str, Any]]) -> dict[str, Any]:
     drafts = {d["draft_id"]: d for d in json.loads(DRAFTS.read_text(encoding="utf-8"))}
     out: dict[str, Any] = {}
     for qid, (did, member) in PORTFOLIO.items():
@@ -196,7 +197,7 @@ def score_portfolio(graph: QuestionAnswerer, recs: dict[str, dict[str, Any]]) ->
         if rec["split"] != "dev" or rec["category"] != "portfolio":
             raise SystemExit(f"{qid} is not a dev portfolio question")
         gold = {p["contract_id"] for p in drafts[did]["per_contract"] if member(p["value"])}
-        state = run_graph(graph, rec)
+        state = run_baseline(answerer, rec)
         got = {r["contract_id"] for r in state["portfolio"]["rows"]}
         tp = gold & got
         out[qid] = {

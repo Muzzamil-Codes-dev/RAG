@@ -36,10 +36,12 @@ from contract_intel.providers.replay import Replay
 from contract_intel.serving.answering import QuestionAnswerer
 from contract_intel.serving.services import (
     AGENT_CONFIG,
+    G02_CONFIG,
     Services,
     git_state,
     load_services,
     price_of,
+    read_config,
 )
 
 RESULTS = Path("evaluation/results")
@@ -48,7 +50,6 @@ SRC = Path("src/contract_intel")
 PARALLEL = 3
 # The most one question can reserve: two checks, the agent's own cap and one grading call.
 WORST_CASE_USD = 0.25
-SYSTEM = ("agent", "generation", "providers", "retrieval", "serving", "validation")
 
 
 def read_rows(path: Path) -> list[dict[str, Any]]:
@@ -58,8 +59,10 @@ def read_rows(path: Path) -> list[dict[str, Any]]:
 
 
 def system_fingerprint() -> str:
-    files = [p for d in SYSTEM for p in (SRC / d).rglob("*") if p.suffix in (".py", ".md")]
-    return fingerprint([*files, AGENT_CONFIG])
+    """Any code, prompt or config change makes a new system, so a resumed run cannot mix two."""
+    code = [p for p in SRC.rglob("*") if p.suffix in (".py", ".md")]
+    retrieval = Path(read_config(G02_CONFIG)["retrieval_config"])
+    return fingerprint([*code, AGENT_CONFIG, G02_CONFIG, retrieval])
 
 
 def reused(cfg: dict[str, Any], baseline: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -71,7 +74,7 @@ def reused(cfg: dict[str, Any], baseline: dict[str, Any]) -> dict[str, dict[str,
     if not source:
         return {}
     earlier = AGENT_CONFIG.with_name(source.removesuffix("_dev") + ".yaml")
-    if yaml.safe_load(earlier.read_text(encoding="utf-8"))["verifier"] != cfg["verifier"]:
+    if read_config(earlier)["verifier"] != cfg["verifier"]:
         raise SystemExit(f"the verifier changed since {source}: its verdicts cannot be reused")
     rows = read_rows(RESULTS / source / "per_question.jsonl")
     return {
@@ -160,7 +163,7 @@ def main() -> int:
     if args.final:
         raise SystemExit("the test split is spent: this comparison is dev only")
 
-    cfg = yaml.safe_load(AGENT_CONFIG.read_text(encoding="utf-8"))
+    cfg = read_config(AGENT_CONFIG)
     state = git_state()
     if state["git_dirty"]:
         raise SystemExit("commit your changes first: a run records the commit it measured")
