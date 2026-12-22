@@ -159,6 +159,58 @@ test("the status line follows the steps that arrive, then the answer replaces it
   expect(question().value).toBe("");
 });
 
+const early = () => {
+  const { portfolio, closest_clauses, latency_ms, cost_usd, mode, steps, verification, ...first } = ANSWER;
+  send("first_answer", first);
+};
+async function askAboutOne() {
+  const page = await open();
+  await page.user.click(picker());
+  await page.user.click(screen.getByRole("option", { name: /Acme/ }));
+  await page.user.type(question(), "How long?{Enter}");
+  early();
+  await screen.findByText("Still checking this");
+  return page;
+}
+
+test("a first answer can be read while it is checked, and stays when it passes", async () => {
+  const { user } = await askAboutOne();
+  expect(screen.getByText("Sixty days.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Copy answer" })).toBeNull();
+  const quote = screen.getByRole("button", { name: /sixty \(60\) days/ });
+  expect(quote.getAttribute("aria-pressed")).toBe("true");
+  // The reader looks elsewhere while the check runs, and is left there.
+  send("step", { kind: "retrieve", title: "", detail: { clause_ids: ["C001:9"] } });
+  await user.click(await screen.findByRole("button", { name: "Clause 9" }));
+  send("step", { kind: "verify", title: "", detail: { accepted: true } });
+  send("answer", ANSWER);
+  expect(await screen.findByText("Answered")).toBeTruthy();
+  expect(screen.queryByText("Still checking this")).toBeNull();
+  expect(screen.getByRole("button", { name: "Copy answer" })).toBeTruthy();
+  expect(quote.isConnected).toBe(true); // the same element, so nothing jumped
+  expect(quote.getAttribute("aria-pressed")).toBe("false");
+});
+
+test("a first answer that fails the check leaves the page at once", async () => {
+  await askAboutOne();
+  send("step", { kind: "verify", title: "", detail: { accepted: false, issue: "wrong_clause", reason: "" } });
+  expect(await screen.findByText(/not good enough, looking again/)).toBeTruthy();
+  expect(screen.queryByText("Sixty days.")).toBeNull();
+  expect(screen.queryByText("Still checking this")).toBeNull();
+});
+
+test("stopping or failing during the check takes the first answer away", async () => {
+  const { user } = await askAboutOne();
+  await user.click(screen.getByRole("button", { name: "Stop" }));
+  expect(screen.queryByText("Sixty days.")).toBeNull();
+  expect(question().value).toBe("How long?");
+  cleanup();
+  await askAboutOne();
+  send("error", { message: "The server went away." });
+  expect(await screen.findByText("The server went away.")).toBeTruthy();
+  expect(screen.queryByText("Sixty days.")).toBeNull();
+});
+
 test("Stop ends the run and keeps the question", async () => {
   const { user } = await askAboutAll();
   await user.click(screen.getByRole("button", { name: "Stop" }));

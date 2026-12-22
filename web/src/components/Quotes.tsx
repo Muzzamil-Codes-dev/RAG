@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { contractOf } from "../lib/api";
 import { clauseName, clauseTopic, nameOf } from "../lib/contracts";
-import type { Answer, Citation, Claim, Contract } from "../lib/types";
+import type { Citation, Claim, Contract, FirstAnswer } from "../lib/types";
 
 const FIRST = 6;
 
 interface Props {
-  answer: Answer;
+  answer: FirstAnswer;
   contracts: Contract[];
   selected: Citation | null;
   onCitation: (citation: Citation) => void;

@@ -24,6 +24,9 @@
 .status .icon { width: 1.125rem; height: 1.125rem; stroke-width: 2.5; }
 .status.good { background: var(--leaf-soft); color: var(--leaf-deep); }
 .status.partial { background: var(--marker-soft); color: var(--honey); }
+.status.checking { padding-left: 0.875rem; background: var(--marker-soft); color: var(--honey); }
+.status.checking i { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: currentColor; animation: breathe 1.6s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: 0.3; transform: scale(0.75); } }
 .status.none { background: var(--desk-deep); color: var(--ink); }
 .answer-text { font-size: 1.3125rem; line-height: 1.45; }
 .trust { display: flex; gap: 0.5rem; color: var(--ink-soft); }

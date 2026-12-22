@@ -25,9 +25,9 @@ const NOTHING: Answer = {
 afterEach(cleanup);
 
 function show(answer: Answer) {
-  const calls = { onCitation: vi.fn(), onClause: vi.fn(), onAskAnother: vi.fn() };
+  const calls = { onCitation: vi.fn(), onClause: vi.fn(), onAskAnother: vi.fn(), onStop: vi.fn() };
   const user = userEvent.setup(); // Also provides a clipboard.
-  render(<AnswerView question="How long?" answer={answer} contracts={CONTRACTS} selected={null} {...calls} />);
+  render(<AnswerView question="How long?" answer={answer} result={answer} contracts={CONTRACTS} selected={null} {...calls} />);
   return { ...calls, user };
 }
 
