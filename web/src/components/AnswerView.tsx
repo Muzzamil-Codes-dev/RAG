@@ -1,6 +1,6 @@
 import { answerAsText } from "../lib/copy";
 import { registerTable } from "../lib/portfolio";
-import type { Answer, Citation, Contract } from "../lib/types";
+import type { Answer, Citation, Contract, FirstAnswer } from "../lib/types";
 import { STATUS, trustNote, type Tone } from "../lib/words";
 import { CopyButton } from "./CopyButton";
 import { Icon, type IconName } from "./Icon";
@@ -11,32 +11,49 @@ const TONE_ICON: Record<Tone, IconName> = { good: "check", partial: "half", none
 
 interface Props {
   question: string;
-  answer: Answer;
+  answer: FirstAnswer;
+  /** The finished answer, or null while `answer` is still being checked. */
+  result: Answer | null;
   contracts: Contract[];
   selected: Citation | null;
   onCitation: (citation: Citation) => void;
   onClause: (clauseId: string) => void;
   onAskAnother: () => void;
+  onCheckAgain: () => void;
+  onStop: () => void;
 }
 
 export function AnswerView(props: Props) {
-  const { question, answer, contracts, selected, onCitation, onClause, onAskAnother } = props;
+  const { question, answer, result, contracts, selected, onCitation, onClause } = props;
   const { label, tone } = STATUS[answer.status];
-  const table = registerTable(answer);
-  const trust = trustNote(answer);
+  const table = result && registerTable(result);
+  const trust = result && trustNote(result);
   const nothing = answer.status === "insufficient_evidence";
   return (
     <article className="answer">
-      <p className={`status ${tone}`}>
-        <Icon name={TONE_ICON[tone]} />
-        {label}
-      </p>
+      {result ? (
+        <p className={`status ${tone}`}>
+          <Icon name={TONE_ICON[tone]} />
+          {label}
+        </p>
+      ) : (
+        <p className="status checking">
+          <i aria-hidden="true" />
+          Still checking this
+        </p>
+      )}
       {table && <PortfolioTable portfolio={table} contracts={contracts} onCitation={onCitation} />}
       {answer.answer && !table && <p className="answer-text">{answer.answer}</p>}
       {answer.missing_information && (
         <p className={nothing ? "answer-text" : undefined}>
           {!nothing && <strong>Not found: </strong>}
           {answer.missing_information}
+        </p>
+      )}
+      {!result && (
+        <p className="trust">
+          <Icon name="question" />
+          Its quotes match the contract. I am making sure no other clause changes the answer.
         </p>
       )}
       {trust && (
@@ -46,15 +63,24 @@ export function AnswerView(props: Props) {
         </p>
       )}
 
+      {result?.saved_at && (
+        <p className="saved">
+          I answered this before, so this is the saved answer.
+          <button type="button" onClick={props.onCheckAgain}>
+            Check again
+          </button>
+        </p>
+      )}
+
       {answer.claims.length > 0 && !table && (
         <Quotes answer={answer} contracts={contracts} selected={selected} onCitation={onCitation} />
       )}
 
-      {answer.closest_clauses.length > 0 && (
+      {result && result.closest_clauses.length > 0 && (
         <section className="closest">
           <h3>These clauses come closest</h3>
           <ul>
-            {answer.closest_clauses.map((id) => (
+            {result.closest_clauses.map((id) => (
               <li key={id}>
                 <button type="button" onClick={() => onClause(id)}>
                   <Icon name="page" />
@@ -70,9 +96,13 @@ export function AnswerView(props: Props) {
       )}
 
       <div className="answer-actions">
-        {!nothing && <CopyButton text={answerAsText(question, answer, contracts)} />}
-        <button type="button" className="soft-button" onClick={onAskAnother}>
-          Ask another question
+        {result && !nothing && <CopyButton text={answerAsText(question, result, contracts)} />}
+        <button
+          type="button"
+          className="soft-button"
+          onClick={result ? props.onAskAnother : props.onStop}
+        >
+          {result ? "Ask another question" : "Stop"}
         </button>
       </div>
     </article>

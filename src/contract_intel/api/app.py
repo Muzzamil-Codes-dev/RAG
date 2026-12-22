@@ -20,21 +20,25 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from contract_intel import __version__
-from contract_intel.api import ask, contracts, evaluation
+from contract_intel.api import ask, contracts, evaluation, summaries
 from contract_intel.api.request_log import configure_logging
-from contract_intel.serving.answering import QuestionAnswerer
+from contract_intel.serving.answer_cache import ANSWER_CACHE, AnswerCache, CachedAnswerer
 from contract_intel.serving.services import Services
 
 log = logging.getLogger("contract_intel.api")
 WEB_BUILD = Path("web/dist")
 # Without auth, the Host check is what stops a web page from reaching this server by DNS
-# rebinding. Cross-site uploads are refused in api.contracts.
+# rebinding. Cross-site uploads are refused in api.deps.
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]", "testserver"]
 
 
 def create_app(
-    services: Services | None = None, loader: Callable[[], Services] | None = None
+    services: Services | None = None,
+    loader: Callable[[], Services] | None = None,
+    cache: AnswerCache | None = None,
 ) -> FastAPI:
+    """Without a `cache`, every question is answered anew."""
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         configure_logging()
@@ -46,7 +50,7 @@ def create_app(
                 from contract_intel.serving.services import load_services
 
                 loaded = (loader or load_services)()
-            app.state.services, app.state.answerer = loaded, QuestionAnswerer(loaded)
+            app.state.services, app.state.answerer = loaded, CachedAnswerer(loaded, cache)
         except Exception as err:  # degraded start: /health says why, everything else is 503
             app.state.load_error = f"{type(err).__name__}: {err}"
             log.error("service load failed: %s", app.state.load_error)
@@ -57,6 +61,7 @@ def create_app(
     app.include_router(ask.router)
     app.include_router(contracts.router)
     app.include_router(evaluation.router)
+    app.include_router(summaries.router)
 
     @app.get("/health")
     def health(request: Request) -> dict[str, Any]:
@@ -89,4 +94,4 @@ def create_app(
     return app
 
 
-app = create_app()
+app = create_app(cache=AnswerCache(ANSWER_CACHE))

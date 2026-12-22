@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { AskPage } from "./components/AskPage";
 import { EvaluationPage } from "./components/EvaluationPage";
+import { SummaryPage } from "./components/SummaryPage";
 import { getHealth } from "./lib/api";
 import type { Health } from "./lib/types";
 
-const PAGES = { "#/": "Ask", "#/evaluation": "Results" } as const;
+const PAGES = { "#/": "Ask", "#/summary": "Summarise", "#/evaluation": "Results" } as const;
 type Page = keyof typeof PAGES;
-const current = (): Page => (location.hash === "#/evaluation" ? "#/evaluation" : "#/");
+const current = (): Page => (location.hash in PAGES ? (location.hash as Page) : "#/");
 
 export function App() {
   const [page, setPage] = useState<Page>(current);
@@ -49,13 +50,16 @@ export function App() {
         </nav>
       </header>
       <Notice health={health} offline={offline} />
-      {/* Kept mounted, so a running question survives a look at the results. */}
+      {/* Kept mounted, so what is running survives a look at another page. */}
       <div hidden={page !== "#/"}>
         <AskPage
           ready={health?.status === "ok"}
           budget={health?.budget}
           onSpent={refreshHealth}
         />
+      </div>
+      <div hidden={page !== "#/summary"}>
+        <SummaryPage ready={health?.status === "ok"} onSpent={refreshHealth} />
       </div>
       {page === "#/evaluation" && <EvaluationPage />}
     </>

@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 from typing import Annotated
-from urllib.parse import urlsplit
 
-from fastapi import APIRouter, File, HTTPException, Query, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from starlette.concurrency import run_in_threadpool
 
-from contract_intel.api.deps import LibraryDep
+from contract_intel.api.deps import LibraryDep, local_only
 from contract_intel.api.schemas import ClauseInfo, ContractInfo, HighlightInfo
 from contract_intel.documents.library import (
     MAX_UPLOAD_BYTES,
@@ -19,7 +18,6 @@ from contract_intel.documents.library import (
 from contract_intel.documents.pages import locate_quote, render_page
 
 router = APIRouter(prefix="/contracts")
-LOCAL_NAMES = {"localhost", "127.0.0.1", "::1"}
 
 
 @router.get("")
@@ -27,14 +25,8 @@ def list_contracts(library: LibraryDep) -> list[ContractInfo]:
     return [_info(e) for _, e in sorted(library.entries.items())]
 
 
-@router.post("", status_code=201)
-async def upload_contract(
-    request: Request, library: LibraryDep, file: Annotated[UploadFile, File()]
-) -> ContractInfo:
-    # A form post needs no CORS preflight, so another site could send one. Refuse those.
-    origin = request.headers.get("origin")
-    if origin and urlsplit(origin).hostname not in LOCAL_NAMES:
-        raise HTTPException(403, "uploads are accepted from this machine only")
+@router.post("", status_code=201, dependencies=[Depends(local_only)])
+async def upload_contract(library: LibraryDep, file: Annotated[UploadFile, File()]) -> ContractInfo:
     data = await file.read(MAX_UPLOAD_BYTES + 1)
     try:
         entry = await run_in_threadpool(library.add_upload, data, file.filename or "")

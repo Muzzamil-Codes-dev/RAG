@@ -3,7 +3,9 @@
 The rules were fixed before any paid run (docs/superpowers/specs/2026-12-22-agentic-rag-design.md):
 
 - a first answer the verifier accepts is returned as it is;
-- a first answer it rejects is never shown, and neither is an agent answer it rejects;
+- a first answer it rejects is withdrawn. The stream may show a first answer while it is being
+  checked, marked as unchecked (docs/superpowers/specs/2026-12-22-early-answer-design.md);
+- an agent answer it rejects is never shown;
 - if the agent cannot finish, the system abstains;
 - if the verifier itself cannot run, the first answer is returned, marked unverified.
 """
@@ -75,6 +77,11 @@ def abstention(reason: str) -> dict[str, Any]:
 class AdaptiveAnswerer:
     def __init__(self, verifier: Verifier, researcher: Researcher) -> None:
         self._verifier, self._researcher = verifier, researcher
+
+    @property
+    def prompts(self) -> tuple[str, str]:
+        """The instructions in use, which are part of what identifies an answer."""
+        return self._verifier.system_prompt, self._researcher.instructions
 
     async def improve(
         self,

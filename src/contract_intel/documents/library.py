@@ -77,11 +77,8 @@ class ContractLibrary:
         return failed
 
     def add_upload(self, data: bytes, filename: str) -> ContractEntry:
-        if len(data) > MAX_UPLOAD_BYTES:
-            raise UploadError(f"The file is larger than {MAX_UPLOAD_BYTES // 1024 // 1024} MB.")
-        if not data.startswith(b"%PDF-"):
-            raise UploadError("The file is not a PDF.")
-        title = _clean_title(filename)
+        check_bytes(data)
+        title = clean_title(filename)
         with self._lock:
             self._dir.mkdir(parents=True, exist_ok=True)
             contract_id = self._next_id()
@@ -103,18 +100,7 @@ class ContractLibrary:
         return f"U{number:03d}"
 
     def _register(self, contract_id: str, pdf: Path, title: str) -> ContractEntry:
-        try:
-            with pymupdf.open(pdf) as doc:
-                if doc.needs_pass:
-                    raise UploadError("The PDF is password protected.")
-                if doc.page_count > MAX_UPLOAD_PAGES:
-                    raise UploadError(f"The PDF has more than {MAX_UPLOAD_PAGES} pages.")
-                if not any(page.get_text().strip() for page in doc):
-                    raise UploadError(
-                        "The PDF has no text layer. Scanned contracts are not supported."
-                    )
-        except pymupdf.FileDataError as err:
-            raise UploadError("The PDF is damaged and cannot be opened.") from err
+        check_pdf(pdf)
         parsed = parse_contract(contract_id, pdf, "uploaded")
         if len(parsed.clauses) < MIN_CLAUSES:
             raise UploadError("No clauses were found. Is this a contract?")
@@ -131,6 +117,28 @@ class ContractLibrary:
         return entry
 
 
-def _clean_title(filename: str) -> str:
+def check_bytes(data: bytes) -> None:
+    """Refuse what is not worth writing to disk."""
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise UploadError(f"The file is larger than {MAX_UPLOAD_BYTES // 1024 // 1024} MB.")
+    if not data.startswith(b"%PDF-"):
+        raise UploadError("The file is not a PDF.")
+
+
+def check_pdf(pdf: Path) -> None:
+    """Refuse a PDF that cannot be opened, is too long or holds no text."""
+    try:
+        with pymupdf.open(pdf) as doc:
+            if doc.needs_pass:
+                raise UploadError("The PDF is password protected.")
+            if doc.page_count > MAX_UPLOAD_PAGES:
+                raise UploadError(f"The PDF has more than {MAX_UPLOAD_PAGES} pages.")
+            if not any(page.get_text().strip() for page in doc):
+                raise UploadError("The PDF has no text layer. Scanned documents are not supported.")
+    except pymupdf.FileDataError as err:
+        raise UploadError("The PDF is damaged and cannot be opened.") from err
+
+
+def clean_title(filename: str, default: str = "Uploaded contract") -> str:
     stem = Path(filename.replace("\\", "/")).stem
-    return re.sub(r"[^\w\s.,&()'-]", " ", stem).strip()[:120] or "Uploaded contract"
+    return re.sub(r"[^\w\s.,&()'-]", " ", stem).strip()[:120] or default

@@ -24,10 +24,16 @@
 .status .icon { width: 1.125rem; height: 1.125rem; stroke-width: 2.5; }
 .status.good { background: var(--leaf-soft); color: var(--leaf-deep); }
 .status.partial { background: var(--marker-soft); color: var(--honey); }
+.status.checking { padding-left: 0.875rem; background: var(--marker-soft); color: var(--honey); }
+.status.checking i { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: currentColor; animation: breathe 1.6s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: 0.3; transform: scale(0.75); } }
 .status.none { background: var(--desk-deep); color: var(--ink); }
 .answer-text { font-size: 1.3125rem; line-height: 1.45; }
 .trust { display: flex; gap: 0.5rem; color: var(--ink-soft); }
 .trust .icon { margin-top: 0.15rem; color: var(--leaf); }
+.saved { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; margin-top: -0.75rem; color: var(--ink-soft); font-size: 0.9375rem; }
+.saved button { min-height: 2.75rem; padding: 0; background: none; border: 0; color: var(--leaf); text-decoration: underline; text-decoration-color: #a9c4b2; text-underline-offset: 0.2em; }
+.saved button:hover { text-decoration-color: currentColor; }
 .answer-actions { display: flex; flex-wrap: wrap; gap: 0.625rem; }
 
 .quotes, .closest { display: grid; gap: 0.75rem; justify-items: start; }

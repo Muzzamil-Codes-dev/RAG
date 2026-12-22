@@ -292,6 +292,7 @@ and [the full parse summary](../reports/parse/summary.md). No test-split evaluat
 
 - **Not proven to help.** 4 answers gained, 0 lost on dev, p = 0.125, and the agent was improved using the same questions (`reports/A2_summary.md`).
 - **The verifier is lenient.** It caught 1 of 8 flawed first answers.
+- **A first answer can be read before it is checked.** It is marked, and withdrawn if the verifier objects, but someone may act on it in that second. On dev, 1 of 72 would have been withdrawn.
 - **The verifier can reject a correct answer.** The agent then has to find it again, and if it fails the user gets an abstention where G0.2 was right. The paired comparison counts these as losses.
 - **Verifier, agent and generator are the same model,** so they can share a blind spot. This was chosen to keep the architecture as the only variable.
 - **Portfolio search is not exhaustive.** A question the register cannot answer is searched, so the answer is always marked partial.
@@ -301,4 +302,7 @@ and [the full parse summary](../reports/parse/summary.md). No test-split evaluat
 - **The A1 and A2 result files name only the G0.2 config hash.** Later runs also record the agent config hash. The git SHA identifies the earlier ones.
 - **Uploads are less certain than the evaluated corpus.** The parser was tuned on 20 contracts, and no accuracy has been measured on other documents. Scanned PDFs are refused because there is no OCR.
 - **Privacy.** The text of an upload is sent to OpenAI when a question needs it. Agent tracing is off for uploads.
+- **Saved answers stay on this machine, but they are not encrypted.** `data/answer_cache.sqlite` keeps answers with their quotes, including quotes from uploads, and the searches behind them, which may repeat words from the question. The question itself is not stored. Delete the file to clear it. A repeat also returns the same mistake if the saved answer was wrong, until "Check again" replaces it.
+- **Summaries are checked, not scored.** Code confirms that each quote and its numbers are in the PDF. It cannot tell whether the wording is fair or an important point is missing, and the overview and unclear points only have their numbers checked. No quality was measured.
+- **A summary sends the whole PDF text to OpenAI.** The PDF and the Word file are not kept on the server.
 - **Local use only.** There is no sign-in. The server accepts localhost only.

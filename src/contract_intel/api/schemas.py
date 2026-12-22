@@ -21,6 +21,7 @@ class AskRequest(BaseModel):
     # adaptive: verify the first answer and research it further if needed (the default when an
     # agent is configured). baseline: the G0.2 answer as evaluated.
     mode: Literal["baseline", "adaptive"] | None = None
+    fresh: bool = False  # answer anew, and replace the saved answer if there is one
 
 
 class Validation(BaseModel):
@@ -51,6 +52,13 @@ class Verification(BaseModel):
     agent_stopped: str | None
 
 
+class FirstAnswer(Answer):
+    """An answer that passed the quote and number checks but not yet the verifier."""
+
+    route: Literal["single", "comparison", "portfolio"]
+    clause_headings: dict[str, str]
+
+
 class AskResponse(Answer):
     request_id: str
     route: Literal["single", "comparison", "portfolio"]
@@ -68,6 +76,7 @@ class AskResponse(Answer):
     verification: Verification | None = None
     steps: list[dict[str, Any]] = Field(default_factory=list)
     cost_usd: float = 0.0
+    saved_at: str | None = None  # when a repeated answer was saved (UTC); null for a new one
 
 
 class ContractInfo(BaseModel):
@@ -85,6 +94,12 @@ class ClauseInfo(BaseModel):
     page_start: int
     page_end: int
     text: str
+
+
+class SummaryEstimate(BaseModel):
+    title: str
+    pages: int
+    cost_usd: float
 
 
 class HighlightInfo(BaseModel):

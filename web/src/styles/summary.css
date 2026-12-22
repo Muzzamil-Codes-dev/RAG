@@ -1,0 +1,17 @@
+.summary { display: grid; gap: 1.75rem; max-width: 50rem; margin: 0 auto; padding: 2rem 2rem 3rem; }
+.summary > * { min-width: 0; }
+.summary .greeting h1 { max-width: 20ch; }
+.summary-card { display: grid; justify-items: center; align-content: center; gap: 1rem; min-height: 22rem; padding: 2.5rem 2rem; text-align: center; background: var(--paper); border-radius: var(--round-l); box-shadow: var(--lift-high); overflow-wrap: anywhere; }
+.summary-card:focus { outline: 0; }
+.summary-card > * { min-width: 0; max-width: 32rem; animation: rise 260ms ease-out; }
+.summary-card[data-at="empty"] { background: none; border: 2px dashed #a9c4b2; box-shadow: none; }
+.summary-card > .icon { width: 2.5rem; height: 2.5rem; color: var(--leaf); }
+.summary-card .answer-actions { justify-content: center; }
+.summary-card a.primary { color: var(--paper); text-decoration: none; }
+.summary-card a.primary:hover { background: var(--leaf-deep); box-shadow: var(--lift-low); }
+.summary-card .mini-page { width: 5rem; gap: 6px; padding: 1rem 0.75rem; background: var(--desk); }
+
+@media (max-width: 36rem) {
+  .summary { padding: 1rem 1rem 2.5rem; }
+  .summary-card { padding: 2rem 1.25rem; border-radius: 1.5rem; }
+}

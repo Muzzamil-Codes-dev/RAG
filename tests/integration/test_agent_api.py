@@ -15,7 +15,7 @@ from contract_intel.api.app import create_app
 from contract_intel.api.ask import ask_stream
 from contract_intel.api.schemas import AskRequest
 from contract_intel.providers.base import ProviderError
-from contract_intel.serving.answering import QuestionAnswerer
+from contract_intel.serving.answer_cache import CachedAnswerer
 from contract_intel.serving.services import Services
 from tests.agent_fakes import (
     CORPUS,
@@ -78,6 +78,31 @@ def test_the_stream_sends_every_step_and_then_the_answer() -> None:
     assert kinds == ["retrieve", "generate", "escalate", "tool", "submit", "verify"]
     assert [name for name, _ in got].count("answer") == 1 and got[-1][0] == "answer"
     assert [s["kind"] for s in got[-1][1]["steps"]] == kinds
+
+
+def test_a_first_answer_is_sent_before_it_is_checked() -> None:
+    with client(scripted(READ, submit(NOTICE)), [verdict("wrong_clause"), verdict()], PAYMENT) as c:
+        got = events(c.post("/ask/stream", json={**ASK, "question": "Invoices payable?"}).text)
+    order = [data["kind"] if name == "step" else name for name, data in got]
+    assert order[:4] == ["retrieve", "generate", "first_answer", "verify"]
+    assert order.count("first_answer") == 1 and order[-1] == "answer"
+    early = got[2][1]
+    assert early["answer"] == PAYMENT["answer"] and early["route"] == "single"
+    assert "C001:2" in early["clause_headings"]
+    assert got[-1][1]["answer"] == NOTICE["answer"]
+    assert PAYMENT["answer"] not in json.dumps(got[-1][1]["steps"])
+
+
+def test_nothing_is_sent_early_when_there_is_nothing_to_check() -> None:
+    plan = {"fits": False, "filters": [], "show": [], "show_rest": []}
+    for first, ask, verdicts in (
+        (NO_ANSWER, ASK, [verdict()]),
+        (PAYMENT, {**ASK, "question": "Invoices payable?", "mode": "baseline"}, []),
+        (plan, {**ASK, "contract_ids": []}, [verdict()]),
+    ):
+        with client(scripted(READ, submit(NOTICE)), verdicts, first) as c:
+            got = events(c.post("/ask/stream", json=ask).text)
+        assert got[-1][0] == "answer" and "first_answer" not in [name for name, _ in got]
 
 
 @pytest.mark.parametrize(
@@ -159,7 +184,7 @@ def test_leaving_the_stream_starts_nothing_new() -> None:
     )  # fmt: skip
 
     async def leave() -> None:
-        response = await ask_stream(AskRequest(**ASK), services, QuestionAnswerer(services))
+        response = await ask_stream(AskRequest(**ASK), services, CachedAnswerer(services))
         stream = response.body_iterator
         assert "retrieve" in str(await anext(stream))
         await asyncio.to_thread(writing.wait, 5)

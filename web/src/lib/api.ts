@@ -1,4 +1,4 @@
-import type { Answer, Clause, Contract, Evaluation, Health, Highlight, Step } from "./types";
+import type { Answer, Clause, Contract, Evaluation, FirstAnswer, Health, Highlight, Step } from "./types";
 
 export type Mode = "adaptive" | "baseline";
 
@@ -36,16 +36,50 @@ export const getHighlights = (clauseId: string, quote: string) => {
   return fetch(`/contracts/${contractOf(clauseId)}/highlights?${query}`).then(json<Highlight[]>);
 };
 
-export const uploadContract = (file: File) => {
+const sendPdf = (path: string, file: File) => {
   const body = new FormData();
   body.append("file", file);
-  return fetch("/contracts", { method: "POST", body }).then(json<Contract>);
+  return fetch(path, { method: "POST", body });
 };
 
-/** Ask a question, reporting each step as it happens. Resolves with the answer. */
+export const uploadContract = (file: File) => sendPdf("/contracts", file).then(json<Contract>);
+
+export interface Estimate {
+  title: string;
+  pages: number;
+  cost_usd: number;
+}
+
+export interface WordFile {
+  blob: Blob;
+  costUsd: number;
+  /** Points dropped because they could not be matched to the PDF. */
+  leftOut: number;
+}
+
+/** What a summary of this PDF would cost. Free. */
+export const estimateSummary = (file: File) =>
+  sendPdf("/summaries/estimate", file).then(json<Estimate>);
+
+export async function makeSummary(file: File): Promise<WordFile> {
+  const response = await sendPdf("/summaries", file);
+  if (!response.ok) throw new Error(await problem(response));
+  return {
+    blob: await response.blob(),
+    costUsd: Number(response.headers.get("X-Cost-Usd")),
+    leftOut: Number(response.headers.get("X-Left-Out")),
+  };
+}
+
+/**
+ * Ask a question, reporting each step as it happens. `onFirst` gets an answer that is still
+ * being checked. Resolves with the final answer, which is a saved one if there is one and
+ * `fresh` is not set.
+ */
 export async function ask(
-  request: { question: string; contract_ids: string[]; mode: Mode },
+  request: { question: string; contract_ids: string[]; mode: Mode; fresh?: boolean },
   onStep: (step: Step) => void,
+  onFirst: (answer: FirstAnswer) => void,
   signal: AbortSignal,
 ): Promise<Answer> {
   const response = await fetch("/ask/stream", {
@@ -57,6 +91,7 @@ export async function ask(
   if (!response.ok || !response.body) throw new Error(await problem(response));
   for await (const { event, data } of readEvents(response.body)) {
     if (event === "step") onStep(data as Step);
+    else if (event === "first_answer") onFirst(data as FirstAnswer);
     else if (event === "answer") return data as Answer;
     else if (event === "error") throw new Error((data as { message: string }).message);
   }
