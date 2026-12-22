@@ -87,6 +87,12 @@ class ClauseInfo(BaseModel):
     text: str
 
 
+class SummaryEstimate(BaseModel):
+    title: str
+    pages: int
+    cost_usd: float
+
+
 class HighlightInfo(BaseModel):
     page: int
     rects: list[tuple[float, float, float, float]]

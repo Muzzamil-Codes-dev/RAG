@@ -36,6 +36,7 @@ from contract_intel.generation.portfolio_plan import PROMPT as PLAN_PROMPT
 from contract_intel.ingestion.version import PARSER_VERSION
 from contract_intel.providers.base import LLMProvider
 from contract_intel.storage.repository import ContractRepository
+from contract_intel.summary.summariser import Summariser
 
 if TYPE_CHECKING:
     from contract_intel.retrieval.corpus import CorpusContract
@@ -44,6 +45,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 AGENT_CONFIG = Path("experiments/configs/A2.yaml")
 G02_CONFIG = Path("experiments/configs/G0.2.yaml")
+SUMMARY_CONFIG = Path("experiments/configs/S1.yaml")
 PORTFOLIO_PROMPT = Path("src/contract_intel/generation/prompts/portfolio_v1.md")
 REGISTER_DB = Path("data/contract_intel.sqlite")
 CACHE = Path("data/cache/embeddings")
@@ -68,6 +70,7 @@ class Services:
     adaptive: AdaptiveAnswerer | None = None  # None serves the G0.2 baseline only
     ledger: SpendLedger | None = None
     library: ContractLibrary | None = None
+    summariser: Summariser | None = None
     public_contract_ids: frozenset[str] = frozenset()  # traces may leave the machine for these
 
     @property
@@ -147,6 +150,16 @@ def build_adaptive(cfg: Mapping[str, Any], ledger: SpendLedger) -> AdaptiveAnswe
     )
     return AdaptiveAnswerer(
         Verifier(judge, max_tokens=int(v["max_tokens"])), Researcher(agent, ledger)
+    )
+
+
+def build_summariser(cfg: Mapping[str, Any], ledger: SpendLedger) -> Summariser:
+    from contract_intel.providers.factory import provider_from_config
+
+    s = cfg["summariser"]
+    provider = MeteredProvider(provider_from_config(s), ledger, price_of(s), "summary")
+    return Summariser(
+        provider, price_of(s), float(cfg["max_usd_per_document"]), int(s["max_tokens"])
     )
 
 
@@ -282,5 +295,6 @@ def load_services(
         adaptive=build_adaptive(acfg, ledger) if acfg and ledger else None,
         ledger=ledger,
         library=library,
+        summariser=build_summariser(read_config(SUMMARY_CONFIG), ledger) if ledger else None,
         public_contract_ids=public,
     )

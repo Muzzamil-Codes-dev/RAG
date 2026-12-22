@@ -3,12 +3,22 @@
 from __future__ import annotations
 
 from typing import Annotated
+from urllib.parse import urlsplit
 
 from fastapi import Depends, HTTPException, Request
 
 from contract_intel.documents.library import ContractLibrary
 from contract_intel.serving.answering import QuestionAnswerer
 from contract_intel.serving.services import Services
+
+LOCAL_NAMES = {"localhost", "127.0.0.1", "::1"}
+
+
+def local_only(request: Request) -> None:
+    """A form post needs no CORS preflight, so another site could send one. Refuse those."""
+    origin = request.headers.get("origin")
+    if origin and urlsplit(origin).hostname not in LOCAL_NAMES:
+        raise HTTPException(403, "uploads are accepted from this machine only")
 
 
 def get_services(request: Request) -> Services:

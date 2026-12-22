@@ -1,0 +1,13 @@
+# S1: a Word summary of one PDF, in one call over the whole document. Separate from question
+# answering. The spending limit and the ledger are the shared ones in A2.yaml.
+run_name: S1
+description: whole document in one call -> points with verbatim quotes -> quotes located and numbers checked by code -> Word file
+summariser:
+  provider: openai
+  model: gpt-4.1-2025-04-14       # same model as the generator: long context, no reasoning cost
+  temperature: 0
+  seed: 20261017
+  max_tokens: 4000
+  price_in_per_mtok: 2.0
+  price_out_per_mtok: 8.0
+max_usd_per_document: 0.25        # a document estimated above this is refused before any call

@@ -17,6 +17,7 @@ from contract_intel.agent.adaptive import ABSTAIN
 from contract_intel.agent.budget import BudgetExceeded
 from contract_intel.agent.events import Emit, StepEvent, ignore
 from contract_intel.api.deps import AnswererDep, ServicesDep
+from contract_intel.api.errors import explain
 from contract_intel.api.request_log import categories, log_request, request_record
 from contract_intel.api.schemas import (
     AskRequest,
@@ -40,7 +41,7 @@ async def ask(req: AskRequest, services: ServicesDep, answerer: AnswererDep) -> 
     try:
         return await _answer(req, services, answerer)
     except (BudgetExceeded, ProviderError) as err:
-        status, message = _explain(err)
+        status, message = explain(err)
         raise HTTPException(status, message) from err
 
 
@@ -62,7 +63,7 @@ async def ask_stream(
             result = ("answer", response.model_dump())
         except Exception as err:  # the client must always get a last event
             log.exception("ask stream failed")
-            result = ("error", {"message": _explain(err)[1]})
+            result = ("error", {"message": explain(err)[1]})
         # Through the loop as well, so the result cannot overtake a step still in transit.
         loop.call_soon_threadsafe(queue.put_nowait, result)
 
@@ -157,15 +158,3 @@ def validation_summary(state: State) -> dict[str, Any]:
         "failures_first_attempt": categories(first),
         "failures_retry": categories(retry),
     }
-
-
-def _explain(err: Exception) -> tuple[int, str]:
-    """A message for the user."""
-    if isinstance(err, BudgetExceeded):
-        return 402, "The spending limit is reached. Raise budget.limit_usd in A2.yaml to go on."
-    if isinstance(err, ProviderError):
-        return (
-            502,
-            f"The model provider failed ({err}). Check the API key and credit.",
-        )
-    return 500, "Something went wrong while answering. The server log has the details."
