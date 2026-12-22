@@ -154,6 +154,7 @@ Design: docs/superpowers/specs/2026-12-22-agentic-rag-design.md. Where this sect
 - Held for a measured A3, because they change the scored system: evidence units found by one search share a label in the verifier prompt (`toolbox.py`), and agent cost estimates leave out the tool schemas (about $0.002 a turn).
 - Scored on dev. A1: 79 vs 77 (reports/A1_summary.md). A2, the current config, 81 vs 77 in two identical runs, 4 gained, 0 lost, p = 0.125 (reports/A2_summary.md). Still below the retention rule, and optimistic because A2 was designed from A1 failures. The verifier is the weak part (1 of 8 flawed answers caught).
 - Early answer (reports/speed_summary.md): `/ask/stream` sends `first_answer` before the verifier runs, and the page takes it back if the verifier objects. The user approved showing it. A researched answer is still never shown before it passes. Final answers are unchanged, so A2 stands.
+- Answer cache (`serving/answer_cache.py`, data/answer_cache.sqlite): API only, exact repeats only, settled results only. The key covers versions, prompt texts, contract text and the register; anything new that can change an answer must be in it. Off when the tree is dirty at server start. Evaluation and `QuestionAnswerer` never see it.
 - `scripts/time_answers.py` times real answers from a running server (dev only, paid).
 - `scripts/agent_eval.py` runs the comparison (dev only, resumable). Commit first: it refuses a dirty tree.
 - Removed: LangGraph, Streamlit, FAISS (it crashed with torch on macOS; numpy gives identical rankings).

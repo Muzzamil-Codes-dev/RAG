@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request
 
 from contract_intel.documents.library import ContractLibrary
-from contract_intel.serving.answering import QuestionAnswerer
+from contract_intel.serving.answer_cache import CachedAnswerer
 from contract_intel.serving.services import Services
 
 
@@ -18,10 +18,8 @@ def get_services(request: Request) -> Services:
     return services
 
 
-def get_answerer(
-    request: Request, _: Annotated[Services, Depends(get_services)]
-) -> QuestionAnswerer:
-    answerer: QuestionAnswerer = request.app.state.answerer
+def get_answerer(request: Request, _: Annotated[Services, Depends(get_services)]) -> CachedAnswerer:
+    answerer: CachedAnswerer = request.app.state.answerer
     return answerer
 
 
@@ -32,5 +30,5 @@ def get_library(services: Annotated[Services, Depends(get_services)]) -> Contrac
 
 
 ServicesDep = Annotated[Services, Depends(get_services)]
-AnswererDep = Annotated[QuestionAnswerer, Depends(get_answerer)]
+AnswererDep = Annotated[CachedAnswerer, Depends(get_answerer)]
 LibraryDep = Annotated[ContractLibrary, Depends(get_library)]

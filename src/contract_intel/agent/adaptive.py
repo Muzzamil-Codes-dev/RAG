@@ -78,6 +78,11 @@ class AdaptiveAnswerer:
     def __init__(self, verifier: Verifier, researcher: Researcher) -> None:
         self._verifier, self._researcher = verifier, researcher
 
+    @property
+    def prompts(self) -> tuple[str, str]:
+        """The instructions in use, which are part of what identifies an answer."""
+        return self._verifier.system_prompt, self._researcher.instructions
+
     async def improve(
         self,
         question: str,

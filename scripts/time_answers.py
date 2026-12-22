@@ -26,7 +26,8 @@ GOLD = Path("evaluation/gold/questions.csv")
 
 
 def time_one(client: httpx.Client, question: str, contract_ids: list[str]) -> dict[str, Any]:
-    body = {"question": question, "contract_ids": contract_ids, "mode": "adaptive"}
+    # fresh: a saved answer would measure the cache.
+    body = {"question": question, "contract_ids": contract_ids, "mode": "adaptive", "fresh": True}
     start, readable, event = time.perf_counter(), None, ""
     with client.stream("POST", "/ask/stream", json=body) as response:
         response.raise_for_status()

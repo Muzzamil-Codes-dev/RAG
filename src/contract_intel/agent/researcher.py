@@ -263,7 +263,7 @@ class Researcher:
         instructions: str | None = None,
     ) -> None:
         self._cfg, self._ledger, self._model = cfg, ledger, model
-        self._instructions = instructions or PROMPT.read_text(encoding="utf-8")
+        self.instructions = instructions or PROMPT.read_text(encoding="utf-8")
 
     async def run(
         self,
@@ -289,7 +289,7 @@ class Researcher:
             )
 
         def instructions(_: RunContextWrapper[Any], __: Agent[Any]) -> str:
-            return self._instructions + (LAST_TURN if run.concluding else "")
+            return self.instructions + (LAST_TURN if run.concluding else "")
 
         agent: Agent[Any] = Agent(
             name="Contract researcher",
