@@ -27,12 +27,12 @@
 
 ## Tasks
 
-- [ ] **1. Dependencies and budget.** Upgrade `openai`, add `openai-agents`, drop `langgraph`. `agent/budget.py`: `SpendLedger(path, limit_usd)` with `reserve(worst_case_usd)` and `record(usd, label)`; `BudgetExceeded`. Tests: refuses past the limit, survives a restart, concurrent records are not lost.
-- [ ] **2. Tools.** `agent/toolbox.py`: `ContractToolbox(corpus, retrieve, register, scope)` with `search_clauses`, `read_clause`, `lookup_definition`, `follow_references`, `query_register`, `check_answer`. Tests: scope refusal, unseen citation refusal, references resolve or are reported unresolved.
-- [ ] **3. Verifier.** `agent/verifier.py`: `Verifier.check(question, answer, evidence) -> Verdict(accepted, issue, reason, better_clause_ids)`. Unknown clause IDs are dropped.
-- [ ] **4. Agent and orchestration.** `agent/researcher.py` (Agents SDK) and `agent/adaptive.py` (`AdaptiveAnswerer.answer`), emitting `StepEvent`s. Tests use the SDK's `ScriptedModel`: accept, escalate, abstain, budget, verifier failure.
-- [ ] **5. Portfolio plan and API.** `generation/portfolio_plan.py`; replace `graph/` with `serving/`; `POST /ask/stream` (server-sent events). Existing API tests stay green.
-- [ ] **6. Documents and MCP.** Upload, page images, quote highlights; `mcp_server.py` over the same toolbox.
-- [ ] **7. React app** in `web/`, replacing the Streamlit demo.
-- [ ] **8. Evaluation.** `scripts/agent_eval.py`: resumable, budget-capped, paired against stored G0.2.
+- [x] **1. Dependencies and budget.** Upgrade `openai`, add `openai-agents`, drop `langgraph`. `agent/budget.py`: `SpendLedger(path, limit_usd)` with `reserve(worst_case_usd)` and `record(usd, label)`; `BudgetExceeded`. Tests: refuses past the limit, survives a restart, concurrent records are not lost.
+- [x] **2. Tools.** `agent/toolbox.py`: `ContractToolbox(corpus, retrieve, register, scope)` with `search_clauses`, `read_clause`, `lookup_definition`, `follow_references`, `query_register`, `check_answer`. Tests: scope refusal, unseen citation refusal, references resolve or are reported unresolved.
+- [x] **3. Verifier.** `agent/verifier.py`: `Verifier.check(question, answer, evidence) -> Verdict(accepted, issue, reason, better_clause_ids)`. Unknown clause IDs are dropped.
+- [x] **4. Agent and orchestration.** `agent/researcher.py` (Agents SDK) and `agent/adaptive.py` (`AdaptiveAnswerer.answer`), emitting `StepEvent`s. Tests use the SDK's `ScriptedModel`: accept, escalate, abstain, budget, verifier failure.
+- [x] **5. Portfolio plan and API.** `generation/portfolio_plan.py`; replace `graph/` with `serving/`; `POST /ask/stream` (server-sent events). Existing API tests stay green.
+- [x] **6. Documents and MCP.** Upload, page images, quote highlights; `mcp_server.py` over the same toolbox.
+- [x] **7. React app** in `web/`, replacing the Streamlit demo.
+- [x] **8. Evaluation.** `scripts/agent_eval.py`: resumable, budget-capped, paired against stored G0.2.
 - [ ] **9. Verify and document.** README, CLAUDE.md, CI, end-to-end check, pull request.

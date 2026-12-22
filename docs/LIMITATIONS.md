@@ -255,6 +255,8 @@ it incorrect.
 
 ## 12. Portfolio route refuses "subset and the rest" questions
 
+V2 note (22 Dec 2026): query plans can express this shape. This section describes the V1 route, which is still available as `"mode": "baseline"`. Q153 shaped the plan design, so it is a regression check, not evidence.
+
 Logged 18 Oct 2026 (serving layer). The portfolio mapper (prompt
 `src/contract_intel/generation/prompts/portfolio_v1.md`) must set `fits: false` for questions
 "needing more than one condition".
@@ -285,3 +287,13 @@ but still has a duplicate clause 6 and a numbering gap. C022 retains two numberi
 These are limitations for future independently developed work, not permission to tune
 on the hold-outs. See [the before/after report](../reports/parse/holdout_comparison.md)
 and [the full parse summary](../reports/parse/summary.md). No test-split evaluation was run.
+
+## 13. V2: the agent, uploads and the web app (22 Dec 2026)
+
+- **Not scored.** No live model call has been made through the verifier or the agent at the time of writing. Tests use scripted models.
+- **The verifier can reject a correct answer.** The agent then has to find it again, and if it fails the user gets an abstention where G0.2 was right. The paired comparison counts these as losses.
+- **Verifier, agent and generator are the same model,** so they can share a blind spot. This was chosen to keep the architecture as the only variable.
+- **Portfolio search is not exhaustive.** A question the register cannot answer is searched, so the answer is always marked partial.
+- **Uploads are less certain than the evaluated corpus.** The parser was tuned on 20 contracts, and no accuracy has been measured on other documents. Scanned PDFs are refused because there is no OCR.
+- **Privacy.** The text of an upload is sent to OpenAI when a question needs it. Agent tracing is off for uploads.
+- **Local use only.** There is no sign-in. The server accepts localhost only.
