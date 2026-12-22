@@ -11,6 +11,7 @@ from openai import APIConnectionError
 from scripts.agent_eval import WORST_CASE_USD, run_all
 
 from contract_intel.agent.budget import SpendLedger
+from contract_intel.providers.base import ProviderError
 from contract_intel.serving.services import Services
 from tests.agent_fakes import (
     CORPUS,
@@ -62,7 +63,10 @@ def test_a_changed_answer_is_graded(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     ("first", "calls", "verdicts"),
-    [(PAYMENT, (), [DOWN]), (NO_ANSWER, (READ, submit(NOTICE)), [DOWN])],
+    [
+        (PAYMENT, (), [ProviderError("down")]),
+        (NO_ANSWER, (READ, submit(NOTICE)), [ProviderError("down")]),
+    ],
 )
 def test_an_outage_is_not_recorded_as_a_result(
     tmp_path: Path, first: dict[str, Any], calls: tuple[Any, ...], verdicts: list[Any]

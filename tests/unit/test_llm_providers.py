@@ -3,10 +3,14 @@
 from types import SimpleNamespace
 from typing import Any
 
+import anthropic
+import httpx
+import openai
 import pytest
 
 from contract_intel.generation.schema import answer_json_schema
 from contract_intel.providers.anthropic_provider import AnthropicProvider
+from contract_intel.providers.base import ProviderError, ProviderTimeout
 from contract_intel.providers.openai_provider import OpenAIProvider
 
 SCHEMA = answer_json_schema(["C001:5", "C001:9"])
@@ -144,3 +148,35 @@ def test_anthropic_returns_no_data_on_truncation_refusal_or_bad_json(text: str, 
     p, _ = anthropic_provider(anthropic_response(text, stop))
     out = p.generate_structured("sys", "q", SCHEMA)
     assert out.data is None and out.usage.stop_reason == stop
+
+
+# Failures
+
+
+REQUEST = httpx.Request("POST", "http://api.test")
+
+
+def failing(kind: str, err: Exception) -> Any:
+    def create(**_: Any) -> Any:
+        raise err
+
+    end = SimpleNamespace(create=create)
+    provider: Any
+    if kind == "openai":
+        provider = OpenAIProvider("m", 2.0, 8.0)
+        provider._client = SimpleNamespace(chat=SimpleNamespace(completions=end))
+    else:
+        provider = AnthropicProvider("m", "low", {"type": "disabled"}, 3.0, 15.0)
+        provider._client = SimpleNamespace(messages=end)
+    return provider
+
+
+@pytest.mark.parametrize(("kind", "sdk"), [("openai", openai), ("anthropic", anthropic)])
+def test_every_provider_reports_failure_the_same_way(kind: str, sdk: Any) -> None:
+    down = sdk.APIConnectionError(message="quotes the prompt", request=REQUEST)
+    with pytest.raises(ProviderError) as caught:
+        failing(kind, down).generate_structured("s", "p", SCHEMA)
+    assert str(caught.value) == "APIConnectionError"  # the kind only, never the message
+    assert not isinstance(caught.value, ProviderTimeout)
+    with pytest.raises(ProviderTimeout):
+        failing(kind, sdk.APITimeoutError(request=REQUEST)).generate_structured("s", "p", SCHEMA)

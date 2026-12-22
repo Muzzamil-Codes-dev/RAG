@@ -1,9 +1,13 @@
-"""A hard spending limit that survives restarts.
+"""A spending limit that survives restarts.
 
 Every paid call reserves its worst case before it is sent and settles at its real cost
 afterwards. A reservation that would pass the limit raises BudgetExceeded, so the limit
 stops spending instead of reporting it. Settled costs are appended to a JSONL file that is
 re-read on every reservation, so the server and an evaluation share one limit.
+
+Within one process the limit holds. Reservations live in memory, so two processes that spend
+at the same moment can pass it by what is still in flight. A call that was sent but whose
+cost is unknown (a timeout, a cancelled request) is charged at its worst case.
 """
 
 from __future__ import annotations
@@ -15,7 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from contract_intel.providers.base import LLMProvider, StructuredResult
+from contract_intel.providers.base import LLMProvider, ProviderTimeout, StructuredResult
 
 CHARS_PER_TOKEN = 3  # below the usual 4, so input estimates err on the high side
 
@@ -96,7 +100,8 @@ class SpendLedger:
 
 
 class Reservation:
-    """Close exactly once: settle with the real cost, or release if the call never ran."""
+    """Closed once: settled at the real cost, charged in full when the call was sent but its
+    cost is unknown, or released when it cost nothing."""
 
     def __init__(self, ledger: SpendLedger, amount: float, label: str) -> None:
         self._ledger, self._amount, self._label = ledger, amount, label
@@ -104,6 +109,9 @@ class Reservation:
 
     def settle(self, actual_usd: float) -> None:
         self._finish(actual_usd)
+
+    def charge_in_full(self) -> None:
+        self._finish(self._amount)
 
     def release(self) -> None:
         self._finish(None)
@@ -128,6 +136,9 @@ class MeteredProvider:
         reservation = self._ledger.reserve(self._price.worst_case(chars, max_tokens), self._label)
         try:
             result = self._inner.generate_structured(system, prompt, schema, max_tokens)
+        except ProviderTimeout:
+            reservation.charge_in_full()
+            raise
         except BaseException:
             reservation.release()
             raise

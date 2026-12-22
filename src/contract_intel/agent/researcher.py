@@ -13,7 +13,7 @@ import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from agents import (
     Agent,
@@ -30,7 +30,7 @@ from agents import (
     function_tool,
 )
 from agents.exceptions import AgentsException, MaxTurnsExceeded
-from openai import OpenAIError
+from openai import APITimeoutError, OpenAIError
 
 from contract_intel.agent.budget import BudgetExceeded, Price, Reservation, SpendLedger
 from contract_intel.agent.events import Emit, StepEvent, ignore
@@ -40,6 +40,8 @@ from contract_intel.generation.context import render_evidence
 from contract_intel.generation.schema import Answer
 
 log = logging.getLogger(__name__)
+# budget: this question's own cap. spending_limit: the limit shared by everything.
+Stopped = Literal["submitted", "max_turns", "budget", "spending_limit", "error", "api_error"]
 PROMPT = Path(__file__).with_name("prompts") / "researcher_v1.md"
 LAST_TURN = (
     "\n\nThis is your last turn, and only submit_answer is available. Submit the answer if a "
@@ -62,7 +64,7 @@ class AgentConfig:
 @dataclass
 class Research:
     answer: dict[str, Any] | None  # None when the agent never submitted a valid answer
-    stopped: str  # submitted | max_turns | budget | error | api_error
+    stopped: Stopped
     turns: int
     cost_usd: float
 
@@ -82,7 +84,8 @@ class _Meter(RunHooks[Any]):
 
     def __init__(self, run: _Run, cfg: AgentConfig, ledger: SpendLedger) -> None:
         self._run, self._cfg = run, cfg
-        self._ledgers = (SpendLedger(cfg.max_usd), ledger)
+        self._own, self._shared = SpendLedger(cfg.max_usd), ledger
+        self.spending_limit_reached = False
         self._open: list[Reservation] = []
         self._prompt_chars = 0
 
@@ -102,7 +105,13 @@ class _Meter(RunHooks[Any]):
 
     @property
     def spent_usd(self) -> float:
-        return self._ledgers[0].spent_usd
+        return self._own.spent_usd
+
+    def charge_in_full(self) -> None:
+        """The call in flight was sent, but its cost will never be known."""
+        for reservation in self._open:
+            reservation.charge_in_full()
+        self._open = []
 
     def close(self) -> None:
         for reservation in self._open:
@@ -120,8 +129,12 @@ class _Meter(RunHooks[Any]):
         chars = len(system_prompt or "") + len(json.dumps(input_items, default=str))
         self._prompt_chars = chars
         worst = self._worst(chars)
-        for ledger in self._ledgers:
-            self._open.append(ledger.reserve(worst, "agent"))
+        self._open.append(self._own.reserve(worst, "agent"))
+        try:
+            self._open.append(self._shared.reserve(worst, "agent"))
+        except BudgetExceeded:
+            self.spending_limit_reached = True
+            raise
 
     async def on_llm_end(
         self, context: RunContextWrapper[Any], agent: Agent[Any], response: ModelResponse
@@ -292,6 +305,7 @@ class Researcher:
             tool_use_behavior=finish_when_accepted,
             reset_tool_choice=False,
         )
+        stopped: Stopped
         try:
             await Runner.run(
                 agent,
@@ -304,8 +318,13 @@ class Researcher:
         except MaxTurnsExceeded:
             stopped = "max_turns"
         except BudgetExceeded:
-            stopped = "budget"
+            stopped = "spending_limit" if meter.spending_limit_reached else "budget"
+        except asyncio.CancelledError:
+            meter.charge_in_full()
+            raise
         except OpenAIError as err:
+            if isinstance(err, APITimeoutError):
+                meter.charge_in_full()
             log.warning("agent run failed: %s", type(err).__name__)
             stopped = "api_error"
         except AgentsException as err:

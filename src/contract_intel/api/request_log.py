@@ -13,10 +13,43 @@ from __future__ import annotations
 
 import json
 import logging
+import traceback
 from collections.abc import Mapping, Sequence
 from typing import Any
 
 log = logging.getLogger("contract_intel.request")
+
+
+class JsonLines(logging.Formatter):
+    """One JSON object per line. An exception is logged as its type and where it was raised,
+    never its message, which can quote contract text or a request."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        if record.name == log.name:
+            return record.getMessage()  # already JSON
+        line: dict[str, Any] = {
+            "event": "log",
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+        if record.exc_info and record.exc_info[1]:
+            err = record.exc_info[1]
+            line["error"] = type(err).__name__
+            line["at"] = [
+                f"{f.filename}:{f.lineno}" for f in traceback.extract_tb(err.__traceback__)[-3:]
+            ]
+        return json.dumps(line)
+
+
+def configure_logging() -> None:
+    """Send this package's log to stderr. Uvicorn sets up only its own loggers."""
+    package = logging.getLogger("contract_intel")
+    if not any(isinstance(h.formatter, JsonLines) for h in package.handlers):
+        handler = logging.StreamHandler()
+        handler.setFormatter(JsonLines())
+        package.addHandler(handler)
+    package.setLevel(logging.INFO)
 
 
 def failure_category(message: str) -> str:
@@ -73,7 +106,14 @@ def request_record(
         "latency_ms": latency_ms,
         "versions": {
             k: versions.get(k)
-            for k in ("git_sha", "git_dirty", "config_hash", "index_version", "parser_version")
+            for k in (
+                "git_sha",
+                "git_dirty",
+                "config_hash",
+                "agent_config_hash",
+                "index_version",
+                "parser_version",
+            )
         }
         | {"models": versions.get("models")},
     }

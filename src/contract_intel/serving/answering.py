@@ -2,7 +2,7 @@
 
 The route comes from the request, never from a model: one contract, two to compare, or none
 for a portfolio question. `baseline` is exactly the evaluated G0.2 path
-(evaluation/graph_parity.py replays it against the stored run). `answer` adds verification
+(evaluation/baseline_parity.py replays it against the stored run). `answer` adds verification
 and, only where that fails, the research agent.
 """
 
@@ -11,7 +11,7 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import Sequence
-from typing import Any, Literal
+from typing import Any, Literal, NotRequired, TypedDict
 
 from contract_intel.agent.adaptive import ABSTAIN, Outcome
 from contract_intel.agent.events import Emit, StepEvent, ignore
@@ -20,12 +20,33 @@ from contract_intel.generation.evidence import EvidenceBundle, build_evidence
 from contract_intel.generation.pipeline import answer_question
 from contract_intel.generation.portfolio import compose_answer, map_question_detailed
 from contract_intel.generation.portfolio_plan import compose_plan_answer, map_plan, run_plan
-from contract_intel.serving.routing import route_for
+from contract_intel.serving.routing import Route, route_for
 from contract_intel.serving.services import Services
 
 Mode = Literal["baseline", "adaptive"]
-State = dict[str, Any]
 CLOSEST = 3
+
+
+class State(TypedDict):
+    """Everything known about one answered question. The API and the evaluation read this."""
+
+    question: str
+    contract_ids: list[str]
+    route: Route
+    final: dict[str, Any]  # the answer schema (generation/schema.py)
+    evidence: list[dict[str, Any]]
+    evidence_clause_ids: list[str]
+    attempts: list[dict[str, Any]]
+    retried: bool
+    abstained_by_validation: bool
+    closest_clauses: list[str]
+    portfolio: dict[str, Any] | None
+    clause_headings: dict[str, str]
+    node_latency_ms: dict[str, float]
+    cost_usd: float
+    verification: NotRequired[dict[str, Any]]  # only when the verifier or the agent ran
+    mode: NotRequired[Mode]  # set by answer(), as is steps
+    steps: NotRequired[list[dict[str, Any]]]
 
 
 class _Clock:
@@ -243,7 +264,7 @@ class QuestionAnswerer:
 
     def _with_outcome(self, state: State, outcome: Outcome) -> State:
         research = outcome.research
-        merged = {
+        merged: State = {
             **state,
             "final": outcome.final,
             "cost_usd": state["cost_usd"] + outcome.cost_usd,

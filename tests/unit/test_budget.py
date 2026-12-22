@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from contract_intel.agent.budget import BudgetExceeded, MeteredProvider, Price, SpendLedger
+from contract_intel.providers.base import ProviderTimeout
 from tests.agent_fakes import Replies
 
 
@@ -62,3 +63,11 @@ def test_metered_provider_charges_success_and_releases_failure() -> None:
         provider.generate_structured("s", "p", {}, 100)
     assert ledger.spent_usd == pytest.approx(0.001)
     ledger.reserve(0.999, "everything left is available again")
+
+
+def test_a_timed_out_call_is_charged_in_full_because_it_may_be_billed() -> None:
+    ledger, price = SpendLedger(1.0), Price(2, 8)
+    provider = MeteredProvider(Replies(ProviderTimeout("APITimeoutError")), ledger, price, "t")
+    with pytest.raises(ProviderTimeout):
+        provider.generate_structured("s", "p", {}, 100)
+    assert ledger.spent_usd == pytest.approx(price.worst_case(len("sp{}"), 100))

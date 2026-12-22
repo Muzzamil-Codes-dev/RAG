@@ -5,7 +5,8 @@ import json
 from typing import Any
 
 import pytest
-from agents.testing import function_call
+from agents import Runner
+from agents.testing import ScriptedModel, function_call
 
 from contract_intel.agent.adaptive import AdaptiveAnswerer, Outcome
 from contract_intel.agent.budget import BudgetExceeded
@@ -97,7 +98,11 @@ def test_running_out_of_budget_mid_run_abstains_without_overspending(
 ) -> None:
     a, _, ledger = adaptive(scripted(READ, submit(NOTICE)), [], **limits)
     out, _ = improve(a, NO_ANSWER)
-    assert out.path == "agent_stopped" and out.research and out.research.stopped == "budget"
+    assert (
+        out.path == "agent_stopped"
+        and out.research
+        and out.research.stopped == ("spending_limit" if "limit_usd" in limits else "budget")
+    )
     assert out.research.turns >= 1 and ledger.spent_usd <= 0.013
 
 
@@ -175,3 +180,45 @@ def test_parallel_searches_on_the_turn_before_the_last_all_finish() -> None:
     out, events = improve(a, NO_ANSWER)
     assert out.final == NOTICE
     assert sorted(e.title for e in events if e.kind == "tool") == ["read_clause", "search_clauses"]
+
+
+def test_the_trace_flag_reaches_the_sdk(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = []
+    real = Runner.run
+
+    async def spy(*args: Any, **kwargs: Any) -> Any:
+        seen.append(kwargs["run_config"].tracing_disabled)
+        return await real(*args, **kwargs)
+
+    monkeypatch.setattr(Runner, "run", spy)
+    for trace in (False, True):
+        a, _, _ = adaptive(scripted(submit(NO_ANSWER)), [])
+        asyncio.run(a.improve("q", NO_ANSWER, toolbox(), trace=trace))
+    assert seen == [True, False]
+
+
+def test_the_shared_limit_is_an_interruption_but_the_question_cap_is_not() -> None:
+    shared, _, _ = adaptive(scripted(READ), [], limit_usd=0.001)
+    out, _ = improve(shared, NO_ANSWER)
+    assert out.interrupted and "spending limit" in out.final["missing_information"]
+    capped, _, _ = adaptive(scripted(READ), [], max_usd=0.001)
+    out, _ = improve(capped, NO_ANSWER)
+    assert out.path == "agent_stopped" and not out.interrupted
+
+
+def test_a_cancelled_agent_call_is_charged_because_it_was_sent() -> None:
+    class Hangs(ScriptedModel):
+        async def get_response(self, *args: Any, **kwargs: Any) -> Any:
+            await asyncio.sleep(60)
+
+    a, _, ledger = adaptive(Hangs([]), [])
+
+    async def leave() -> None:
+        task = asyncio.create_task(a.improve("q", NO_ANSWER, toolbox()))
+        await asyncio.sleep(0.2)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(leave())
+    assert ledger.spent_usd > 0

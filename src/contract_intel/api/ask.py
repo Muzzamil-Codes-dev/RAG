@@ -12,7 +12,6 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
-from openai import OpenAIError
 
 from contract_intel.agent.adaptive import ABSTAIN
 from contract_intel.agent.budget import BudgetExceeded
@@ -26,7 +25,8 @@ from contract_intel.api.schemas import (
     Validation,
     Verification,
 )
-from contract_intel.serving.answering import QuestionAnswerer
+from contract_intel.providers.base import ProviderError
+from contract_intel.serving.answering import QuestionAnswerer, State
 from contract_intel.serving.routing import route_for
 from contract_intel.serving.services import Services
 
@@ -39,7 +39,7 @@ async def ask(req: AskRequest, services: ServicesDep, answerer: AnswererDep) -> 
     _check_contracts(req, services)
     try:
         return await _answer(req, services, answerer)
-    except (BudgetExceeded, OpenAIError) as err:
+    except (BudgetExceeded, ProviderError) as err:
         status, message = _explain(err)
         raise HTTPException(status, message) from err
 
@@ -75,7 +75,9 @@ async def ask_stream(
                 if name != "step":
                     return
         finally:
-            task.cancel()  # the reader left: stop spending
+            # The reader left, so nothing new starts. A first answer already being written in
+            # its thread still finishes, with its one retry if it needs it.
+            task.cancel()
 
     return StreamingResponse(
         events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"}
@@ -127,7 +129,7 @@ async def _answer(
     )
 
 
-def validation_summary(state: dict[str, Any]) -> dict[str, Any]:
+def validation_summary(state: State) -> dict[str, Any]:
     path = (state.get("verification") or {}).get("path", "")
     if state["route"] == "portfolio":
         return {
@@ -158,12 +160,12 @@ def validation_summary(state: dict[str, Any]) -> dict[str, Any]:
 
 
 def _explain(err: Exception) -> tuple[int, str]:
-    """A message for the user. Provider errors can quote request details, so they stay out."""
+    """A message for the user."""
     if isinstance(err, BudgetExceeded):
         return 402, "The spending limit is reached. Raise budget.limit_usd in A2.yaml to go on."
-    if isinstance(err, OpenAIError):
+    if isinstance(err, ProviderError):
         return (
             502,
-            f"The model provider failed ({type(err).__name__}). Check the API key and credit.",
+            f"The model provider failed ({err}). Check the API key and credit.",
         )
     return 500, "Something went wrong while answering. The server log has the details."

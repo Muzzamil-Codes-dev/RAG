@@ -21,6 +21,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from contract_intel import __version__
 from contract_intel.api import ask, contracts, evaluation
+from contract_intel.api.request_log import configure_logging
 from contract_intel.serving.answering import QuestionAnswerer
 from contract_intel.serving.services import Services
 
@@ -36,6 +37,7 @@ def create_app(
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        configure_logging()
         app.state.services, app.state.answerer, app.state.load_error = None, None, None
         try:
             if services is not None:

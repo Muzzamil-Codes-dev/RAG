@@ -20,13 +20,15 @@ import subprocess
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 
 from contract_intel.agent.adaptive import AdaptiveAnswerer
 from contract_intel.agent.budget import MeteredProvider, Price, SpendLedger
+from contract_intel.agent.researcher import PROMPT as AGENT_PROMPT
 from contract_intel.agent.researcher import AgentConfig, Researcher
+from contract_intel.agent.verifier import PROMPT as VERIFIER_PROMPT
 from contract_intel.agent.verifier import Verifier
 from contract_intel.documents.library import ContractEntry, ContractLibrary
 from contract_intel.generation.evidence import Retrieve
@@ -34,6 +36,10 @@ from contract_intel.generation.portfolio_plan import PROMPT as PLAN_PROMPT
 from contract_intel.ingestion.version import PARSER_VERSION
 from contract_intel.providers.base import LLMProvider
 from contract_intel.storage.repository import ContractRepository
+
+if TYPE_CHECKING:
+    from contract_intel.retrieval.corpus import CorpusContract
+    from contract_intel.retrieval.system import RetrievalV1
 
 log = logging.getLogger(__name__)
 AGENT_CONFIG = Path("experiments/configs/A2.yaml")
@@ -144,15 +150,73 @@ def build_adaptive(cfg: Mapping[str, Any], ledger: SpendLedger) -> AdaptiveAnswe
     )
 
 
-def load_corpus_only() -> tuple[Mapping[str, Any], Retrieve, ContractRepository]:
-    """The dev corpus, its retriever and the register: no model, no key, no uploads."""
+def read_config(path: Path) -> dict[str, Any]:
+    cfg: dict[str, Any] = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return cfg
+
+
+def load_retrieval(rcfg: dict[str, Any]) -> tuple[dict[str, CorpusContract], RetrievalV1]:
+    """The dev contracts and the evaluated index over them."""
     from contract_intel.retrieval.corpus import load_contract, split_contracts
     from contract_intel.retrieval.system import RetrievalV1
 
-    cfg = yaml.safe_load(G02_CONFIG.read_text(encoding="utf-8"))
-    rcfg = yaml.safe_load(Path(cfg["retrieval_config"]).read_text(encoding="utf-8"))
     corpus = {cid: load_contract(cid) for cid in split_contracts("dev")}
-    return corpus, RetrievalV1(corpus, rcfg, CACHE).retrieve, open_register(REGISTER_DB)
+    return corpus, RetrievalV1(corpus, rcfg, CACHE)
+
+
+def load_corpus_only() -> tuple[Mapping[str, Any], Retrieve, ContractRepository]:
+    """The dev corpus, its retriever and the register: no model, no key, no uploads."""
+    corpus, retrieval = load_retrieval(
+        read_config(Path(read_config(G02_CONFIG)["retrieval_config"]))
+    )
+    return corpus, retrieval.retrieve, open_register(REGISTER_DB)
+
+
+def describe_versions(
+    config_path: Path,
+    adaptive_config: Path | None,
+    retrieval: RetrievalV1,
+    corpus: Mapping[str, CorpusContract],
+) -> dict[str, Any]:
+    """What produced an answer: code, configs, prompts, models, index and parser."""
+    from contract_intel.retrieval.versioning import index_version
+
+    cfg = read_config(config_path)
+    rcfg = read_config(Path(cfg["retrieval_config"]))
+    acfg = read_config(adaptive_config) if adaptive_config else None
+    revision = retrieval.model_revision
+    index_cfg = {
+        "chunking": rcfg["chunking"],
+        "embedding": {**rcfg["embedding"], "revision": revision},
+        "retrieval": rcfg["retrieval"],
+    }
+    gen = cfg["generator"]
+    prompts = {"generator": gen["prompt"], "portfolio": str(PORTFOLIO_PROMPT)}
+    if acfg:
+        prompts |= {
+            "portfolio_plan": PLAN_PROMPT.name,
+            "verifier": VERIFIER_PROMPT.name,
+            "agent": AGENT_PROMPT.name,
+        }
+    return {
+        **git_state(),
+        "config": str(config_path),
+        "config_hash": config_hash(cfg),
+        "agent_config": str(adaptive_config) if adaptive_config else None,
+        "agent_config_hash": config_hash(acfg) if acfg else None,
+        "index_version": index_version([c.parsed for c in corpus.values()], index_cfg),
+        "parser_version": PARSER_VERSION,
+        "models": {
+            "generator": gen["model"],
+            "portfolio_mapper": gen["model"],
+            "embedding": rcfg["embedding"]["model"],
+            "embedding_revision": revision,
+            "entailment_judge": None,
+            "verifier": acfg["verifier"]["model"] if acfg else None,
+            "agent": acfg["agent"]["model"] if acfg else None,
+        },
+        "prompts": prompts,
+    }
 
 
 def open_register(path: Path) -> ContractRepository:
@@ -172,25 +236,16 @@ def load_services(
     from dotenv import load_dotenv
 
     from contract_intel.providers.factory import provider_from_config
-    from contract_intel.retrieval.corpus import CorpusContract, load_contract, split_contracts
     from contract_intel.retrieval.system import RetrievalV1
-    from contract_intel.retrieval.versioning import index_version
 
     load_dotenv()
-    cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    cfg = read_config(config_path)
     if cfg.get("validation", {}).get("entailment_judge", {}).get("enabled"):
         raise ValueError("the first answer is G0.2; the G0.3 judge must stay disabled")
-    rcfg = yaml.safe_load(Path(cfg["retrieval_config"]).read_text(encoding="utf-8"))
-    corpus = {cid: load_contract(cid) for cid in split_contracts("dev")}
-    retrieval = RetrievalV1(corpus, rcfg, CACHE)
-    ch, em, ret = rcfg["chunking"], rcfg["embedding"], rcfg["retrieval"]
-    index_cfg = {
-        "chunking": ch,
-        "embedding": {**em, "revision": retrieval.model_revision},
-        "retrieval": ret,
-    }
+    rcfg = read_config(Path(cfg["retrieval_config"]))
+    corpus, retrieval = load_retrieval(rcfg)
     gen = cfg["generator"]
-    acfg = yaml.safe_load(adaptive_config.read_text(encoding="utf-8")) if adaptive_config else None
+    acfg = read_config(adaptive_config) if adaptive_config else None
     ledger = open_ledger(acfg) if acfg else None
     if generator is None:
         generator = provider_from_config(gen)
@@ -203,23 +258,7 @@ def load_services(
         own = {contract.contract_id: contract}
         return RetrievalV1(own, rcfg, CACHE, model=retrieval.model).retrieve
 
-    versions = {
-        **git_state(),
-        "config": str(config_path),
-        "config_hash": config_hash(cfg),
-        "index_version": index_version([c.parsed for c in corpus.values()], index_cfg),
-        "parser_version": PARSER_VERSION,
-        "models": {
-            "generator": gen["model"],
-            "portfolio_mapper": gen["model"],
-            "embedding": em["model"],
-            "embedding_revision": retrieval.model_revision,
-            "entailment_judge": None,
-            "verifier": acfg["verifier"]["model"] if acfg else None,
-            "agent": acfg["agent"]["model"] if acfg else None,
-        },
-        "prompts": {"generator": gen["prompt"], "portfolio": str(PORTFOLIO_PROMPT)},
-    }
+    versions = describe_versions(config_path, adaptive_config, retrieval, corpus)
     # Uploads join the corpus only after index_version has fingerprinted the evaluated one.
     library = ContractLibrary(
         corpus, retrieval.retrieve, _entries(corpus, register), UPLOADS, index_upload

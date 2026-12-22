@@ -14,9 +14,7 @@ import asyncio
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any
-
-from openai import OpenAIError
+from typing import Any, Literal
 
 from contract_intel.agent.budget import BudgetExceeded
 from contract_intel.agent.events import Emit, StepEvent, ignore
@@ -24,6 +22,7 @@ from contract_intel.agent.researcher import Research, Researcher
 from contract_intel.agent.toolbox import ContractToolbox
 from contract_intel.agent.verifier import Verdict, Verifier, VerifierError
 from contract_intel.generation.context import EvidenceUnit
+from contract_intel.providers.base import ProviderError
 
 log = logging.getLogger(__name__)
 ABSTAIN = "insufficient_evidence"
@@ -33,11 +32,24 @@ NOT_EXHAUSTIVE = (
 )
 
 
+OUTAGES = {
+    "api_error": "The model provider failed before the search was finished.",
+    "spending_limit": "The spending limit was reached before the search was finished.",
+}
+Path = Literal[
+    "accepted",  # the first answer passed the check
+    "unverified",  # the first answer, because the check could not run
+    "agent_answered",
+    "agent_abstained",
+    "agent_rejected",  # the agent's answer failed the check, so it is withheld
+    "agent_stopped",  # the agent ran out of turns or money, or failed
+]
+
+
 @dataclass
 class Outcome:
     final: dict[str, Any]
-    # accepted | unverified | agent_answered | agent_abstained | agent_rejected | agent_stopped
-    path: str
+    path: Path
     first_verdict: Verdict | None = None
     agent_verdict: Verdict | None = None
     research: Research | None = None
@@ -77,7 +89,7 @@ class AdaptiveAnswerer:
         if first["status"] != ABSTAIN:
             try:
                 verdict = await self._verify(question, first, toolbox.units, emit)
-            except (VerifierError, BudgetExceeded, OpenAIError) as err:
+            except (VerifierError, BudgetExceeded, ProviderError) as err:
                 log.warning("verifier unavailable: %s", type(err).__name__)
                 return Outcome(first, "unverified", interrupted=_outage(err))
             if verdict.accepted:
@@ -100,15 +112,20 @@ class AdaptiveAnswerer:
         result = await self._researcher.run(question, toolbox, rejected, emit, trace)
         seen = list(toolbox.clause_text)
 
-        def outcome(final: dict[str, Any], path: str, verdict: Verdict | None = None) -> Outcome:
+        def outcome(final: dict[str, Any], path: Path, verdict: Verdict | None = None) -> Outcome:
             return Outcome(final, path, None, verdict, result, seen)
 
         if result.answer is None:
             stopped = outcome(
-                abstention("The research agent stopped before it found a checked answer."),
+                abstention(
+                    OUTAGES.get(
+                        result.stopped,
+                        "The research agent stopped before it found a checked answer.",
+                    )
+                ),
                 "agent_stopped",
             )
-            stopped.interrupted = result.stopped == "api_error"
+            stopped.interrupted = result.stopped in OUTAGES
             return stopped
         if result.answer["status"] == ABSTAIN:
             return outcome(result.answer, "agent_abstained")
@@ -116,7 +133,7 @@ class AdaptiveAnswerer:
             verdict = await self._verify(
                 question, result.answer, _cited_first(toolbox, result.answer), emit
             )
-        except (VerifierError, BudgetExceeded, OpenAIError) as err:
+        except (VerifierError, BudgetExceeded, ProviderError) as err:
             log.warning("verifier unavailable: %s", type(err).__name__)
             unchecked = outcome(
                 abstention("The researched answer could not be verified."), "agent_rejected"

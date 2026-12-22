@@ -14,9 +14,10 @@ import json
 import time
 from typing import Any, cast
 
+import anthropic
 from anthropic.types import MessageParam, OutputConfigParam, ThinkingConfigParam
 
-from contract_intel.providers.base import StructuredResult, Usage
+from contract_intel.providers.base import ProviderError, ProviderTimeout, StructuredResult, Usage
 
 
 class AnthropicProvider:
@@ -29,8 +30,6 @@ class AnthropicProvider:
         price_out_per_mtok: float,
         timeout_s: float = 120.0,
     ) -> None:
-        import anthropic
-
         self.model = model
         self.effort = effort
         self.thinking = thinking
@@ -46,14 +45,19 @@ class AnthropicProvider:
         )
         messages: list[MessageParam] = [{"role": "user", "content": prompt}]
         start = time.perf_counter()
-        response = self._client.messages.create(
-            model=self.model,
-            max_tokens=max_tokens,
-            system=system,
-            thinking=self.thinking,
-            output_config=output_config,
-            messages=messages,
-        )
+        try:
+            response = self._client.messages.create(
+                model=self.model,
+                max_tokens=max_tokens,
+                system=system,
+                thinking=self.thinking,
+                output_config=output_config,
+                messages=messages,
+            )
+        except anthropic.APITimeoutError as err:
+            raise ProviderTimeout(type(err).__name__) from err
+        except anthropic.AnthropicError as err:
+            raise ProviderError(type(err).__name__) from err
         latency = (time.perf_counter() - start) * 1000
         text = "".join(b.text for b in response.content if b.type == "text")
         data: dict[str, Any] | None = None
