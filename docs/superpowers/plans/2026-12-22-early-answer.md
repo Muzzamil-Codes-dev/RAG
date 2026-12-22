@@ -14,7 +14,7 @@
 
 ## Tasks
 
-- [ ] **1. Server.** `QuestionAnswerer.answer(..., on_first: Callable[[State], None])` in `serving/answering.py`; `FirstAnswer` in `api/schemas.py`; `first_answer` event in `api/ask.py`. Tests in `tests/integration/test_agent_api.py`: sent once, between `generate` and `verify`; not sent for an abstention, baseline or portfolio.
-- [ ] **2. Page.** `ask()` in `web/src/lib/api.ts` takes `onFirst`; `AnswerView` takes `result: Answer | null` (null while checking); `AskPage` holds and withdraws the early answer. Tests in `AskPage.test.tsx`.
-- [ ] **3. Timing.** `scripts/time_answers.py`; run on 10 dev questions; numbers in `reports/speed_summary.md`.
-- [ ] **4. Docs and checks.** README, CLAUDE.md, LIMITATIONS; ruff, mypy, pytest, vitest, replay; pull request.
+- [x] **1. Server.** `QuestionAnswerer.answer(..., on_first: Callable[[State], None])` in `serving/answering.py`; `FirstAnswer` in `api/schemas.py`; `first_answer` event in `api/ask.py`. Tests in `tests/integration/test_agent_api.py`: sent once, between `generate` and `verify`; not sent for an abstention, baseline or portfolio.
+- [x] **2. Page.** `ask()` in `web/src/lib/api.ts` takes `onFirst`; `AnswerView` takes `result: Answer | null` (null while checking); `AskPage` holds and withdraws the early answer. Tests in `AskPage.test.tsx`.
+- [x] **3. Timing.** `scripts/time_answers.py`; run on 8 dev questions; numbers in `reports/speed_summary.md`.
+- [x] **4. Docs and checks.** README, CLAUDE.md, LIMITATIONS; ruff, mypy, pytest, vitest, replay; pull request.

@@ -66,7 +66,8 @@ flowchart LR
 ```
 
 - **Verifier.** One call that sees every retrieved clause, not only the cited ones. That is the difference from the entailment judge that failed its bar (G0.3), which could not notice that a neighbouring clause answers better.
-- **Research agent.** It can search again (without repeats), read a clause in full, look up definitions and follow "subject to Section 12" references. Its only way out is `submit_answer`, which runs the same deterministic quote and number checks as the first answer and returns the failures for it to fix. An answer the verifier rejects is never shown.
+- **Research agent.** It can search again (without repeats), read a clause in full, look up definitions and follow "subject to Section 12" references. Its only way out is `submit_answer`, which runs the same deterministic quote and number checks as the first answer and returns the failures for it to fix. A researched answer the verifier rejects is never shown.
+- **Early answer.** A first answer that passed the quote and number checks is shown at once, marked "Still checking this", while the verifier reads it. If the verifier objects, it is taken off the page and the result says why. This makes an answer readable after a median of 1.6 s instead of 2.9 s on 8 timed dev questions, without changing the final answer (`reports/speed_summary.md`).
 - **Limits.** The tools refuse any contract outside the request, so scope does not depend on the prompt. Each question has a turn limit and a cost limit, and the last affordable turn offers only `submit_answer`, so the agent has to conclude. A ledger on disk refuses any call whose worst case would pass the total limit (`experiments/configs/A2.yaml`).
 - **Portfolio plans.** Up to three AND conditions, plus values to show for the matches and for the rest. This handles "which are governed by Delaware law, and what governs the others?", which the single template refused.
 
@@ -86,7 +87,7 @@ flowchart LR
   6. The absence rule: "not stated" is only allowed through the insufficient_evidence status.
 - **Retry and abstain.** One retry with the list of failures, then abstention with the 3 closest clauses. There is no retrieval-score threshold, because fused scores do not separate answerable from unanswerable questions (`reports/R4_summary.md`).
 - **Register.** Portfolio plans use a fixed set of operators (equals, contains, is_none, is_unknown, list) and run as parameterised SQL over a 7-field register. Each register value carries its source clause and a verbatim quote.
-- **Serving.** FastAPI. `/ask/stream` sends each step as a server-sent event; `/ask` returns the answer at once. Every response carries the git SHA, config hash, index version and model IDs. Logs are JSON with IDs, scores and latency, never question or clause text.
+- **Serving.** FastAPI. `/ask/stream` sends each step, and the first answer before it is checked, as server-sent events; `/ask` returns the answer at once. Every response carries the git SHA, config hash, index version and model IDs. Logs are JSON with IDs, scores and latency, never question or clause text.
 
 ## 4. How it was built
 
@@ -188,6 +189,12 @@ uv --directory /path/to/this/repo run python -m contract_intel.mcp_server
 
 ```bash
 uv run python scripts/agent_eval.py
+```
+
+**Time the answers.** Dev only, against the running app. Costs about $0.01 a question:
+
+```bash
+uv run python scripts/time_answers.py --only Q031,Q136
 ```
 
 **Tests.** No network and no key: the agent runs against scripted models.
