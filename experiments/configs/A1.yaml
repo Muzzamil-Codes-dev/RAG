@@ -1,0 +1,27 @@
+# A1: G0.2, then a verifier that sees all the evidence, then a research agent for the
+# questions G0.2 abstained on or the verifier rejected. G0.2 itself is unchanged.
+run_name: A1
+description: G0.2 first answer -> verifier over all evidence -> OpenAI Agents SDK researcher on abstention or rejection -> verifier again, abstain if rejected
+split: dev
+baseline_config: experiments/configs/G0.2.yaml
+baseline_run: G0.2_dev            # stored answers and grades reused as arm A
+verifier:
+  provider: openai
+  model: gpt-4.1-2025-04-14       # same model as the generator: the variable is the architecture
+  temperature: 0
+  seed: 20261017
+  max_tokens: 400
+  price_in_per_mtok: 2.0
+  price_out_per_mtok: 8.0
+agent:
+  model: gpt-4.1-2025-04-14
+  temperature: 0
+  max_turns: 6
+  max_output_tokens: 1200
+  max_usd_per_question: 0.05
+  price_in_per_mtok: 2.0
+  price_out_per_mtok: 8.0
+  price_cached_in_per_mtok: 0.5
+budget:
+  limit_usd: 2.50                 # hard stop across every paid call, shared by server and eval
+  ledger: data/spend.jsonl
