@@ -1,9 +1,13 @@
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from time import sleep
+from typing import Any
 
 import numpy as np
 
 from contract_intel.retrieval.chunking import Chunk
-from contract_intel.retrieval.embeddings import CachedEmbedder, over_token_limit
+from contract_intel.retrieval.embeddings import CachedEmbedder, HFTokenizer, over_token_limit
 from contract_intel.retrieval.index import VectorIndex
 
 
@@ -79,3 +83,32 @@ def test_index_breaks_score_ties_by_insertion_order() -> None:
     vectors = np.array([[1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], dtype=np.float32)
     hits = VectorIndex(chunks, vectors).search(np.array([1.0, 0, 0], dtype=np.float32), k=2)
     assert [c.chunk_id for c, _ in hits] == ["C001:fixed:0000", "C001:fixed:0001"]
+
+
+class OneAtATime:
+    """Fails like a fast tokenizer when a second thread enters while it is in use."""
+
+    busy = False
+
+    def __call__(self, text: str, **_: Any) -> dict[str, Any]:
+        if self.busy:
+            raise RuntimeError("Already borrowed")
+        self.busy = True
+        sleep(0.001)
+        self.busy = False
+        return {"input_ids": [1, 2], "offset_mapping": [(0, 1), (1, 2)]}
+
+
+def test_chunking_and_embedding_never_use_the_tokenizer_at_the_same_time() -> None:
+    raw, lock = OneAtATime(), threading.Lock()
+    tokenizer = HFTokenizer(raw, lock)
+
+    def embed(_: str) -> None:  # as SentenceTransformerEmbedder does, under the shared lock
+        with lock:
+            raw("query")
+
+    with ThreadPoolExecutor(6) as pool:
+        for work in (tokenizer.count, tokenizer.offsets, embed) * 10:
+            pool.submit(work, "ab")
+        results = [pool.submit(f, "ab") for f in (tokenizer.count, tokenizer.offsets, embed) * 10]
+    assert [r.exception() for r in results] == [None] * 30

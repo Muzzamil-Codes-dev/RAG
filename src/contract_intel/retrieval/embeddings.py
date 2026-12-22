@@ -39,17 +39,27 @@ class Embedder(Protocol):
 
 
 class HFTokenizer:
-    """The embedding model's own tokenizer, as a chunking.Tokenizer."""
+    """The embedding model's own tokenizer, as a chunking.Tokenizer.
 
-    def __init__(self, tokenizer: Any) -> None:
+    A fast tokenizer fails with "Already borrowed" when two threads use it at once, so
+    `lock` must be the one that guards every other use of the same tokenizer.
+    """
+
+    def __init__(self, tokenizer: Any, lock: threading.Lock) -> None:
         self._tok = tokenizer
+        self._lock = lock
 
     def offsets(self, text: str) -> list[tuple[int, int]]:
-        enc = self._tok(text, add_special_tokens=False, return_offsets_mapping=True, verbose=False)
+        with self._lock:
+            enc = self._tok(
+                text, add_special_tokens=False, return_offsets_mapping=True, verbose=False
+            )
         return [(int(s), int(e)) for s, e in enc["offset_mapping"] if e > s]
 
     def count(self, text: str) -> int:
-        return len(self._tok(text, add_special_tokens=False, verbose=False)["input_ids"])
+        with self._lock:
+            enc = self._tok(text, add_special_tokens=False, verbose=False)
+        return len(enc["input_ids"])
 
 
 class SentenceTransformerEmbedder:
@@ -66,10 +76,10 @@ class SentenceTransformerEmbedder:
         self.query_prefix = query_prefix
         self.batch_size = batch_size
         self._model: SentenceTransformer = SentenceTransformer(model_name, device=device)
-        self._lock = threading.Lock()  # the fast tokenizer cannot be shared between threads
+        self._lock = threading.Lock()
         self.dim = int(self._model.get_sentence_embedding_dimension() or 0)
         self.max_tokens = int(self._model.max_seq_length)
-        self.tokenizer = HFTokenizer(self._model.tokenizer)
+        self.tokenizer = HFTokenizer(self._model.tokenizer, self._lock)
 
     @property
     def revision(self) -> str | None:
