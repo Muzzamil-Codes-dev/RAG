@@ -1,5 +1,6 @@
 """Reading a PDF, checking a summary against it, and writing the Word file."""
 
+import re
 from io import BytesIO
 from typing import Any
 
@@ -139,6 +140,11 @@ def test_the_word_file_holds_every_part_with_its_page() -> None:
     ):  # fmt: skip
         assert expected in text
     assert "left out" not in text
+
+
+def test_word_does_not_open_the_file_in_compatibility_mode() -> None:
+    settings = Document(BytesIO(to_docx(check(reply(), DOC, USAGE), DOC))).settings.element.xml
+    assert re.search(r'"compatibilityMode"[^>]*w:val="15"', settings)
 
 
 def test_the_word_file_survives_odd_text_and_empty_parts() -> None:

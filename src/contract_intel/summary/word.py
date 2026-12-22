@@ -84,6 +84,10 @@ def _set_up(doc: Any, title: str) -> None:
             fonts.set(qn(script), FONT)
         style.paragraph_format.space_before = Pt(before)
         style.paragraph_format.space_after = Pt(after)
+    # python-docx starts from a Word 2010 file, which Word opens in "Compatibility Mode".
+    for setting in doc.settings.element.iter(qn("w:compatSetting")):
+        if setting.get(qn("w:name")) == "compatibilityMode":
+            setting.set(qn("w:val"), "15")
     border = doc.styles["Title"].element.pPr.find(qn("w:pBdr"))
     if border is not None:
         border.getparent().remove(border)

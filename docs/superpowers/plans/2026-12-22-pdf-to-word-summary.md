@@ -15,9 +15,9 @@
 
 ## Tasks
 
-- [ ] **1. Reading and checking.** `read_document(data, filename) -> SourceDocument`; `check_bytes`, `check_pdf`, `clean_title` shared from `documents/library.py`; `Summariser.estimate_usd(doc)`, `Summariser.summarise(doc) -> Summary`. Tests in `tests/unit/test_summary.py`.
-- [ ] **2. Word.** `to_docx(summary, doc) -> bytes`. Tests open the file again with `python-docx`.
-- [ ] **3. API.** Both routes, wired in `serving/services.py`. Tests in `tests/integration/test_summaries_api.py`.
-- [ ] **4. Page.** `#/summary`, with tests in `SummaryPage.test.tsx`.
-- [ ] **5. Real documents.** Two dev contracts and one PDF that is not a contract; look at the rendered Word files; compare estimated and real cost.
-- [ ] **6. Docs and checks.**
+- [x] **1. Reading and checking.** `read_document(data, filename) -> SourceDocument`; `check_bytes`, `check_pdf`, `clean_title` shared from `documents/library.py`; `Summariser.estimate_usd(doc)`, `Summariser.summarise(doc) -> Summary`. Tests in `tests/unit/test_summary.py`.
+- [x] **2. Word.** `to_docx(summary, doc) -> bytes`. Tests open the file again with `python-docx`.
+- [x] **3. API.** Both routes, wired in `serving/services.py`. Tests in `tests/integration/test_summaries_api.py`.
+- [x] **4. Page.** `#/summary`, with tests in `SummaryPage.test.tsx`.
+- [x] **5. Real documents.** Two dev contracts and one PDF that is not a contract; look at the rendered Word files; compare estimated and real cost.
+- [x] **6. Docs and checks.**

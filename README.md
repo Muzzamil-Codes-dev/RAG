@@ -2,7 +2,7 @@
 
 I built this to answer questions about contracts and show the exact clause behind each answer. If the contract doesn't say, it tells you there isn't enough evidence and shows the closest clauses.
 
-You can ask about one contract, compare two, or ask across all of them ("which contracts renew automatically?"). It runs on 25 real supply, maintenance, service and outsourcing agreements from CUAD, a public contract dataset. You can also upload your own PDF.
+You can ask about one contract, compare two, or ask across all of them ("which contracts renew automatically?"). It runs on 25 real supply, maintenance, service and outsourcing agreements from CUAD, a public contract dataset. You can also upload your own PDF, or turn any PDF into a short Word summary.
 
 Here is a real answer from my development set, graded correct (Q138, contract C009):
 
@@ -59,6 +59,16 @@ The confidence intervals overlap almost completely, so I read this as "it held u
 
 **Speed.** You can read an answer after a median of 1.6 s instead of 2.9 s, because the app shows the first answer while the verifier is still checking it. The final answer takes as long as before. I timed 8 questions ([speed report](reports/speed_summary.md)).
 
+**Repeats.** If I ask the same question about the same contract again, I get the saved answer straight away and it costs nothing. Only settled results are saved. A change to the code, prompts, models or contract text means it is answered anew, and "Check again" asks from scratch.
+
+## PDF to Word summary
+
+The Summarise page turns any PDF with selectable text into a one or two page Word file: key facts, main points, things to watch, and what the document leaves unclear. It doesn't have to be a contract.
+
+It is one model call that reads the whole document, not an agent, because a summary needs all the text and has nothing to search for. The model must give a quote for every point. Code then finds that quote in the PDF, takes the page number from where it is, and checks the numbers. A point that fails is left out, and the file says how many were.
+
+You see the cost before you pay. In my six trial runs on four documents (4 to 60 pages) it cost 2 to 5 cents, took 7 to 9 seconds, and the estimate was within 20% of the real cost. I haven't scored the quality of the summaries. The checks show that a quote is real, not that the summary picked the right points.
+
 ## Decisions, and where I changed my mind
 
 I changed one thing at a time and compared the results question by question. If a change didn't clearly help, I left it out.
@@ -105,7 +115,7 @@ Put `OPENAI_API_KEY=...` in `.env` (gitignored), then start the app on http://lo
 bash scripts/run_demo.sh
 ```
 
-Uploads can be up to 20 MB and 200 pages, with selectable text. They stay in `data/uploads`, but clauses are sent to OpenAI when you ask about them.
+Uploads can be up to 20 MB and 200 pages, with selectable text. They stay in `data/uploads`, but clauses are sent to OpenAI when you ask about them. A PDF you summarise is sent to OpenAI in full and isn't kept. Saved answers stay on your machine in `data/answer_cache.sqlite`.
 
 **API.** Swagger is at http://localhost:8000/docs. Add `"mode": "baseline"` to get the first answer only.
 
