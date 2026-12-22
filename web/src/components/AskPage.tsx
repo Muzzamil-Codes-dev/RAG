@@ -225,7 +225,7 @@ export function AskPage({ ready, budget, onSpent }: Props) {
         </div>
       </div>
 
-      {welcome && contracts.length > 0 && <SamplePage onTry={tryExample} />}
+      {welcome && contracts.length > 0 && <SamplePage contracts={contracts} onTry={tryExample} />}
       {target && (
         <DocumentPane
           target={target}

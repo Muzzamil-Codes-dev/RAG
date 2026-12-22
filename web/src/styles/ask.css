@@ -75,14 +75,33 @@
 .examples button:hover { transform: translateY(-3px); box-shadow: var(--lift-high); }
 .examples button:active { transform: none; }
 
-/* A real page, as a taste of what an answer looks like */
+/* A few real pages, as a taste of what an answer looks like. They lie in a pile that can be swiped. */
+.ask[data-layout="welcome"] { overflow-x: clip; } /* A page on its way out must not widen the window. */
 .sample { position: relative; align-self: center; display: grid; padding: 0 1rem 3rem; animation: rise var(--settle); }
-.sample-paper { height: 30rem; overflow: hidden; border-radius: var(--round-m); box-shadow: var(--lift-high); transform: rotate(1.2deg); transition: transform var(--settle); }
-.sample:hover .sample-paper { transform: none; }
-.sample .page-scroll { height: 100%; padding: 0; overflow: hidden; }
+.sample-pile { position: relative; isolation: isolate; height: 30rem; border-radius: var(--round-m); cursor: grab; touch-action: pan-y pinch-zoom; user-select: none; }
+.sample-pile[data-held="true"] { cursor: grabbing; }
+.sample-pile:focus-visible { outline-offset: 0.75rem; }
+.sample-paper { position: absolute; inset: 0; overflow: hidden; border-radius: var(--round-m); box-shadow: var(--lift-high); transition: transform var(--settle), opacity var(--settle); }
+.sample-paper[data-depth="0"] { z-index: 3; transform: rotate(1.2deg); }
+.sample-paper[data-depth="1"] { z-index: 2; transform: translate(-0.5rem, 0.25rem) rotate(-1.6deg); }
+.sample-paper[data-depth="2"] { z-index: 1; transform: translate(0.625rem, 0.25rem) rotate(3deg); }
+.sample-paper[data-depth="3"] { z-index: 0; transform: none; opacity: 0; }
+.sample:hover .sample-paper[data-depth="0"] { transform: none; }
+.sample-pile[data-held="true"] .sample-paper[data-depth="0"] { transition: none; }
+.sample .sample-paper[data-leaving] { z-index: 4; opacity: 0; transition: transform 320ms ease-out, opacity 320ms ease-in; }
+.sample .sample-paper[data-leaving="left"] { transform: translateX(-85%) rotate(-10deg); }
+.sample .sample-paper[data-leaving="right"] { transform: translateX(85%) rotate(10deg); }
+.sample .page-scroll { height: 100%; padding: 0; overflow: hidden; background: var(--paper); }
 .sample .page { width: 118%; max-width: none; margin-left: 0; box-shadow: none; }
-.sample-note { position: absolute; right: 0; bottom: 0; left: 3rem; display: grid; gap: 0.75rem; justify-items: start; padding: 1.25rem; background: var(--paper); border-radius: var(--round-m); box-shadow: var(--lift-high); }
-.sample-note p { font-weight: 500; line-height: 1.4; }
+.sample-note { position: absolute; right: 0; bottom: 0; left: 3rem; display: grid; gap: 0.75rem; padding: 1.25rem; background: var(--paper); border-radius: var(--round-m); box-shadow: var(--lift-high); }
+.sample-questions { display: grid; }
+.sample-questions p { grid-area: 1 / 1; font-weight: 500; line-height: 1.4; transition: opacity var(--settle); }
+.sample-questions p[aria-hidden="true"] { visibility: hidden; opacity: 0; transition: none; }
+.sample-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.sample-turn { display: flex; gap: 0.5rem; }
+@media (max-width: 75rem) {
+  .sample-note { left: 1rem; } /* Keeps the buttons on one line. */
+}
 
 @media (max-width: 60rem) {
   .ask { padding: 0.5rem 1.5rem 2.5rem; }

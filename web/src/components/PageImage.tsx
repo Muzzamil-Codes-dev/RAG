@@ -3,7 +3,7 @@ import { pageUrl } from "../lib/api";
 import type { View } from "../lib/view";
 
 /** One page of a contract, scrolled to its highlight. */
-export function PageImage({ view }: { view: View }) {
+export function PageImage({ view, onFail }: { view: View; onFail?: () => void }) {
   const url = pageUrl(view.contractId, view.page);
   const [loaded, setLoaded] = useState("");
   const [failed, setFailed] = useState("");
@@ -38,7 +38,10 @@ export function PageImage({ view }: { view: View }) {
             src={url}
             alt={`${view.contractId}, page ${view.page}`}
             onLoad={() => setLoaded(url)}
-            onError={() => setFailed(url)}
+            onError={() => {
+              setFailed(url);
+              onFail?.();
+            }}
           />
           {loaded === url &&
             rects.map(([x0, y0, x1, y1], i) => (
