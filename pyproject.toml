@@ -6,7 +6,6 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "anthropic==1.15.0",
-    "faiss-cpu==1.12.0",
     "fastapi>=0.115",
     "jsonschema>=4.26.0",
     "langchain-experimental==0.4.2",
@@ -72,8 +71,8 @@ follow_imports = "skip"
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-# faiss, scipy and rank_bm25 ship no type information.
-module = ["faiss", "faiss.*", "scipy", "scipy.*", "rank_bm25", "rank_bm25.*"]
+# scipy and rank_bm25 ship no type information.
+module = ["scipy", "scipy.*", "rank_bm25", "rank_bm25.*"]
 ignore_missing_imports = true
 
 [[tool.uv.index]]

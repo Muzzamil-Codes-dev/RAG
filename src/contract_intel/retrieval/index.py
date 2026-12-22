@@ -1,12 +1,22 @@
-"""Exact inner-product search (FAISS IndexFlatIP) over L2-normalised chunk vectors."""
+"""Exact cosine-similarity search over chunk vectors, in numpy.
+
+This replaced FAISS IndexFlatIP, which computes the same brute-force inner product. At about
+a thousand vectors an approximate index has nothing to offer, and on macOS faiss and torch
+each load their own OpenMP runtime, which crashes the process.
+"""
 
 from __future__ import annotations
 
-import faiss
 import numpy as np
 
 from contract_intel.retrieval.chunking import Chunk
 from contract_intel.retrieval.embeddings import Vectors
+
+
+def _normalise(vectors: Vectors) -> Vectors:
+    norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+    unit: Vectors = (vectors / np.where(norms == 0, 1.0, norms)).astype(np.float32)
+    return unit
 
 
 class VectorIndex:
@@ -14,30 +24,24 @@ class VectorIndex:
         if len(chunks) != len(vectors):
             raise ValueError("one vector per chunk is required")
         self.chunks = chunks
-        vecs = np.ascontiguousarray(vectors, dtype=np.float32).copy()
-        faiss.normalize_L2(vecs)
-        self._index = faiss.IndexFlatIP(vecs.shape[1])
-        self._index.add(vecs)
-        self._rows: dict[str, np.ndarray] = {}
-        for cid in {c.contract_id for c in chunks}:
-            rows = [i for i, c in enumerate(chunks) if c.contract_id == cid]
-            self._rows[cid] = np.array(rows, dtype=np.int64)
+        self._vectors = _normalise(np.asarray(vectors, dtype=np.float32))
+        self._rows = {
+            cid: np.array([i for i, c in enumerate(chunks) if c.contract_id == cid], dtype=np.int64)
+            for cid in {c.contract_id for c in chunks}
+        }
 
     def search(
         self, query: Vectors, k: int, contract_id: str | None = None
     ) -> list[tuple[Chunk, float]]:
         """Top-k chunks by cosine similarity, corpus-wide or within one contract."""
-        q = np.ascontiguousarray(query.reshape(1, -1), dtype=np.float32).copy()
-        faiss.normalize_L2(q)
-        params = None
-        if contract_id is not None:
-            rows = self._rows.get(contract_id)
-            if rows is None:
-                return []
-            k = min(k, len(rows))
-            params = faiss.SearchParameters(sel=faiss.IDSelectorBatch(rows))
-        k = min(k, self._index.ntotal)
-        scores, ids = self._index.search(q, k, params=params)
-        found = [(int(i), float(s)) for i, s in zip(ids[0], scores[0], strict=True) if i >= 0]
+        if contract_id is None:
+            rows = np.arange(len(self.chunks))
+        elif contract_id in self._rows:
+            rows = self._rows[contract_id]
+        else:
+            return []
+        unit = _normalise(np.asarray(query, dtype=np.float32).reshape(1, -1))[0]
+        scores = self._vectors[rows] @ unit
+        found = [(int(i), float(s)) for i, s in zip(rows, scores, strict=True)]
         found.sort(key=lambda r: (-round(r[1], 6), r[0]))  # deterministic ties
-        return [(self.chunks[i], s) for i, s in found]
+        return [(self.chunks[i], s) for i, s in found[:k]]
