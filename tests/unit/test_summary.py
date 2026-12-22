@@ -68,6 +68,9 @@ def test_quotes_are_found_on_their_own_page() -> None:
     assert find_page(PAGES, "The rent is $1,200 a month", 2) == 1  # a wrong claim is corrected
     assert find_page(PAGES, "\u201cA late payment costs an extra $50\u201d", 9) == 2  # page break
     assert find_page(PAGES, "The rent is $900 a month", 1) is None
+    joined = "between Ann Lee and Bo Park ... The rent is $1,200 a month"
+    assert find_page(PAGES, joined, 1) == 1
+    assert find_page(PAGES, joined.replace("Bo Park", "Bo Pike"), 1) is None
     assert find_page(PAGES, "a", 1) is None and find_page(PAGES, "", 1) is None
 
 
@@ -86,6 +89,18 @@ def test_points_that_do_not_hold_up_are_left_out() -> None:
     assert summary.left_out == 2 and summary.overview == ""
     assert summary.unclear == ("No deposit is mentioned.",)
     assert check(reply(title="The 1999 plan"), DOC, USAGE).title == "Flat rental"
+
+
+def test_names_with_digits_are_not_amounts() -> None:
+    doc = SourceDocument("x", ("Model R4 replaces model R3b. The annual fee is K3,524 in total.",))
+
+    def kept(text: str) -> bool:
+        raw = reply(main_points=[item(text, "The annual fee is K3,524 in total")])
+        return bool(check(raw, doc, USAGE).main_points)
+
+    assert kept("The R4 model costs K3,524 a year.")
+    assert not kept("The R5 model costs K3,524 a year.")
+    assert not kept("The R4 model costs K3,900 a year.")
 
 
 def test_a_document_cannot_close_its_own_tag() -> None:

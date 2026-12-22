@@ -7,6 +7,7 @@ any point whose quote or numbers do not hold up.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -23,6 +24,9 @@ MIN_QUOTE_CHARS = 8  # shorter text proves nothing: it turns up anywhere
 MAX_FACTS, MAX_POINTS, MAX_WATCH, MAX_UNCLEAR = 8, 8, 5, 4
 CHARS_PER_TOKEN = 4  # an average for English; the spending limit uses a stricter figure
 EXPECTED_OUTPUT_TOKENS = 1500
+_GAP = re.compile(r"\s*(?:\[?\.{3}\]?|\u2026)\s*")
+# "R4" or "COVID-19" is a name. "K3,524" is an amount in kina, so it is not one.
+_NAME_WITH_DIGITS = re.compile(r"\b[A-Za-z]+-?\d+[A-Za-z]*\b(?![.,]\d)")
 
 
 class SummaryError(RuntimeError):
@@ -106,6 +110,7 @@ def check(raw: Mapping[str, Any], document: SourceDocument, usage: Usage) -> Sum
     """Keep what the document supports."""
     pages = [normalise_for_match(p) for p in document.pages]
     known = numbers_in(document.text)
+    names = set(_NAME_WITH_DIGITS.findall(document.text))
     left_out = 0
 
     def supported(items: Sequence[Mapping[str, Any]], limit: int) -> tuple[Point, ...]:
@@ -113,14 +118,14 @@ def check(raw: Mapping[str, Any], document: SourceDocument, usage: Usage) -> Sum
         kept = []
         for item in items[:limit]:
             page = find_page(pages, item["quote"], item["page"])
-            if page is None or not _numbers(item["text"]) <= numbers_in(item["quote"]):
+            if page is None or not _numbers(item["text"], names) <= numbers_in(item["quote"]):
                 left_out += 1
                 continue
             kept.append(Point(item["text"].strip(), page, item.get("label", "").strip()))
         return tuple(kept)
 
     def described(text: str) -> bool:
-        return bool(text.strip()) and _numbers(text) <= known
+        return bool(text.strip()) and _numbers(text, names) <= known
 
     title, overview = raw["title"].strip(), raw["overview"].strip()
     unclear = [u.strip() for u in raw["unclear"][:MAX_UNCLEAR]]
@@ -139,22 +144,25 @@ def check(raw: Mapping[str, Any], document: SourceDocument, usage: Usage) -> Sum
 def find_page(pages: Sequence[str], quote: str, claimed: int) -> int | None:
     """The page a quote starts on: the claimed one if it is there, or else the first match.
 
-    `pages` are normalised. A quote may run over onto the next page.
+    `pages` are normalised. A quote may run over onto the next page. If the model joined
+    passages with "...", every one of them has to be there.
     """
-    wanted = normalise_for_match(quote).strip(" \"'")
-    if len(wanted) < MIN_QUOTE_CHARS:
+    pieces = [p for p in _GAP.split(normalise_for_match(quote).strip(" \"'")) if p]
+    if not pieces or min(map(len, pieces)) < MIN_QUOTE_CHARS:
         return None
     for i in sorted(range(len(pages)), key=lambda i: i != claimed - 1):
-        if wanted in pages[i]:
+        if all(p in pages[i] for p in pieces):
             return i + 1
     for i in range(len(pages) - 1):
-        if wanted in f"{pages[i]} {pages[i + 1]}":
+        if all(p in f"{pages[i]} {pages[i + 1]}" for p in pieces):
             return i + 1
     return None
 
 
-def _numbers(text: str) -> set[str]:
-    return numbers_in(strip_references(text))
+def _numbers(text: str, names: set[str]) -> set[str]:
+    """The values in a text, without clause references or names that the document uses."""
+    plain = _NAME_WITH_DIGITS.sub(lambda m: " " if m.group() in names else m.group(), text)
+    return numbers_in(strip_references(plain))
 
 
 def _objects(**properties: Any) -> dict[str, Any]:
