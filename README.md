@@ -20,7 +20,7 @@ Source: `evaluation/results/G0.2_dev/per_question.jsonl` (Q138).
 
 ## 2. Results
 
-**The agent is not yet shown to help.** On the same 90 dev questions it turned 2 wrong answers into correct ones and broke none: 79 correct against 77 (p = 0.5, one run). It fixed a wrong-clause answer that an earlier judge had missed. But the verifier caught only 1 of 8 flawed answers, and the agent hit its limits on 17 of the 19 questions it was given. Details: `reports/A1_summary.md`.
+**The agent is promising, not proven.** On the same 90 dev questions it turned 4 wrong answers into correct ones and broke none: 81 correct against 77, the same in two runs (p = 0.125). That is below this repo's bar of p < 0.05, and the score is optimistic, because the agent was improved after reading its first failures on these questions (`reports/A1_summary.md`, `reports/A2_summary.md`).
 
 The table below is the pipeline without the agent (G0.2). The test split was used once, before the agent existed, and is not run again.
 
@@ -67,7 +67,7 @@ flowchart LR
 
 - **Verifier.** One call that sees every retrieved clause, not only the cited ones. That is the difference from the entailment judge that failed its bar (G0.3), which could not notice that a neighbouring clause answers better.
 - **Research agent.** It can search again (without repeats), read a clause in full, look up definitions, follow "subject to Section 12" references and query the register. Its only way out is `submit_answer`, which runs the same deterministic quote and number checks as the first answer and returns the failures for it to fix. An answer the verifier rejects is never shown.
-- **Limits.** The tools refuse any contract outside the request, so scope does not depend on the prompt. Each question has a turn limit and a cost limit. A ledger on disk refuses any call whose worst case would pass the total limit (`experiments/configs/A1.yaml`).
+- **Limits.** The tools refuse any contract outside the request, so scope does not depend on the prompt. Each question has a turn limit and a cost limit, and the last affordable turn offers only `submit_answer`, so the agent has to conclude. A ledger on disk refuses any call whose worst case would pass the total limit (`experiments/configs/A2.yaml`).
 - **Portfolio plans.** Up to three AND conditions, plus values to show for the matches and for the rest. This handles "which are governed by Delaware law, and what governs the others?", which the single template refused.
 
 - **Routing.** It is decided from the request, never by an LLM. One contract ID means single, two means comparison, none means portfolio. Contract IDs only ever come from the request, and unknown or hold-out IDs get a 422.
@@ -212,8 +212,8 @@ cd web && npm test
 
 ## 10. What I'd do next
 
-1. **Make the agent conclude.** Tell it how many turns are left and allow only `submit_answer` on the last one, then compare again. If it still does not pass the retention rule, turn it off by default.
-2. **Repeat the run.** Generation varies by about 2 questions in 90, so one run is preliminary.
+1. **A stricter verifier.** It catches only 1 of 8 flawed first answers. Benchmark it offline on the stored answers first, against a bar set in advance.
+2. **New dev questions.** The current ones shaped the agent, so they can no longer confirm it.
 3. **More portfolio questions.** Query plans were designed around one question shape, and there are only 3 dev questions.
 
 ## 11. Repo map
@@ -222,7 +222,7 @@ cd web && npm test
 |-|-|
 | `src/contract_intel/` | The system: `ingestion` (parser), `retrieval`, `generation`, `validation`, `agent` (verifier, researcher, tools, budget), `serving` (routing and answering), `documents` (uploads, pages, highlights), `api` (FastAPI), `mcp_server.py`, `providers`, `storage`, `evaluation` |
 | `web/` | React and TypeScript app |
-| `experiments/configs/` | One YAML per experiment rung (R0 to R4b, G0 to G0.3, A1, registers) |
+| `experiments/configs/` | One YAML per experiment rung (R0 to R4b, G0 to G0.3, A1 and A2, registers) |
 | `evaluation/gold/` | Gold questions, the test freeze record and hash |
 | `evaluation/results/` | Run outputs, including `final_v1/` (the one test run) |
 | `reports/` | Written results: `FINAL_test_results.md`, ladder summaries, audits, grading |

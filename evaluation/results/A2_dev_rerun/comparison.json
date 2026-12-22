@@ -1,0 +1,89 @@
+{
+  "run": "A2_dev_rerun",
+  "complete": true,
+  "questions": 90,
+  "grades_baseline": {
+    "correct": 77,
+    "partially_correct": 5,
+    "incorrect": 8
+  },
+  "grades_agent": {
+    "correct": 81,
+    "partially_correct": 5,
+    "incorrect": 4
+  },
+  "wins": 4,
+  "losses": 0,
+  "mcnemar_p": 0.125,
+  "ci95": [
+    0.011111,
+    0.088889
+  ],
+  "escalated": 19,
+  "paths": {
+    "accepted": 71,
+    "agent_answered": 4,
+    "agent_abstained": 14,
+    "agent_stopped": 1
+  },
+  "abstention_agent": {
+    "absent": 13,
+    "abstained": 15,
+    "precision": 0.8666666666666667,
+    "recall": 1.0,
+    "false_abstentions": 1,
+    "missed_abstentions": 0,
+    "redacted_abstained": 1
+  },
+  "cost_usd": 0.7544,
+  "grader_cost_usd": 0.0158,
+  "changed": [
+    {
+      "question_id": "Q010",
+      "before": "incorrect",
+      "after": "correct",
+      "path": "agent_answered"
+    },
+    {
+      "question_id": "Q053",
+      "before": "incorrect",
+      "after": "correct",
+      "path": "agent_answered"
+    },
+    {
+      "question_id": "Q098",
+      "before": "incorrect",
+      "after": "correct",
+      "path": "agent_answered"
+    },
+    {
+      "question_id": "Q127",
+      "before": "incorrect",
+      "after": "correct",
+      "path": "agent_answered"
+    }
+  ],
+  "versions": {
+    "git_sha": "8d070bae6bb08678462dd39c4037f640658f9b2e",
+    "git_dirty": false,
+    "config": "experiments/configs/G0.2.yaml",
+    "config_hash": "b78195ea8013be9811dba7110e9fde4ab64368c2e4661cda65dc08faa32e09bf",
+    "index_version": "parser-2.1.0-97c83a58a642c5e9ff87b7deffb05510ce7943792a86dd22de666dae5aef05d6",
+    "parser_version": "2.1.0",
+    "models": {
+      "generator": "gpt-4.1-2025-04-14",
+      "portfolio_mapper": "gpt-4.1-2025-04-14",
+      "embedding": "BAAI/bge-base-en-v1.5",
+      "embedding_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+      "entailment_judge": null,
+      "verifier": "gpt-4.1-2025-04-14",
+      "agent": "gpt-4.1-2025-04-14"
+    },
+    "prompts": {
+      "generator": "src/contract_intel/generation/prompts/g0_v2.md",
+      "portfolio": "src/contract_intel/generation/prompts/portfolio_v1.md"
+    }
+  },
+  "system": "50512a0a76c34f40",
+  "grader": "gpt-5.5-2026-04-23"
+}

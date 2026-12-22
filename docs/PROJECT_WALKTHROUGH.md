@@ -378,9 +378,11 @@ The test split was run exactly once, on 18 Oct 2026, at commit e7cd0eb on a clea
 - **The comparison is paired.** Both arms share the first answer, so an accepted answer keeps its grade and only changed answers are graded again. That removes most of the noise and most of the cost. An outage is never saved as a result.
 - **FAISS was removed after a crash.** torch and faiss each load their own OpenMP library, and on macOS the two crash in one process. Exact search over about 1,000 vectors is one matrix product, so numpy replaced it with identical rankings.
 
-**The result** (`reports/A1_summary.md`): 79 correct against 77. Two gained, none lost, p = 0.5, so it is not shown to help. It fixed Q010, the wrong-clause answer that G0.3 missed, which supports the idea of showing the verifier all the evidence. But the verifier caught only 1 of 8 flawed answers.
+**The first result** (`reports/A1_summary.md`): 79 correct against 77. Two gained, none lost, p = 0.5, so it is not shown to help. It fixed Q010, the wrong-clause answer that G0.3 missed, which supports the idea of showing the verifier all the evidence. But the verifier caught only 1 of 8 flawed answers.
 
 **The lesson is in the traces, not the score.** On questions with no answer, the final abstention was correct every time, so the score looked perfect. The path said otherwise: the agent never decided that there was no answer. It searched until its limit ran out. Record why a run stopped, not only what it returned.
+
+**The fix** (`reports/A2_summary.md`): one change. The agent is told how many turns are left, and the last one offers only `submit_answer`. It now ends 18 of 19 runs with a decision, costs 21% less, and finds two more answers: 81 correct, the same in two runs. At p = 0.125 it is still not proven, and the score is optimistic because the change came from reading these questions.
 
 ---
 

@@ -290,8 +290,8 @@ and [the full parse summary](../reports/parse/summary.md). No test-split evaluat
 
 ## 13. V2: the agent, uploads and the web app (22 Dec 2026)
 
-- **Not shown to help.** One dev run: 2 answers gained, 0 lost, p = 0.5 (`reports/A1_summary.md`). The verifier caught 1 of 8 flawed answers.
-- **The agent does not know when to stop.** It hit its turn or cost limit on 17 of 19 questions, and never concluded by itself that there was no answer.
+- **Not proven to help.** 4 answers gained, 0 lost on dev, p = 0.125, and the agent was improved using the same questions (`reports/A2_summary.md`).
+- **The verifier is lenient.** It caught 1 of 8 flawed first answers.
 - **The verifier can reject a correct answer.** The agent then has to find it again, and if it fails the user gets an abstention where G0.2 was right. The paired comparison counts these as losses.
 - **Verifier, agent and generator are the same model,** so they can share a blind spot. This was chosen to keep the architecture as the only variable.
 - **Portfolio search is not exhaustive.** A question the register cannot answer is searched, so the answer is always marked partial.

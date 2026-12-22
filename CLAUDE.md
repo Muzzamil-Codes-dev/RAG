@@ -149,8 +149,8 @@ Design: docs/superpowers/specs/2026-12-22-agentic-rag-design.md. Where this sect
 - G0.2 is unchanged and answers first (`serving/answering.py`, `baseline`). Replay parity is still 90/90: run `uv run python evaluation/graph_parity.py replay` after touching retrieval, generation or serving.
 - `agent/verifier.py` sees all evidence units. `agent/researcher.py` is the OpenAI Agents SDK agent. `agent/adaptive.py` holds the rules for which answer is shown. `agent/toolbox.py` holds the tools with no framework in them; the agent and `mcp_server.py` both wrap it.
 - Contract scope is enforced in the toolbox, not in a prompt. Keep it that way.
-- Every paid call goes through `agent/budget.py`. The limit is in experiments/configs/A1.yaml and the ledger is data/spend.jsonl. Do not add a paid call that skips it.
-- Scored once on dev (reports/A1_summary.md): 79 correct vs 77, 2 gained, 0 lost, p = 0.5. This does NOT meet the retention rule. The verifier caught 1 of 8 flawed answers; the agent hit its limits on 17 of 19 escalations.
+- Every paid call goes through `agent/budget.py`. The limit is in experiments/configs/A2.yaml and the ledger is data/spend.jsonl. Do not add a paid call that skips it.
+- Scored on dev. A1: 79 vs 77 (reports/A1_summary.md). A2, the current config, 81 vs 77 in two identical runs, 4 gained, 0 lost, p = 0.125 (reports/A2_summary.md). Still below the retention rule, and optimistic because A2 was designed from A1 failures. The verifier is the weak part (1 of 8 flawed answers caught).
 - `scripts/agent_eval.py` runs the comparison (dev only, resumable). Commit first: it refuses a dirty tree.
 - Removed: LangGraph, Streamlit, FAISS (it crashed with torch on macOS; numpy gives identical rankings).
 - web/ is the React app, served by the API from web/dist. Uploads get IDs U001 onwards, their own index, and never enter the evaluated corpus, the register or tracing.
