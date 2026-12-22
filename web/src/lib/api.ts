@@ -1,0 +1,94 @@
+import type { Answer, Clause, Contract, Evaluation, Health, Highlight, Step } from "./types";
+
+export type Mode = "adaptive" | "baseline";
+
+async function json<T>(response: Response): Promise<T> {
+  if (!response.ok) throw new Error(await problem(response));
+  return (await response.json()) as T;
+}
+
+async function problem(response: Response): Promise<string> {
+  try {
+    const body = (await response.json()) as { detail?: unknown };
+    if (typeof body.detail === "string") return body.detail;
+  } catch {
+    // Not JSON: fall through to the status.
+  }
+  return `The server answered with an error (${response.status}).`;
+}
+
+export const getHealth = () => fetch("/health").then(json<Health>);
+export const getContracts = () => fetch("/contracts").then(json<Contract[]>);
+export const getEvaluation = () => fetch("/evaluation").then(json<Evaluation>);
+
+export const contractOf = (clauseId: string) => clauseId.split(":", 1)[0] ?? "";
+export const clauseLabel = (clauseId: string) => clauseId.slice(clauseId.indexOf(":") + 1);
+
+export const pageUrl = (contractId: string, page: number) => `/contracts/${contractId}/pages/${page}`;
+
+export const getClause = (clauseId: string) =>
+  fetch(`/contracts/${contractOf(clauseId)}/clauses/${encodeURIComponent(clauseId)}`).then(
+    json<Clause>,
+  );
+
+export const getHighlights = (clauseId: string, quote: string) => {
+  const query = new URLSearchParams({ clause_id: clauseId, quote });
+  return fetch(`/contracts/${contractOf(clauseId)}/highlights?${query}`).then(json<Highlight[]>);
+};
+
+export const uploadContract = (file: File) => {
+  const body = new FormData();
+  body.append("file", file);
+  return fetch("/contracts", { method: "POST", body }).then(json<Contract>);
+};
+
+/** Ask a question, reporting each step as it happens. Resolves with the answer. */
+export async function ask(
+  request: { question: string; contract_ids: string[]; mode: Mode },
+  onStep: (step: Step) => void,
+  signal: AbortSignal,
+): Promise<Answer> {
+  const response = await fetch("/ask/stream", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+    signal,
+  });
+  if (!response.ok || !response.body) throw new Error(await problem(response));
+  for await (const { event, data } of readEvents(response.body)) {
+    if (event === "step") onStep(data as Step);
+    else if (event === "answer") return data as Answer;
+    else if (event === "error") throw new Error((data as { message: string }).message);
+  }
+  throw new Error("The connection closed before the answer arrived.");
+}
+
+/** Server-sent events from a fetch body. EventSource cannot send a POST. */
+export async function* readEvents(
+  body: ReadableStream<Uint8Array>,
+): AsyncGenerator<{ event: string; data: unknown }> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      let end: number;
+      while ((end = buffer.indexOf("\n\n")) >= 0) {
+        const block = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        let event = "message";
+        let data = "";
+        for (const line of block.split("\n")) {
+          if (line.startsWith("event: ")) event = line.slice(7);
+          else if (line.startsWith("data: ")) data += line.slice(6);
+        }
+        if (data) yield { event, data: JSON.parse(data) as unknown };
+      }
+      if (done) return;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}

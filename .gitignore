@@ -24,3 +24,6 @@ data/*
 # Local Claude Code settings
 .claude/settings.local.json
 .pytest_tmp/
+
+# Web app
+node_modules/
