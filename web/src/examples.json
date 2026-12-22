@@ -85,5 +85,51 @@
         "category": "portfolio"
       }
     ]
-  }
+  },
+  "samples": [
+    {
+      "question_id": "Q138",
+      "question": "How much notice does a party need to give to stop the XIMAGE maintenance agreement from auto-renewing?",
+      "contract_ids": [
+        "C009"
+      ],
+      "answer_type": "answered",
+      "category": "numeric",
+      "clause_id": "C009:2",
+      "quote": "either party gives at least sixty (60) days prior written notice of the non-renewal of this Agreement"
+    },
+    {
+      "question_id": "Q108",
+      "question": "How long can Sparkling keep using the software if it keeps paying?",
+      "contract_ids": [
+        "C010"
+      ],
+      "answer_type": "answered",
+      "category": "paraphrase",
+      "clause_id": "C010:17(a)",
+      "quote": "This Agreement and the license granted under this Agreement shall remain in effect perpetually as long as fees are paid by Sparkling in accordance with the Fee Schedule and the Agreement is not otherwise terminated in accordance with this Section."
+    },
+    {
+      "question_id": "Q021",
+      "question": "Who arranges transportation of the Terpene Product?",
+      "contract_ids": [
+        "C001"
+      ],
+      "answer_type": "answered",
+      "category": "exact",
+      "clause_id": "C001:6(b)",
+      "quote": "Transportation shall be arranged by Flotek."
+    },
+    {
+      "question_id": "Q104",
+      "question": "What must the customer do with MMMW's confidential materials once the contract is over?",
+      "contract_ids": [
+        "C008"
+      ],
+      "answer_type": "answered",
+      "category": "paraphrase",
+      "clause_id": "C008:6",
+      "quote": "On the ending or cancellation of this Agreement any proprietary information shall be destroyed or returned to MMMW."
+    }
+  ]
 }
