@@ -31,9 +31,14 @@ export function App() {
 
   return (
     <>
-      <header className="bar">
+      <header className="top">
         <a className="brand" href="#/">
-          Contract <mark>Intelligence</mark>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 2h10l4 4v16H5z" />
+            <path d="M8 10h8M8 17h5" />
+            <path d="M8 13.5h8" />
+          </svg>
+          Contract Intelligence
         </a>
         <nav aria-label="Pages">
           {(Object.keys(PAGES) as Page[]).map((hash) => (
@@ -42,16 +47,15 @@ export function App() {
             </a>
           ))}
         </nav>
-        {health?.budget && (
-          <p className="budget">
-            ${health.budget.spent_usd.toFixed(2)} of ${health.budget.limit_usd.toFixed(2)} spent
-          </p>
-        )}
       </header>
       <Notice health={health} offline={offline} />
       {/* Kept mounted, so a running question survives a look at the results. */}
       <div hidden={page !== "#/"}>
-        <AskPage ready={health?.status === "ok"} onSpent={refreshHealth} />
+        <AskPage
+          ready={health?.status === "ok"}
+          budget={health?.budget}
+          onSpent={refreshHealth}
+        />
       </div>
       {page === "#/evaluation" && <EvaluationPage />}
     </>
@@ -60,7 +64,7 @@ export function App() {
 
 function Notice({ health, offline }: { health: Health | null; offline: boolean }) {
   let message = "";
-  if (offline) message = "The server is not reachable. Start it, then reload this page.";
+  if (offline) message = "I can't reach the server. Start it, then reload this page.";
   else if (health?.status === "degraded")
     message = `The server started without its data: ${health.error ?? "unknown reason"}`;
   else if (health && !health.api_key_set)

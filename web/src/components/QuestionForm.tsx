@@ -1,70 +1,57 @@
-import { useRef, useState } from "react";
-import examples from "../examples.json";
-import { uploadContract, type Mode } from "../lib/api";
-import type { Contract } from "../lib/types";
+import type { ReactNode, RefObject } from "react";
+import type { Contract, Health } from "../lib/types";
+import { ContractPicker } from "./ContractPicker";
+import { Icon } from "./Icon";
 
-export interface Question {
+export const SCOPES = {
+  single: { label: "One contract", contracts: 1, followUp: "Ask another question about this contract" },
+  compare: { label: "Compare two", contracts: 2, followUp: "Ask another question about these two" },
+  portfolio: { label: "All contracts", contracts: 0, followUp: "Ask another question about all of them" },
+} as const;
+export type Scope = keyof typeof SCOPES;
+
+export interface Draft {
+  scope: Scope;
+  picked: [string, string];
   text: string;
-  contractIds: string[];
+  firstAnswerOnly: boolean;
 }
 
-const SCOPES = { single: "One contract", compare: "Compare two", portfolio: "All contracts" } as const;
-type Scope = keyof typeof SCOPES;
+export const contractIdsOf = ({ scope, picked }: Draft) => picked.slice(0, SCOPES[scope].contracts);
 
 interface Props {
+  draft: Draft;
+  onChange: (change: Partial<Draft>) => void;
   contracts: Contract[];
-  running: boolean;
   disabled: boolean;
-  onAsk: (question: Question, mode: Mode) => void;
-  onStop: () => void;
+  /** An answer is on screen, so the next question follows it. */
+  followUp: boolean;
+  budget: Health["budget"];
+  upload: ReactNode;
+  textRef: RefObject<HTMLTextAreaElement | null>;
+  onAsk: () => void;
   onOpenContract: (contractId: string) => void;
-  onUploaded: (contract: Contract) => void;
 }
 
 export function QuestionForm(props: Props) {
-  const { contracts, running, disabled, onAsk, onStop, onOpenContract, onUploaded } = props;
-  const [scope, setScope] = useState<Scope>("single");
-  const [picked, setPicked] = useState<[string, string]>(["", ""]);
-  const [text, setText] = useState("");
-  const [baseline, setBaseline] = useState(false);
-  const [upload, setUpload] = useState<{ busy: boolean; error: string }>({ busy: false, error: "" });
-  const fileInput = useRef<HTMLInputElement>(null);
-
-  const wanted = { single: 1, compare: 2, portfolio: 0 }[scope];
-  const contractIds = picked.slice(0, wanted);
-  const same = wanted === 2 && picked[0] !== "" && picked[0] === picked[1];
-  const complete = text.trim() !== "" && contractIds.every(Boolean) && !same;
+  const { draft, onChange, contracts, disabled, followUp, budget, upload, textRef } = props;
+  const { scope, picked, text } = draft;
+  const ids = contractIdsOf(draft);
+  const same = ids.length === 2 && ids[0] !== "" && ids[0] === ids[1];
+  const complete = text.trim() !== "" && ids.every(Boolean) && !same;
+  const total = contracts.filter((c) => !c.uploaded).length;
 
   const pick = (slot: 0 | 1, id: string) => {
-    setPicked(slot === 0 ? [id, picked[1]] : [picked[0], id]);
-    if (id) onOpenContract(id);
+    onChange({ picked: slot === 0 ? [id, picked[1]] : [picked[0], id] });
+    props.onOpenContract(id);
   };
-
   const submit = () => {
-    if (complete && !running && !disabled)
-      onAsk({ text: text.trim(), contractIds }, baseline ? "baseline" : "adaptive");
-  };
-
-  const sendFile = async (file: File | undefined) => {
-    if (!file) return;
-    setUpload({ busy: true, error: "" });
-    try {
-      const contract = await uploadContract(file);
-      onUploaded(contract);
-      setScope("single");
-      setPicked([contract.contract_id, ""]);
-      onOpenContract(contract.contract_id);
-      setUpload({ busy: false, error: "" });
-    } catch (error) {
-      setUpload({ busy: false, error: (error as Error).message });
-    } finally {
-      if (fileInput.current) fileInput.current.value = ""; // the same file can be chosen again
-    }
+    if (complete && !disabled) props.onAsk();
   };
 
   return (
     <form
-      className="question"
+      className="composer"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -74,44 +61,48 @@ export function QuestionForm(props: Props) {
         <legend className="sr-only">What to ask about</legend>
         {(Object.keys(SCOPES) as Scope[]).map((s) => (
           <label key={s}>
-            <input type="radio" name="scope" checked={scope === s} onChange={() => setScope(s)} />
-            <span>{SCOPES[s]}</span>
+            <input
+              type="radio"
+              name="scope"
+              checked={scope === s}
+              onChange={() => onChange({ scope: s })}
+            />
+            <span>{SCOPES[s].label}</span>
           </label>
         ))}
       </fieldset>
 
       {scope === "portfolio" ? (
         <p className="hint">
-          Asks across the 20 public contracts. Key terms come from a checked register; anything
-          else is searched.
+          Looks across the {total || ""} public contracts. Key terms come from a checked register,
+          and anything else is searched. Your uploads are not included.
         </p>
       ) : (
         <div className="pickers">
-          <ContractPicker
-            label={scope === "compare" ? "First contract" : "Contract"}
-            contracts={contracts}
-            value={picked[0]}
-            onChange={(id) => pick(0, id)}
-          />
-          {scope === "compare" && (
+          {ids.map((id, slot) => (
             <ContractPicker
-              label="Second contract"
+              key={slot}
+              label={scope === "single" ? "Contract" : slot === 0 ? "First contract" : "Second contract"}
               contracts={contracts}
-              value={picked[1]}
-              onChange={(id) => pick(1, id)}
+              value={id}
+              onChange={(next) => pick(slot as 0 | 1, next)}
             />
-          )}
+          ))}
+          {same && <p className="problem">Pick two different contracts to compare.</p>}
+          {scope === "single" && upload}
         </div>
       )}
-      {same && <p className="field-error">Pick two different contracts to compare.</p>}
 
-      <label className="field">
-        <span>Question</span>
+      <div className="question">
+        <label htmlFor="question">{followUp ? SCOPES[scope].followUp : "Your question"}</label>
         <textarea
-          rows={3}
+          id="question"
+          ref={textRef}
+          rows={2}
           value={text}
           maxLength={4000}
-          onChange={(e) => setText(e.target.value)}
+          aria-describedby={followUp ? "question-help" : undefined}
+          onChange={(e) => onChange({ text: e.target.value })}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
@@ -119,104 +110,38 @@ export function QuestionForm(props: Props) {
             }
           }}
         />
-      </label>
-
-      <div className="actions">
-        {running ? (
-          <button type="button" className="primary" onClick={onStop}>
-            Stop
-          </button>
-        ) : (
-          <button type="submit" className="primary" disabled={!complete || disabled}>
-            Ask
-          </button>
+        {followUp && (
+          <p id="question-help" className="hint">
+            Each question starts fresh, so include any details it needs.
+          </p>
         )}
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={baseline}
-            onChange={(e) => setBaseline(e.target.checked)}
-          />
-          <span>First answer only, no agent</span>
-        </label>
-        <button
-          type="button"
-          className="quiet"
-          disabled={disabled || upload.busy}
-          onClick={() => fileInput.current?.click()}
-        >
-          {upload.busy ? "Reading the PDF…" : "Upload a PDF"}
-        </button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="application/pdf"
-          hidden
-          aria-label="Contract PDF"
-          onChange={(e) => void sendFile(e.target.files?.[0])}
-        />
       </div>
-      {upload.error && (
-        <p className="field-error" role="alert">
-          {upload.error}
-        </p>
-      )}
 
-      {text === "" && (
-        <div className="examples">
-          <h2>Try one of these</h2>
-          <ul>
-            {examples.examples[scope].map((example) => (
-              <li key={example.question_id}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setText(example.question);
-                    const [a = "", b = ""] = example.contract_ids;
-                    if (a) setPicked([a, b]);
-                    if (a) onOpenContract(a);
-                  }}
-                >
-                  {example.question}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <div className="composer-end">
+        <details className="options">
+          <summary>
+            Options{draft.firstAnswerOnly && ": first answer only"}
+            <Icon name="down" />
+          </summary>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={draft.firstAnswerOnly}
+              onChange={(e) => onChange({ firstAnswerOnly: e.target.checked })}
+            />
+            <span>First answer only</span>
+          </label>
+          <p className="hint">Quicker and cheaper, but nothing double-checks it or looks further.</p>
+          {budget && (
+            <p className="hint">
+              ${budget.spent_usd.toFixed(2)} of the ${budget.limit_usd.toFixed(2)} budget spent so far.
+            </p>
+          )}
+        </details>
+        <button type="submit" className="primary" disabled={!complete || disabled}>
+          Ask
+        </button>
+      </div>
     </form>
-  );
-}
-
-function ContractPicker(props: {
-  label: string;
-  contracts: Contract[];
-  value: string;
-  onChange: (id: string) => void;
-}) {
-  const groups: [string, Contract[]][] = [
-    ["Your uploads", props.contracts.filter((c) => c.uploaded)],
-    ["Public contracts", props.contracts.filter((c) => !c.uploaded)],
-  ];
-  return (
-    <label className="field">
-      <span>{props.label}</span>
-      <select value={props.value} onChange={(e) => props.onChange(e.target.value)}>
-        <option value="">Choose a contract</option>
-        {groups.map(
-          ([name, items]) =>
-            items.length > 0 && (
-              <optgroup key={name} label={name}>
-                {items.map((c) => (
-                  <option key={c.contract_id} value={c.contract_id}>
-                    {c.contract_id} · {c.title}
-                    {c.parties && ` · ${c.parties}`}
-                  </option>
-                ))}
-              </optgroup>
-            ),
-        )}
-      </select>
-    </label>
   );
 }

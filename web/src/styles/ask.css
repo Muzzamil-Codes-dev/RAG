@@ -1,0 +1,97 @@
+/* Layout: the welcome fills the width, then the contract joins beside the question. */
+.ask { display: grid; gap: 2rem 3rem; max-width: 100rem; margin: 0 auto; padding: 1rem 2rem 3rem; }
+.ask > * { min-width: 0; }
+.work { display: grid; gap: 1.5rem; align-content: start; }
+.work > * { min-width: 0; }
+.ask[data-layout="alone"] { max-width: 56rem; }
+@media (min-width: 60.01rem) {
+  .ask[data-layout="welcome"] { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); padding-top: 2rem; }
+  .ask[data-layout="welcome"] .examples { grid-column: 1 / -1; }
+  .ask[data-layout="beside"] { grid-template: "work document" auto "examples document" 1fr / minmax(0, 5fr) minmax(0, 6fr); gap: 1.5rem 2rem; }
+  .ask[data-layout="beside"] .work { grid-area: work; }
+  .ask[data-layout="beside"] .examples { grid-area: examples; }
+  .ask[data-layout="beside"] .examples ul { grid-template-columns: 1fr; }
+  .ask[data-layout="beside"] .document { grid-area: document; }
+}
+
+.greeting { display: grid; gap: 0.875rem; margin-bottom: 0.5rem; animation: rise var(--settle); }
+.greeting h1 { max-width: 16ch; }
+.greeting p { max-width: 34rem; font-size: 1.1875rem; color: var(--ink-soft); }
+
+/* The question */
+.composer { display: grid; gap: 1.25rem; padding: 1.5rem; background: var(--paper); border-radius: var(--round-l); box-shadow: var(--lift-high); }
+.composer label { font-weight: 600; }
+.scopes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25rem; padding: 0.25rem; background: var(--desk); border-radius: 99rem; }
+.scopes label { position: relative; text-align: center; }
+.scopes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.scopes span { display: grid; place-items: center; min-height: 2.75rem; padding: 0.25rem 0.5rem; border-radius: 99rem; color: var(--ink-soft); font-weight: 500; line-height: 1.2; transition: background var(--quick), color var(--quick), box-shadow var(--quick); }
+.scopes input:hover + span { color: var(--ink); }
+.scopes input:checked + span { background: var(--paper); color: var(--leaf-deep); font-weight: 600; box-shadow: var(--lift-low); }
+.scopes input:focus-visible + span { outline: 3px solid var(--leaf); outline-offset: 2px; }
+.pickers { display: grid; gap: 1rem; }
+
+.picker { position: relative; display: grid; gap: 0.375rem; }
+.picker-field { position: relative; display: flex; align-items: center; }
+.picker-field .icon { position: absolute; left: 1rem; color: var(--ink-soft); pointer-events: none; transition: transform var(--quick); }
+.picker-field .icon:last-child { left: auto; right: 1rem; }
+.picker-field input[aria-expanded="true"] + .icon { transform: rotate(180deg); }
+.picker-field input { width: 100%; min-height: 3.25rem; padding: 0 2.75rem; text-overflow: ellipsis; }
+.picker-field input, .question textarea { background: var(--paper); border: 1px solid var(--edge); border-radius: var(--round-m); transition: border-color var(--quick), box-shadow var(--quick); }
+:is(.picker-field input, .question textarea):hover { border-color: var(--leaf); }
+:is(.picker-field input, .question textarea):focus-visible { border-color: var(--leaf); outline: 0; box-shadow: 0 0 0 3px #a9c9b5, 0 0 0 1px var(--leaf); }
+::placeholder { color: var(--ink-soft); opacity: 1; }
+.picker-detail { padding-left: 1rem; color: var(--ink-soft); font-size: 0.9375rem; }
+.picker-list { position: absolute; z-index: 2; top: 5.25rem; left: 0; right: 0; max-height: 22rem; padding: 0.5rem; overflow-y: auto; background: var(--paper); border: 1px solid var(--line); border-radius: var(--round-m); box-shadow: var(--lift-high); animation: rise 180ms ease-out; }
+.picker-list [role="group"] > p { padding: 0.5rem 0.75rem 0.25rem; color: var(--ink-soft); font-size: 0.9375rem; font-weight: 600; }
+.picker-list [role="option"] { display: grid; padding: 0.625rem 0.75rem; border-radius: var(--round-s); line-height: 1.35; cursor: pointer; overflow-wrap: anywhere; }
+.picker-list [role="option"]:hover { background: var(--desk); }
+.picker-list [role="option"][data-active="true"] { background: var(--leaf-soft); box-shadow: inset 0 0 0 2px var(--leaf); }
+.picker-list [role="option"][aria-selected="true"] span { font-weight: 650; }
+.picker-empty:not(:empty) { padding: 0.75rem; }
+
+.upload { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.5rem 1rem; }
+.upload p { color: var(--ink-soft); font-size: 0.9375rem; line-height: 1.4; }
+.upload .problem { grid-column: 1 / -1; color: var(--clay); }
+.drop-here { position: fixed; z-index: 3; inset: 1rem; display: grid; place-items: center; background: rgb(255 244 207 / 0.94); border: 3px dashed var(--leaf); border-radius: var(--round-l); font-size: 1.5rem; font-weight: 650; pointer-events: none; animation: rise 180ms ease-out; }
+
+.question { display: grid; gap: 0.375rem; }
+.question textarea { display: block; width: 100%; padding: 0.875rem 1rem; resize: vertical; font-size: 1.125rem; }
+.composer-end { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.options { flex: 1; }
+.options summary { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 3rem; padding-right: 0.5rem; color: var(--ink-soft); }
+.options summary:hover, .steps summary:hover { color: var(--ink); }
+.options summary .icon, .steps summary .icon { transition: transform var(--quick); }
+.options[open] summary .icon, .steps[open] summary .icon { transform: rotate(180deg); }
+.check { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; cursor: pointer; }
+.check input { width: 1.25rem; height: 1.25rem; accent-color: var(--leaf); }
+
+/* Examples */
+.examples { display: grid; gap: 0.875rem; align-content: start; }
+.examples h2 { font-size: 1.0625rem; }
+.examples ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; animation: rise var(--settle); }
+.examples button { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; height: 100%; padding: 1.125rem 1.25rem; text-align: left; background: var(--paper); border: 0; border-radius: var(--round-m); box-shadow: var(--lift-low); transition: transform var(--quick), box-shadow var(--quick); }
+.examples button span { font-weight: 500; line-height: 1.4; }
+.examples button small { line-height: 1.35; }
+.examples button:hover { transform: translateY(-3px); box-shadow: var(--lift-high); }
+.examples button:active { transform: none; }
+
+/* A real page, as a taste of what an answer looks like */
+.sample { position: relative; align-self: center; display: grid; padding: 0 1rem 3rem; animation: rise var(--settle); }
+.sample-paper { height: 30rem; overflow: hidden; border-radius: var(--round-m); box-shadow: var(--lift-high); transform: rotate(1.2deg); transition: transform var(--settle); }
+.sample:hover .sample-paper { transform: none; }
+.sample .page-scroll { height: 100%; padding: 0; overflow: hidden; }
+.sample .page { width: 118%; max-width: none; margin-left: 0; box-shadow: none; }
+.sample-note { position: absolute; right: 0; bottom: 0; left: 3rem; display: grid; gap: 0.75rem; justify-items: start; padding: 1.25rem; background: var(--paper); border-radius: var(--round-m); box-shadow: var(--lift-high); }
+.sample-note p { font-weight: 500; line-height: 1.4; }
+
+@media (max-width: 60rem) {
+  .ask { padding: 0.5rem 1.5rem 2.5rem; }
+  .sample { display: none; }
+}
+@media (max-width: 36rem) {
+  .ask { padding-inline: 1rem; }
+  .composer { padding: 1rem; border-radius: 1.5rem; }
+  .scopes { border-radius: var(--round-m); }
+  .scopes span { border-radius: var(--round-s); font-size: 1rem; }
+  .upload { grid-template-columns: 1fr; justify-items: start; }
+}
