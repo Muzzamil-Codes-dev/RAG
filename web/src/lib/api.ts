@@ -36,11 +36,40 @@ export const getHighlights = (clauseId: string, quote: string) => {
   return fetch(`/contracts/${contractOf(clauseId)}/highlights?${query}`).then(json<Highlight[]>);
 };
 
-export const uploadContract = (file: File) => {
+const sendPdf = (path: string, file: File) => {
   const body = new FormData();
   body.append("file", file);
-  return fetch("/contracts", { method: "POST", body }).then(json<Contract>);
+  return fetch(path, { method: "POST", body });
 };
+
+export const uploadContract = (file: File) => sendPdf("/contracts", file).then(json<Contract>);
+
+export interface Estimate {
+  title: string;
+  pages: number;
+  cost_usd: number;
+}
+
+export interface WordFile {
+  blob: Blob;
+  costUsd: number;
+  /** Points dropped because they could not be matched to the PDF. */
+  leftOut: number;
+}
+
+/** What a summary of this PDF would cost. Free. */
+export const estimateSummary = (file: File) =>
+  sendPdf("/summaries/estimate", file).then(json<Estimate>);
+
+export async function makeSummary(file: File): Promise<WordFile> {
+  const response = await sendPdf("/summaries", file);
+  if (!response.ok) throw new Error(await problem(response));
+  return {
+    blob: await response.blob(),
+    costUsd: Number(response.headers.get("X-Cost-Usd")),
+    leftOut: Number(response.headers.get("X-Left-Out")),
+  };
+}
 
 /** Ask a question, reporting each step as it happens. Resolves with the answer. */
 export async function ask(

@@ -31,7 +31,7 @@ export function useUpload(onUploaded: (contract: Contract) => void): Upload {
 }
 
 /** Problems worth catching before a long upload. The server checks everything else. */
-function refuse(files: FileList): string {
+export function refuse(files: FileList): string {
   const file = files[0]!;
   if (files.length > 1) return "Please add one PDF at a time.";
   if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name))

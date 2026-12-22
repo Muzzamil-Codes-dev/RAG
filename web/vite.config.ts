@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    proxy: { "/ask": API, "/contracts": API, "/evaluation": API, "/health": API },
+    proxy: { "/ask": API, "/contracts": API, "/evaluation": API, "/health": API, "/summaries": API },
   },
   test: { environment: "jsdom" },
 });
