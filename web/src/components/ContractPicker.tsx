@@ -128,7 +128,11 @@ export function ContractPicker({ label, contracts, value, onChange }: Props) {
           ))}
         </div>
         <p role="status" className="picker-empty">
-          {open && options.length === 0 && "No contract matches that. Try a company name, or “supply”."}
+          {open &&
+            options.length === 0 &&
+            (contracts.length === 0
+              ? "The contracts have not loaded."
+              : "No contract matches that. Try a company name, or “supply”.")}
         </p>
       </div>
     </div>

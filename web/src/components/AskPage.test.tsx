@@ -208,3 +208,9 @@ test("a PDF can be dropped anywhere on the page, and other files are refused", a
   drag("drop", [PDF]);
   await waitFor(() => expect(picker().value).toBe("lease"));
 });
+
+test("without contracts, the picker does not blame the search", async () => {
+  render(<AskPage ready={false} budget={null} onSpent={() => {}} />);
+  await userEvent.click(picker());
+  expect(screen.getByText("The contracts have not loaded.")).toBeTruthy();
+});
