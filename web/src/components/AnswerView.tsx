@@ -19,6 +19,7 @@ interface Props {
   onCitation: (citation: Citation) => void;
   onClause: (clauseId: string) => void;
   onAskAnother: () => void;
+  onCheckAgain: () => void;
   onStop: () => void;
 }
 
@@ -59,6 +60,15 @@ export function AnswerView(props: Props) {
         <p className="trust">
           <Icon name={trust.checked ? "check" : "question"} />
           {trust.text}
+        </p>
+      )}
+
+      {result?.saved_at && (
+        <p className="saved">
+          I answered this before, so this is the saved answer.
+          <button type="button" onClick={props.onCheckAgain}>
+            Check again
+          </button>
         </p>
       )}
 

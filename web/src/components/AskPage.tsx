@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { ask, getContracts } from "../lib/api";
+import { ask, getContracts, type Mode } from "../lib/api";
 import { nameOf } from "../lib/contracts";
 import type { Answer, Citation, Contract, FirstAnswer, Health, Step } from "../lib/types";
 import { useFileDrop } from "../lib/useFileDrop";
@@ -15,9 +15,12 @@ import { Steps } from "./Steps";
 import { UploadPdf, useUpload } from "./UploadPdf";
 import { Working } from "./Working";
 
-interface Asked {
+interface Question {
   question: string;
   contractIds: string[];
+  mode: Mode;
+}
+interface Asked extends Question {
   steps: Step[];
   /** Shown while it is being checked. Gone as soon as it fails the check. */
   first: FirstAnswer | null;
@@ -61,30 +64,22 @@ export function AskPage({ ready, budget, onSpent }: Props) {
     if (quote) setTarget({ kind: "quote", ...quote });
   };
 
-  const start = async () => {
+  /** `fresh` asks again instead of taking the saved answer. */
+  const start = async ({ question, contractIds, mode }: Question, fresh?: boolean) => {
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
-    const asked: Asked = {
-      question: draft.text.trim(),
-      contractIds: contractIdsOf(draft),
-      steps: [],
-      first: null,
-    };
+    const asked: Asked = { question, contractIds, mode, steps: [], first: null };
     setRun({ state: "running", ...asked });
     try {
       const answer = await ask(
-        {
-          question: asked.question,
-          contract_ids: asked.contractIds,
-          mode: draft.firstAnswerOnly ? "baseline" : "adaptive",
-        },
+        { question, contract_ids: contractIds, mode, fresh },
         (step) => {
           if (controller.signal.aborted) return;
           asked.steps = [...asked.steps, step];
           if (asked.first && step.kind === "verify" && !step.detail.accepted) {
             asked.first = null;
-            setTarget({ kind: "contract", contract_id: asked.contractIds[0]! });
+            setTarget({ kind: "contract", contract_id: contractIds[0]! });
           }
           setRun({ state: "running", ...asked });
         },
@@ -97,7 +92,8 @@ export function AskPage({ ready, budget, onSpent }: Props) {
         controller.signal,
       );
       setRun({ state: "done", ...asked, answer });
-      change({ text: "" });
+      // A question typed before "Check again" is not the one that was just answered.
+      setDraft((d) => (d.text.trim() === question ? { ...d, text: "" } : d));
       // Already open if this answer was shown early, and the reader may have moved on since.
       if (!asked.first) openFirstQuote(answer);
     } catch (error) {
@@ -108,6 +104,17 @@ export function AskPage({ ready, budget, onSpent }: Props) {
     }
   };
 
+  const askDraft = () =>
+    start({
+      question: draft.text.trim(),
+      contractIds: contractIdsOf(draft),
+      mode: draft.firstAnswerOnly ? "baseline" : "adaptive",
+    });
+  const checkAgain = (asked: Question) => {
+    // Back in the form in case this fails or is stopped, unless a new question is there.
+    if (!draft.text.trim()) change({ text: asked.question });
+    void start(asked, true);
+  };
   const askAnother = () => text.current?.focus();
   const stop = () => {
     abort.current?.abort();
@@ -179,7 +186,7 @@ export function AskPage({ ready, budget, onSpent }: Props) {
                 steps={run.steps}
                 asked={{
                   allContracts: run.contractIds.length === 0,
-                  firstAnswerOnly: draft.firstAnswerOnly,
+                  firstAnswerOnly: run.mode === "baseline",
                 }}
                 onStop={stop}
               />
@@ -187,7 +194,9 @@ export function AskPage({ ready, budget, onSpent }: Props) {
             {run.state === "failed" && (
               <div className="failed" role="alert">
                 <p>{run.message}</p>
-                <p>Your question is still below, so you can try again.</p>
+                {draft.text.trim() === run.question && (
+                  <p>Your question is still below, so you can try again.</p>
+                )}
               </div>
             )}
             {shown && (
@@ -200,10 +209,11 @@ export function AskPage({ ready, budget, onSpent }: Props) {
                 onCitation={openCitation}
                 onClause={openClause}
                 onAskAnother={askAnother}
+                onCheckAgain={() => checkAgain(run)}
                 onStop={stop}
               />
             )}
-            <Steps steps={run.steps} running={running} onClause={openClause}>
+            <Steps steps={result?.saved_at ? result.steps : run.steps} running={running} onClause={openClause}>
               {run.state === "done" && <Cost answer={run.answer} />}
             </Steps>
           </div>
@@ -219,7 +229,7 @@ export function AskPage({ ready, budget, onSpent }: Props) {
             budget={budget}
             upload={<UploadPdf upload={upload} disabled={!ready} />}
             textRef={text}
-            onAsk={() => void start()}
+            onAsk={() => void askDraft()}
             onOpenContract={openContract}
           />
         </div>
@@ -248,6 +258,7 @@ export function AskPage({ ready, budget, onSpent }: Props) {
 }
 
 function Cost({ answer }: { answer: Answer }) {
+  if (answer.saved_at) return <p className="hint">I saved this earlier, so it cost nothing this time.</p>;
   const turns = answer.verification?.agent_turns ?? 0;
   return (
     <p className="hint">
