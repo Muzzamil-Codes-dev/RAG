@@ -18,6 +18,7 @@ The retention rule asks for p < 0.05 and an interval that excludes 0. Two gains 
 ## What worked
 
 - **Q010, the wrong-source answer that G0.3 missed.** The first answer cited C004:7.3. The verifier saw that C004:1.3 covers termination at a party's option, and the agent returned the correct six months. This is what showing the verifier all the evidence was meant to do.
+  This gain is not stable. Asked again live, the generator wrote a different first answer that mixed the two C004 clauses, and the verifier accepted it.
 - **Q053, a retrieval miss.** The agent found the clause that says the agreement is nonexclusive.
 - **No false alarms.** The verifier rejected 1 of 72 first answers, and that one was wrong.
 
