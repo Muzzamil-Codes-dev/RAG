@@ -85,6 +85,7 @@ class PlanResult:
     matching: list[str]
     rows: list[dict[str, Any]]  # register rows for the contracts that match
     rest_rows: list[dict[str, Any]] = field(default_factory=list)
+    undetermined: list[str] = field(default_factory=list)  # might match: a value is unknown
 
 
 def run_plan(plan: Mapping[str, Any], register: ContractRepository, split: str) -> PlanResult:
@@ -98,9 +99,16 @@ def run_plan(plan: Mapping[str, Any], register: ContractRepository, split: str) 
         }
         for f in plan["filters"]
     ]
+    unknown = [
+        set()
+        if f["operator"] == "is_unknown"
+        else {cid for cid, r in column(f["field"]).items() if r["value"] == "unknown"}
+        for f in plan["filters"]
+    ]
     everyone = {r["contract_id"] for r in register.get_register(split=split)}
     matching = sorted(set.intersection(everyone, *hits))
     rest = sorted(everyone - set(matching))
+    possible = set.intersection(everyone, *(h | u for h, u in zip(hits, unknown, strict=True)))
     # The filtered fields are always reported, because they are the evidence for the match.
     fields = list(dict.fromkeys([*(f["field"] for f in plan["filters"]), *plan["show"]]))
 
@@ -108,7 +116,12 @@ def run_plan(plan: Mapping[str, Any], register: ContractRepository, split: str) 
         columns = {name: column(name) for name in names}
         return [columns[n][cid] for cid in contracts for n in names if cid in columns[n]]
 
-    return PlanResult(matching, rows(matching, fields), rows(rest, plan["show_rest"]))
+    return PlanResult(
+        matching,
+        rows(matching, fields),
+        rows(rest, plan["show_rest"]),
+        sorted(possible - set(matching)),
+    )
 
 
 def compose_plan_answer(plan: Mapping[str, Any], result: PlanResult) -> dict[str, Any]:
@@ -130,11 +143,17 @@ def compose_plan_answer(plan: Mapping[str, Any], result: PlanResult) -> dict[str
         for r in [*result.rows, *result.rest_rows]
         if r["clause_id"] and r["quote"]
     ]
+    missing = ""
+    if result.undetermined:
+        missing = (
+            "The register could not determine a value for "
+            f"{', '.join(result.undetermined)}, so these may match too."
+        )
     return {
-        "status": "answered",
+        "status": "partially_answered" if missing else "answered",
         "answer": " ".join(parts),
         "claims": claims,
-        "missing_information": "",
+        "missing_information": missing,
     }
 
 

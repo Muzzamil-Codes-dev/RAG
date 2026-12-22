@@ -66,3 +66,29 @@ def test_plans_that_cannot_run_are_rejected(bad: dict[str, Any]) -> None:
     assert validate_plan(bad)
     mapped = map_plan("?", Replies(bad), "system")
     assert mapped.plan is None and mapped.rejected and mapped.rejected["reasons"]
+
+
+@pytest.mark.parametrize(
+    ("operator", "value", "status", "named"),
+    [("equals", "Delaware", "partially_answered", True), ("is_unknown", "", "answered", False)],
+)
+def test_contracts_with_an_unknown_value_are_named(
+    operator: str, value: str, status: str, named: bool
+) -> None:
+    laws = {"C001": "Delaware", "C002": "unknown", "C003": "Ohio"}
+    repo = register({cid: {"governing_law": law} for cid, law in laws.items()})
+    condition = {"field": "governing_law", "operator": operator, "value": value}
+    plan = {"fits": True, "filters": [condition], "show": [], "show_rest": []}
+    final = compose_plan_answer(plan, run_plan(plan, repo, "dev"))
+    assert final["status"] == status and ("C002" in final["missing_information"]) is named
+    assert "C003" not in final["missing_information"]
+
+
+def test_a_contract_that_fails_another_condition_is_not_undetermined() -> None:
+    repo = register({"C001": {"governing_law": "unknown", "liability_cap": "none"}})
+    filters = [
+        {"field": "governing_law", "operator": "equals", "value": "Delaware"},
+        {"field": "liability_cap", "operator": "contains", "value": "fees"},
+    ]
+    plan = {"fits": True, "filters": filters, "show": [], "show_rest": []}
+    assert run_plan(plan, repo, "dev").undetermined == []
