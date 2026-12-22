@@ -20,7 +20,9 @@ Source: `evaluation/results/G0.2_dev/per_question.jsonl` (Q138).
 
 ## 2. Results
 
-These are the results of the pipeline without the agent (G0.2). **The verifier and the agent have not been scored yet**: `scripts/agent_eval.py` compares them with G0.2 on the same 90 dev questions. The test split was used once, before the agent existed, and is not run again.
+**The agent is not yet shown to help.** On the same 90 dev questions it turned 2 wrong answers into correct ones and broke none: 79 correct against 77 (p = 0.5, one run). It fixed a wrong-clause answer that an earlier judge had missed. But the verifier caught only 1 of 8 flawed answers, and the agent hit its limits on 17 of the 19 questions it was given. Details: `reports/A1_summary.md`.
+
+The table below is the pipeline without the agent (G0.2). The test split was used once, before the agent existed, and is not run again.
 
 **Dev held up on unseen contracts; test ran once on a frozen split.**
 
@@ -210,7 +212,7 @@ cd web && npm test
 
 ## 10. What I'd do next
 
-1. **Score the agent**, then keep, change or remove it by the same rule as every other rung. The questions to watch are the wrong-source answers (Q010, Q107, Q143) and the retrieval misses (Q053, Q098, Q127).
+1. **Make the agent conclude.** Tell it how many turns are left and allow only `submit_answer` on the last one, then compare again. If it still does not pass the retention rule, turn it off by default.
 2. **Repeat the run.** Generation varies by about 2 questions in 90, so one run is preliminary.
 3. **More portfolio questions.** Query plans were designed around one question shape, and there are only 3 dev questions.
 

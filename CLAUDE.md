@@ -150,7 +150,8 @@ Design: docs/superpowers/specs/2026-12-22-agentic-rag-design.md. Where this sect
 - `agent/verifier.py` sees all evidence units. `agent/researcher.py` is the OpenAI Agents SDK agent. `agent/adaptive.py` holds the rules for which answer is shown. `agent/toolbox.py` holds the tools with no framework in them; the agent and `mcp_server.py` both wrap it.
 - Contract scope is enforced in the toolbox, not in a prompt. Keep it that way.
 - Every paid call goes through `agent/budget.py`. The limit is in experiments/configs/A1.yaml and the ledger is data/spend.jsonl. Do not add a paid call that skips it.
-- Not scored yet. `scripts/agent_eval.py` compares A1 with G0.2_dev on the same questions (dev only, resumable). One run is preliminary. Commit first: it refuses a dirty tree.
+- Scored once on dev (reports/A1_summary.md): 79 correct vs 77, 2 gained, 0 lost, p = 0.5. This does NOT meet the retention rule. The verifier caught 1 of 8 flawed answers; the agent hit its limits on 17 of 19 escalations.
+- `scripts/agent_eval.py` runs the comparison (dev only, resumable). Commit first: it refuses a dirty tree.
 - Removed: LangGraph, Streamlit, FAISS (it crashed with torch on macOS; numpy gives identical rankings).
 - web/ is the React app, served by the API from web/dist. Uploads get IDs U001 onwards, their own index, and never enter the evaluated corpus, the register or tracing.
 
