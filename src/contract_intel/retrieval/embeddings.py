@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import threading
 from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
@@ -65,6 +66,7 @@ class SentenceTransformerEmbedder:
         self.query_prefix = query_prefix
         self.batch_size = batch_size
         self._model: SentenceTransformer = SentenceTransformer(model_name, device=device)
+        self._lock = threading.Lock()  # the fast tokenizer cannot be shared between threads
         self.dim = int(self._model.get_sentence_embedding_dimension() or 0)
         self.max_tokens = int(self._model.max_seq_length)
         self.tokenizer = HFTokenizer(self._model.tokenizer)
@@ -81,13 +83,14 @@ class SentenceTransformerEmbedder:
         return parts[parts.index("snapshots") + 1] if "snapshots" in parts else None
 
     def _encode(self, texts: Sequence[str]) -> Vectors:
-        out = self._model.encode(
-            list(texts),
-            batch_size=self.batch_size,
-            normalize_embeddings=True,
-            convert_to_numpy=True,
-            show_progress_bar=False,
-        )
+        with self._lock:
+            out = self._model.encode(
+                list(texts),
+                batch_size=self.batch_size,
+                normalize_embeddings=True,
+                convert_to_numpy=True,
+                show_progress_bar=False,
+            )
         return np.asarray(out, dtype=np.float32)
 
     def embed_documents(self, texts: list[str]) -> Vectors:
