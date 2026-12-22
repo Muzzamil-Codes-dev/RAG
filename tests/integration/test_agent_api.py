@@ -15,7 +15,7 @@ from contract_intel.api.app import create_app
 from contract_intel.api.ask import ask_stream
 from contract_intel.api.schemas import AskRequest
 from contract_intel.providers.base import ProviderError
-from contract_intel.serving.answering import QuestionAnswerer
+from contract_intel.serving.answer_cache import CachedAnswerer
 from contract_intel.serving.services import Services
 from tests.agent_fakes import (
     CORPUS,
@@ -184,7 +184,7 @@ def test_leaving_the_stream_starts_nothing_new() -> None:
     )  # fmt: skip
 
     async def leave() -> None:
-        response = await ask_stream(AskRequest(**ASK), services, QuestionAnswerer(services))
+        response = await ask_stream(AskRequest(**ASK), services, CachedAnswerer(services))
         stream = response.body_iterator
         assert "retrieve" in str(await anext(stream))
         await asyncio.to_thread(writing.wait, 5)

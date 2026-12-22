@@ -1,7 +1,7 @@
 """POST /ask returns the answer; POST /ask/stream sends each step first, then the answer.
 
 The stream also sends the first answer while the verifier is still reading it. The page marks
-it as unchecked and takes it back if the verifier objects."""
+it as unchecked and takes it back if the verifier objects. A saved answer is sent alone."""
 
 from __future__ import annotations
 
@@ -31,7 +31,8 @@ from contract_intel.api.schemas import (
     Verification,
 )
 from contract_intel.providers.base import ProviderError
-from contract_intel.serving.answering import OnFirst, QuestionAnswerer, State, no_one
+from contract_intel.serving.answer_cache import CachedAnswerer
+from contract_intel.serving.answering import OnFirst, State, no_one
 from contract_intel.serving.routing import route_for
 from contract_intel.serving.services import Services
 
@@ -109,19 +110,22 @@ def _check_contracts(req: AskRequest, services: Services) -> None:
 async def _answer(
     req: AskRequest,
     services: Services,
-    answerer: QuestionAnswerer,
+    answerer: CachedAnswerer,
     emit: Emit = ignore,
     on_first: OnFirst = no_one,
 ) -> AskResponse:
     request_id = uuid.uuid4().hex
     start = time.perf_counter()
-    state = await answerer.answer(req.question, list(req.contract_ids), req.mode, emit, on_first)
+    reply = await answerer.answer(
+        req.question, list(req.contract_ids), req.mode, emit, on_first, req.fresh
+    )
+    state, cached = reply.state, reply.saved_at is not None
     latency = round((time.perf_counter() - start) * 1000, 1)
     validation = validation_summary(state)
     final = state["final"]
     abstained = final["status"] == ABSTAIN
     log_request(
-        request_record(request_id, state, validation, abstained, latency, services.versions)
+        request_record(request_id, state, validation, abstained, latency, services.versions, cached)
     )
     portfolio, verification = state["portfolio"], state.get("verification")
     return AskResponse(
@@ -142,6 +146,7 @@ async def _answer(
         verification=Verification(**verification) if verification else None,
         steps=state["steps"],
         cost_usd=round(state["cost_usd"], 6),
+        saved_at=reply.saved_at,
     )
 
 

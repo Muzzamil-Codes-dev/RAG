@@ -84,6 +84,8 @@ export interface Answer extends FirstAnswer {
   mode: "baseline" | "adaptive";
   verification: Verification | null;
   steps: Step[];
+  /** When this answer was saved, if the same question was answered before. */
+  saved_at: string | null;
 }
 
 export interface Contract {

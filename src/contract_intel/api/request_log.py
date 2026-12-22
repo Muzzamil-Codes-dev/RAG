@@ -1,7 +1,8 @@
 """One structured JSON log record per /ask request.
 
 Logged: request ID, route, contract IDs, evidence chunk IDs with ranks and scores,
-validation failure categories, retry, outcome, tokens, cost, latency per node, versions.
+validation failure categories, retry, outcome, whether it was a saved answer, tokens, cost,
+latency per node, versions.
 Never logged: clause text, prompts, model outputs, quotes, or the question (CLAUDE.md
 "Logging"). A rejected portfolio template (fits, field, operator, value, reasons) is logged
 for diagnosis; its value is the short comparison term the mapper chose, not the question.
@@ -68,6 +69,7 @@ def request_record(
     abstained: bool,
     latency_ms: float,
     versions: Mapping[str, Any],
+    cached: bool = False,
 ) -> dict[str, Any]:
     attempts = state.get("attempts") or []
     usage = [a.get("usage") or {} for a in attempts]
@@ -87,6 +89,7 @@ def request_record(
         "retry_used": bool(state.get("retried")),
         "outcome": (state.get("final") or {}).get("status"),
         "abstained": abstained,
+        "cached": cached,
         "portfolio": (
             {
                 "field": template.get("field"),

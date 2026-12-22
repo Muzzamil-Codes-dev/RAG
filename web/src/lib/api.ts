@@ -73,10 +73,11 @@ export async function makeSummary(file: File): Promise<WordFile> {
 
 /**
  * Ask a question, reporting each step as it happens. `onFirst` gets an answer that is still
- * being checked. Resolves with the final answer.
+ * being checked. Resolves with the final answer, which is a saved one if there is one and
+ * `fresh` is not set.
  */
 export async function ask(
-  request: { question: string; contract_ids: string[]; mode: Mode },
+  request: { question: string; contract_ids: string[]; mode: Mode; fresh?: boolean },
   onStep: (step: Step) => void,
   onFirst: (answer: FirstAnswer) => void,
   signal: AbortSignal,

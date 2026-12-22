@@ -15,7 +15,7 @@ const ANSWER: Answer = {
   status: "answered", answer: "Sixty days.", missing_information: "", route: "single",
   claims: [{ text: "Sixty days.", citations: [{ clause_id: "C001:2", quote: "sixty (60) days" }] }],
   portfolio: null, closest_clauses: [], clause_headings: { "C001:2": "2. TERM" }, latency_ms: 1200, cost_usd: 0.01,
-  mode: "adaptive", steps: [], verification: VERIFICATION,
+  mode: "adaptive", steps: [], verification: VERIFICATION, saved_at: null,
 };
 const NOTHING: Answer = {
   ...ANSWER, status: "insufficient_evidence", answer: "", claims: [], missing_information: "No notice period is stated.",
@@ -25,7 +25,7 @@ const NOTHING: Answer = {
 afterEach(cleanup);
 
 function show(answer: Answer) {
-  const calls = { onCitation: vi.fn(), onClause: vi.fn(), onAskAnother: vi.fn(), onStop: vi.fn() };
+  const calls = { onCitation: vi.fn(), onClause: vi.fn(), onAskAnother: vi.fn(), onCheckAgain: vi.fn(), onStop: vi.fn() };
   const user = userEvent.setup(); // Also provides a clipboard.
   render(<AnswerView question="How long?" answer={answer} result={answer} contracts={CONTRACTS} selected={null} {...calls} />);
   return { ...calls, user };
@@ -96,4 +96,15 @@ test("a portfolio answer is a table whose values open their source", async () =>
   show({ ...answer, portfolio: { ...portfolio, plan: null, matching: [] } });
   expect(screen.getByText("1 contract(s) match")).toBeTruthy();
   expect(screen.queryByText("No contract matches.")).toBeNull();
+});
+
+test("only a saved answer says that it is saved, and it can be checked again", async () => {
+  show(ANSWER);
+  expect(screen.queryByText(/saved answer/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
+  cleanup();
+  const { user, onCheckAgain } = show({ ...ANSWER, saved_at: "2026-12-22T10:00:00+00:00" });
+  expect(screen.getByText(/I answered this before, so this is the saved answer\./)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Check again" }));
+  expect(onCheckAgain).toHaveBeenCalledOnce();
 });

@@ -16,7 +16,7 @@ const ANSWER: Answer = {
   status: "answered", answer: "Sixty days.", missing_information: "", route: "single",
   claims: [{ text: "Sixty days.", citations: [{ clause_id: "C001:2", quote: "sixty (60) days" }] }],
   portfolio: null, closest_clauses: [], clause_headings: {}, latency_ms: 1200, cost_usd: 0.01,
-  mode: "adaptive", steps: [], verification: null,
+  mode: "adaptive", steps: [], verification: null, saved_at: null,
 };
 const event = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 
@@ -160,7 +160,7 @@ test("the status line follows the steps that arrive, then the answer replaces it
 });
 
 const early = () => {
-  const { portfolio, closest_clauses, latency_ms, cost_usd, mode, steps, verification, ...first } = ANSWER;
+  const { portfolio, closest_clauses, latency_ms, cost_usd, mode, steps, verification, saved_at, ...first } = ANSWER;
   send("first_answer", first);
 };
 async function askAboutOne() {
@@ -224,6 +224,52 @@ test("a failure is explained and the question is kept", async () => {
   send("error", { message: "The spending limit was reached." });
   const alert = await screen.findByRole("alert");
   expect(within(alert).getByText("The spending limit was reached.")).toBeTruthy();
+  expect(question().value).toBe("Which renew?");
+});
+
+const SAVED: Answer = {
+  ...ANSWER, cost_usd: 0, saved_at: "2026-12-22T10:00:00+00:00",
+  steps: [{ kind: "retrieve", title: "", detail: { clause_ids: ["C001:2"] } }],
+};
+async function savedAnswer() {
+  const page = await askAboutAll();
+  send("answer", SAVED);
+  await screen.findByRole("button", { name: "Check again" });
+  return page;
+}
+const checkAgain = () => screen.getByRole("button", { name: "Check again" });
+
+test("a saved answer shows how it was found and claims no cost", async () => {
+  await savedAnswer();
+  expect(screen.getByText("Found the closest clauses")).toBeTruthy();
+  expect(screen.getByText(/it cost nothing this time/)).toBeTruthy();
+  expect(screen.queryByText(/Took .* seconds/)).toBeNull();
+});
+
+test("Check again asks the same thing afresh, whatever the form says now", async () => {
+  const { user } = await savedAnswer();
+  await user.click(screen.getByLabelText("First answer only"));
+  await user.type(question(), "Something new");
+  await user.click(checkAgain());
+  expect(asked).toEqual([
+    { question: "Which renew?", contract_ids: [], mode: "adaptive" },
+    { question: "Which renew?", contract_ids: [], mode: "adaptive", fresh: true },
+  ]);
+  send("answer", ANSWER);
+  await waitFor(() => expect(screen.queryByText(/saved answer/)).toBeNull());
+  expect(question().value).toBe("Something new");
+});
+
+test("a stopped or failed check leaves the question in the form", async () => {
+  const { user } = await savedAnswer();
+  await user.click(checkAgain());
+  await user.click(screen.getByRole("button", { name: "Stop" }));
+  expect(question().value).toBe("Which renew?");
+  cleanup();
+  const again = await savedAnswer();
+  await again.user.click(checkAgain());
+  send("error", { message: "The server went away." });
+  expect(await screen.findByText(/still below/)).toBeTruthy();
   expect(question().value).toBe("Which renew?");
 });
 

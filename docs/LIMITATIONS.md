@@ -302,4 +302,5 @@ and [the full parse summary](../reports/parse/summary.md). No test-split evaluat
 - **The A1 and A2 result files name only the G0.2 config hash.** Later runs also record the agent config hash. The git SHA identifies the earlier ones.
 - **Uploads are less certain than the evaluated corpus.** The parser was tuned on 20 contracts, and no accuracy has been measured on other documents. Scanned PDFs are refused because there is no OCR.
 - **Privacy.** The text of an upload is sent to OpenAI when a question needs it. Agent tracing is off for uploads.
+- **Saved answers stay on this machine, but they are not encrypted.** `data/answer_cache.sqlite` keeps answers with their quotes, including quotes from uploads, and the searches behind them, which may repeat words from the question. The question itself is not stored. Delete the file to clear it. A repeat also returns the same mistake if the saved answer was wrong, until "Check again" replaces it.
 - **Local use only.** There is no sign-in. The server accepts localhost only.

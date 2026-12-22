@@ -58,7 +58,7 @@ class Verifier:
         self, provider: LLMProvider, system_prompt: str | None = None, max_tokens: int = 400
     ) -> None:
         self._provider = provider
-        self._system = system_prompt or PROMPT.read_text(encoding="utf-8")
+        self.system_prompt = system_prompt or PROMPT.read_text(encoding="utf-8")
         self._max_tokens = max_tokens
 
     def check(
@@ -75,7 +75,7 @@ class Verifier:
             f"<proposed_answer>\n{json.dumps(shown, ensure_ascii=False)}\n</proposed_answer>"
         )
         result = self._provider.generate_structured(
-            self._system, prompt, verdict_schema(clause_ids), self._max_tokens
+            self.system_prompt, prompt, verdict_schema(clause_ids), self._max_tokens
         )
         data = result.data
         if data is None or data.get("issue") not in ISSUES:
