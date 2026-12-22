@@ -56,7 +56,7 @@ class AgentConfig:
 @dataclass
 class Research:
     answer: dict[str, Any] | None  # None when the agent never submitted a valid answer
-    stopped: str  # submitted | max_turns | budget | error
+    stopped: str  # submitted | max_turns | budget | error | api_error
     turns: int
     cost_usd: float
 
@@ -269,7 +269,10 @@ class Researcher:
             stopped = "max_turns"
         except BudgetExceeded:
             stopped = "budget"
-        except (AgentsException, OpenAIError) as err:
+        except OpenAIError as err:
+            log.warning("agent run failed: %s", type(err).__name__)
+            stopped = "api_error"
+        except AgentsException as err:
             log.warning("agent run failed: %s", type(err).__name__)
             stopped = "error"
         finally:

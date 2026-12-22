@@ -42,6 +42,8 @@ class Outcome:
     agent_verdict: Verdict | None = None
     research: Research | None = None
     clause_ids_seen: list[str] = field(default_factory=list)
+    # The API failed or the money ran out, so this says nothing about answer quality.
+    interrupted: bool = False
 
     @property
     def escalated(self) -> bool:
@@ -77,7 +79,7 @@ class AdaptiveAnswerer:
                 verdict = await self._verify(question, first, toolbox.units, emit)
             except (VerifierError, BudgetExceeded, OpenAIError) as err:
                 log.warning("verifier unavailable: %s", type(err).__name__)
-                return Outcome(first, "unverified")
+                return Outcome(first, "unverified", interrupted=_outage(err))
             if verdict.accepted:
                 return Outcome(first, "accepted", verdict)
         why = verdict.issue if verdict else "the first attempt found no answer"
@@ -102,10 +104,12 @@ class AdaptiveAnswerer:
             return Outcome(final, path, None, verdict, result, seen)
 
         if result.answer is None:
-            return outcome(
+            stopped = outcome(
                 abstention("The research agent stopped before it found a checked answer."),
                 "agent_stopped",
             )
+            stopped.interrupted = result.stopped == "api_error"
+            return stopped
         if result.answer["status"] == ABSTAIN:
             return outcome(result.answer, "agent_abstained")
         try:
@@ -114,9 +118,11 @@ class AdaptiveAnswerer:
             )
         except (VerifierError, BudgetExceeded, OpenAIError) as err:
             log.warning("verifier unavailable: %s", type(err).__name__)
-            return outcome(
+            unchecked = outcome(
                 abstention("The researched answer could not be verified."), "agent_rejected"
             )
+            unchecked.interrupted = _outage(err)
+            return unchecked
         if not verdict.accepted:
             return outcome(
                 abstention("The researched answer did not pass verification."),
@@ -148,6 +154,10 @@ class AdaptiveAnswerer:
         verdict = await asyncio.to_thread(self._verifier.check, question, answer, units)
         emit(StepEvent("verify", "Checking the answer against all the evidence", verdict.as_dict()))
         return verdict
+
+
+def _outage(err: Exception) -> bool:
+    return not isinstance(err, VerifierError)
 
 
 def _cited_first(toolbox: ContractToolbox, answer: dict[str, Any]) -> list[EvidenceUnit]:

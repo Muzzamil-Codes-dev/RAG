@@ -253,6 +253,7 @@ class QuestionAnswerer:
                 "agent_verdict": outcome.agent_verdict and outcome.agent_verdict.as_dict(),
                 "agent_turns": research.turns if research else 0,
                 "agent_stopped": research.stopped if research else None,
+                "interrupted": outcome.interrupted,
             },
         }
         if outcome.escalated:
