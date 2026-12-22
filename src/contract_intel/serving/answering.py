@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any, Literal, NotRequired, TypedDict
 
 from contract_intel.agent.adaptive import ABSTAIN, Outcome
@@ -49,6 +49,14 @@ class State(TypedDict):
     steps: NotRequired[list[dict[str, Any]]]
 
 
+# Told about a first answer that is about to be checked, so it can be shown as unchecked.
+OnFirst = Callable[[State], None]
+
+
+def no_one(_: State) -> None:
+    """The default listener."""
+
+
 class _Clock:
     def __init__(self) -> None:
         self.ms: dict[str, float] = {}
@@ -78,6 +86,7 @@ class QuestionAnswerer:
         contract_ids: Sequence[str],
         mode: Mode | None = None,
         emit: Emit = ignore,
+        on_first: OnFirst = no_one,
     ) -> State:
         """`mode` defaults to adaptive when an agent is configured."""
         steps: list[dict[str, Any]] = []
@@ -93,7 +102,7 @@ class QuestionAnswerer:
         if route_for(contract_ids) == "portfolio":
             state = await self._portfolio(question, record)
         else:
-            state = await self._verified(question, contract_ids, record)
+            state = await self._verified(question, contract_ids, record, on_first)
         return {**state, "mode": "adaptive", "steps": steps}
 
     # Named contracts
@@ -155,9 +164,13 @@ class QuestionAnswerer:
         }
         return state, bundle
 
-    async def _verified(self, question: str, contract_ids: Sequence[str], emit: Emit) -> State:
+    async def _verified(
+        self, question: str, contract_ids: Sequence[str], emit: Emit, on_first: OnFirst
+    ) -> State:
         assert self._s.adaptive is not None
         state, bundle = await asyncio.to_thread(self._first_answer, question, contract_ids, emit)
+        if state["final"]["status"] != ABSTAIN:
+            on_first(state)
         toolbox = self._toolbox(contract_ids)
         toolbox.show(bundle.units)
         start = time.perf_counter()

@@ -27,15 +27,16 @@ test("events survive being cut anywhere, even inside a character", async () => {
   }
 });
 
-test("ask reports steps, then resolves with the answer", async () => {
-  reply('event: step\ndata: {"kind":"plan"}\n\nevent: answer\ndata: {"answer":"yes"}\n\n');
+test("ask reports steps and the first answer, then resolves with the answer", async () => {
+  reply('event: step\ndata: {"kind":"plan"}\n\nevent: first_answer\ndata: {"answer":"maybe"}\n\nevent: answer\ndata: {"answer":"yes"}\n\n');
   const steps: unknown[] = [];
-  const answer = await ask(request, (s) => steps.push(s), new AbortController().signal);
-  expect([steps, answer]).toEqual([[{ kind: "plan" }], { answer: "yes" }]);
+  const early: unknown[] = [];
+  const answer = await ask(request, (s) => steps.push(s), (a) => early.push(a), new AbortController().signal);
+  expect([steps, early, answer]).toEqual([[{ kind: "plan" }], [{ answer: "maybe" }], { answer: "yes" }]);
 });
 
 test("an error event or a dropped connection rejects", async () => {
-  const run = () => ask(request, () => {}, new AbortController().signal);
+  const run = () => ask(request, () => {}, () => {}, new AbortController().signal);
   reply('event: error\ndata: {"message":"The spending limit was reached."}\n\n');
   await expect(run()).rejects.toThrow("spending limit");
   reply('event: step\ndata: {"kind":"plan"}\n\n');

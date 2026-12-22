@@ -1,0 +1,58 @@
+[
+  {
+    "question_id": "Q031",
+    "readable_s": 1.62,
+    "final_s": 2.74,
+    "path": "accepted",
+    "cost_usd": 0.00822
+  },
+  {
+    "question_id": "Q136",
+    "readable_s": 1.1,
+    "final_s": 1.94,
+    "path": "accepted",
+    "cost_usd": 0.008518
+  },
+  {
+    "question_id": "Q060",
+    "readable_s": 1.54,
+    "final_s": 3.07,
+    "path": "accepted",
+    "cost_usd": 0.009804
+  },
+  {
+    "question_id": "Q101",
+    "readable_s": 3.28,
+    "final_s": 4.54,
+    "path": "accepted",
+    "cost_usd": 0.010222
+  },
+  {
+    "question_id": "Q036",
+    "readable_s": 1.24,
+    "final_s": 2.42,
+    "path": "accepted",
+    "cost_usd": 0.011078
+  },
+  {
+    "question_id": "Q107",
+    "readable_s": 3.21,
+    "final_s": 4.44,
+    "path": "accepted",
+    "cost_usd": 0.017
+  },
+  {
+    "question_id": "Q032",
+    "readable_s": 1.02,
+    "final_s": 2.1,
+    "path": "accepted",
+    "cost_usd": 0.010934
+  },
+  {
+    "question_id": "Q074",
+    "readable_s": 2.68,
+    "final_s": 3.81,
+    "path": "accepted",
+    "cost_usd": 0.017826
+  }
+]

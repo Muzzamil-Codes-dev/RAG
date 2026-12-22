@@ -1,4 +1,4 @@
-import type { Answer, Clause, Contract, Evaluation, Health, Highlight, Step } from "./types";
+import type { Answer, Clause, Contract, Evaluation, FirstAnswer, Health, Highlight, Step } from "./types";
 
 export type Mode = "adaptive" | "baseline";
 
@@ -71,10 +71,14 @@ export async function makeSummary(file: File): Promise<WordFile> {
   };
 }
 
-/** Ask a question, reporting each step as it happens. Resolves with the answer. */
+/**
+ * Ask a question, reporting each step as it happens. `onFirst` gets an answer that is still
+ * being checked. Resolves with the final answer.
+ */
 export async function ask(
   request: { question: string; contract_ids: string[]; mode: Mode },
   onStep: (step: Step) => void,
+  onFirst: (answer: FirstAnswer) => void,
   signal: AbortSignal,
 ): Promise<Answer> {
   const response = await fetch("/ask/stream", {
@@ -86,6 +90,7 @@ export async function ask(
   if (!response.ok || !response.body) throw new Error(await problem(response));
   for await (const { event, data } of readEvents(response.body)) {
     if (event === "step") onStep(data as Step);
+    else if (event === "first_answer") onFirst(data as FirstAnswer);
     else if (event === "answer") return data as Answer;
     else if (event === "error") throw new Error((data as { message: string }).message);
   }

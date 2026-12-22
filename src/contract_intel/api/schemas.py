@@ -51,6 +51,13 @@ class Verification(BaseModel):
     agent_stopped: str | None
 
 
+class FirstAnswer(Answer):
+    """An answer that passed the quote and number checks but not yet the verifier."""
+
+    route: Literal["single", "comparison", "portfolio"]
+    clause_headings: dict[str, str]
+
+
 class AskResponse(Answer):
     request_id: str
     route: Literal["single", "comparison", "portfolio"]

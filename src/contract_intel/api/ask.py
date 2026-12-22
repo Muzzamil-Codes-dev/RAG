@@ -1,4 +1,7 @@
-"""POST /ask returns the answer; POST /ask/stream sends each step first, then the answer."""
+"""POST /ask returns the answer; POST /ask/stream sends each step first, then the answer.
+
+The stream also sends the first answer while the verifier is still reading it. The page marks
+it as unchecked and takes it back if the verifier objects."""
 
 from __future__ import annotations
 
@@ -22,12 +25,13 @@ from contract_intel.api.request_log import categories, log_request, request_reco
 from contract_intel.api.schemas import (
     AskRequest,
     AskResponse,
+    FirstAnswer,
     PortfolioInfo,
     Validation,
     Verification,
 )
 from contract_intel.providers.base import ProviderError
-from contract_intel.serving.answering import QuestionAnswerer, State
+from contract_intel.serving.answering import OnFirst, QuestionAnswerer, State, no_one
 from contract_intel.serving.routing import route_for
 from contract_intel.serving.services import Services
 
@@ -49,7 +53,8 @@ async def ask(req: AskRequest, services: ServicesDep, answerer: AnswererDep) -> 
 async def ask_stream(
     req: AskRequest, services: ServicesDep, answerer: AnswererDep
 ) -> StreamingResponse:
-    """Server-sent events: `step` for each step, then exactly one `answer` or `error`."""
+    """Server-sent events: `step` for each step, at most one `first_answer` (not checked yet),
+    then exactly one `answer` or `error`."""
     _check_contracts(req, services)
     loop = asyncio.get_running_loop()
     queue: asyncio.Queue[tuple[str, dict[str, Any]]] = asyncio.Queue()
@@ -57,9 +62,15 @@ async def ask_stream(
     def emit(event: StepEvent) -> None:  # called from worker threads as well as the loop
         loop.call_soon_threadsafe(queue.put_nowait, ("step", event.as_dict()))
 
+    def on_first(state: State) -> None:
+        early = FirstAnswer(
+            **state["final"], route=state["route"], clause_headings=state["clause_headings"]
+        )
+        loop.call_soon_threadsafe(queue.put_nowait, ("first_answer", early.model_dump()))
+
     async def work() -> None:
         try:
-            response = await _answer(req, services, answerer, emit)
+            response = await _answer(req, services, answerer, emit, on_first)
             result = ("answer", response.model_dump())
         except Exception as err:  # the client must always get a last event
             log.exception("ask stream failed")
@@ -73,7 +84,7 @@ async def ask_stream(
             while True:
                 name, data = await queue.get()
                 yield f"event: {name}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
-                if name != "step":
+                if name in ("answer", "error"):
                     return
         finally:
             # The reader left, so nothing new starts. A first answer already being written in
@@ -96,11 +107,15 @@ def _check_contracts(req: AskRequest, services: Services) -> None:
 
 
 async def _answer(
-    req: AskRequest, services: Services, answerer: QuestionAnswerer, emit: Emit = ignore
+    req: AskRequest,
+    services: Services,
+    answerer: QuestionAnswerer,
+    emit: Emit = ignore,
+    on_first: OnFirst = no_one,
 ) -> AskResponse:
     request_id = uuid.uuid4().hex
     start = time.perf_counter()
-    state = await answerer.answer(req.question, list(req.contract_ids), req.mode, emit)
+    state = await answerer.answer(req.question, list(req.contract_ids), req.mode, emit, on_first)
     latency = round((time.perf_counter() - start) * 1000, 1)
     validation = validation_summary(state)
     final = state["final"]

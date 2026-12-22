@@ -66,15 +66,19 @@ export interface Portfolio {
   }[];
 }
 
-export interface Answer {
+/** An answer whose quotes and numbers match, sent before the second check has finished. */
+export interface FirstAnswer {
   status: Status;
   answer: string;
   claims: Claim[];
   missing_information: string;
   route: "single" | "comparison" | "portfolio";
+  clause_headings: Record<string, string>;
+}
+
+export interface Answer extends FirstAnswer {
   portfolio: Portfolio | null;
   closest_clauses: string[];
-  clause_headings: Record<string, string>;
   latency_ms: number;
   cost_usd: number;
   mode: "baseline" | "adaptive";

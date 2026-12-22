@@ -105,6 +105,8 @@ async def run_question(
         "grade": before["grade"],
         "grade_reason": before["grade_reason"],
         "cost_usd": state["cost_usd"],
+        # The first answer is replayed here, so only verify_research is a real time.
+        "node_latency_ms": state["node_latency_ms"],
         "grader_cost_usd": 0.0,
     }
     if needs_grading(before["final"], final):

@@ -80,6 +80,31 @@ def test_the_stream_sends_every_step_and_then_the_answer() -> None:
     assert [s["kind"] for s in got[-1][1]["steps"]] == kinds
 
 
+def test_a_first_answer_is_sent_before_it_is_checked() -> None:
+    with client(scripted(READ, submit(NOTICE)), [verdict("wrong_clause"), verdict()], PAYMENT) as c:
+        got = events(c.post("/ask/stream", json={**ASK, "question": "Invoices payable?"}).text)
+    order = [data["kind"] if name == "step" else name for name, data in got]
+    assert order[:4] == ["retrieve", "generate", "first_answer", "verify"]
+    assert order.count("first_answer") == 1 and order[-1] == "answer"
+    early = got[2][1]
+    assert early["answer"] == PAYMENT["answer"] and early["route"] == "single"
+    assert "C001:2" in early["clause_headings"]
+    assert got[-1][1]["answer"] == NOTICE["answer"]
+    assert PAYMENT["answer"] not in json.dumps(got[-1][1]["steps"])
+
+
+def test_nothing_is_sent_early_when_there_is_nothing_to_check() -> None:
+    plan = {"fits": False, "filters": [], "show": [], "show_rest": []}
+    for first, ask, verdicts in (
+        (NO_ANSWER, ASK, [verdict()]),
+        (PAYMENT, {**ASK, "question": "Invoices payable?", "mode": "baseline"}, []),
+        (plan, {**ASK, "contract_ids": []}, [verdict()]),
+    ):
+        with client(scripted(READ, submit(NOTICE)), verdicts, first) as c:
+            got = events(c.post("/ask/stream", json=ask).text)
+        assert got[-1][0] == "answer" and "first_answer" not in [name for name, _ in got]
+
+
 @pytest.mark.parametrize(
     ("failure", "status", "message"),
     [(BudgetExceeded("secret detail"), 402, "spending limit"), (KeyError("secret"), 500, "wrong")],
