@@ -117,7 +117,7 @@ def _entries(corpus: Mapping[str, Any], register: ContractRepository) -> dict[st
     }
 
 
-def _price(c: Mapping[str, Any]) -> Price:
+def price_of(c: Mapping[str, Any]) -> Price:
     return Price(c["price_in_per_mtok"], c["price_out_per_mtok"], c.get("price_cached_in_per_mtok"))
 
 
@@ -129,10 +129,10 @@ def build_adaptive(cfg: Mapping[str, Any], ledger: SpendLedger) -> AdaptiveAnswe
     from contract_intel.providers.factory import provider_from_config
 
     v, a = cfg["verifier"], cfg["agent"]
-    judge = MeteredProvider(provider_from_config(v), ledger, _price(v), "verifier")
+    judge = MeteredProvider(provider_from_config(v), ledger, price_of(v), "verifier")
     agent = AgentConfig(
         model=a["model"],
-        price=_price(a),
+        price=price_of(a),
         temperature=a.get("temperature"),
         max_turns=int(a["max_turns"]),
         max_output_tokens=int(a["max_output_tokens"]),
@@ -194,7 +194,7 @@ def load_services(
     if generator is None:
         generator = provider_from_config(gen)
         if ledger is not None:
-            generator = MeteredProvider(generator, ledger, _price(gen), "generator")
+            generator = MeteredProvider(generator, ledger, price_of(gen), "generator")
     register = open_register(register_db)
     public = frozenset(corpus)
 
