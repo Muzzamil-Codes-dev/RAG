@@ -49,13 +49,13 @@
 .picker-list [role="option"][aria-selected="true"] span { font-weight: 650; }
 .picker-empty:not(:empty) { padding: 0.75rem; }
 
-.upload { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.5rem 1rem; }
-.upload p { color: var(--ink-soft); font-size: 0.9375rem; line-height: 1.4; }
-.upload .problem { grid-column: 1 / -1; color: var(--clay); }
+.upload { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.upload p { flex: 1 1 16rem; color: var(--ink-soft); font-size: 0.9375rem; line-height: 1.4; }
+.upload .problem { flex-basis: 100%; color: var(--clay); }
 .drop-here { position: fixed; z-index: 3; inset: 1rem; display: grid; place-items: center; background: rgb(255 244 207 / 0.94); border: 3px dashed var(--leaf); border-radius: var(--round-l); font-size: 1.5rem; font-weight: 650; pointer-events: none; animation: rise 180ms ease-out; }
 
 .question { display: grid; gap: 0.375rem; }
-.question textarea { display: block; width: 100%; padding: 0.875rem 1rem; resize: vertical; font-size: 1.125rem; }
+.question textarea { display: block; field-sizing: content; max-height: 16rem; width: 100%; padding: 0.875rem 1rem; resize: vertical; font-size: 1.125rem; }
 .composer-end { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .options { flex: 1; }
 .options summary { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 3rem; padding-right: 0.5rem; color: var(--ink-soft); }
@@ -93,5 +93,4 @@
   .composer { padding: 1rem; border-radius: 1.5rem; }
   .scopes { border-radius: var(--round-m); }
   .scopes span { border-radius: var(--round-s); font-size: 1rem; }
-  .upload { grid-template-columns: 1fr; justify-items: start; }
 }
