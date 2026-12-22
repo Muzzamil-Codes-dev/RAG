@@ -13,12 +13,14 @@ from __future__ import annotations
 
 import json
 import time
+from functools import cached_property
 from typing import Any, cast
 
+import openai
 from openai.types.chat import ChatCompletionMessageParam
 from openai.types.shared_params import ResponseFormatJSONSchema
 
-from contract_intel.providers.base import StructuredResult, Usage
+from contract_intel.providers.base import ProviderError, ProviderTimeout, StructuredResult, Usage
 
 
 class OpenAIProvider:
@@ -32,14 +34,17 @@ class OpenAIProvider:
         reasoning_effort: str | None = None,
         timeout_s: float = 120.0,
     ) -> None:
-        import openai
-
         self.model = model
         self.temperature = temperature
         self.seed = seed
         self.reasoning_effort = reasoning_effort
         self._price = (price_in_per_mtok, price_out_per_mtok)
-        self._client = openai.OpenAI(timeout=timeout_s, max_retries=3)
+        self._timeout_s = timeout_s
+
+    @cached_property
+    def _client(self) -> openai.OpenAI:
+        """Built on first use, so contracts can be browsed without an API key."""
+        return openai.OpenAI(timeout=self._timeout_s, max_retries=3)
 
     def _sampling(self) -> dict[str, Any]:
         params = {
@@ -64,13 +69,18 @@ class OpenAIProvider:
             {"role": "user", "content": prompt},
         ]
         start = time.perf_counter()
-        response = self._client.chat.completions.create(
-            model=self.model,
-            messages=messages,
-            response_format=response_format,
-            max_completion_tokens=max_tokens,
-            **self._sampling(),
-        )
+        try:
+            response = self._client.chat.completions.create(
+                model=self.model,
+                messages=messages,
+                response_format=response_format,
+                max_completion_tokens=max_tokens,
+                **self._sampling(),
+            )
+        except openai.APITimeoutError as err:
+            raise ProviderTimeout(type(err).__name__) from err
+        except openai.OpenAIError as err:
+            raise ProviderError(type(err).__name__) from err
         latency = (time.perf_counter() - start) * 1000
         choice = response.choices[0]
         text = choice.message.content or ""

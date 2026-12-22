@@ -4,7 +4,9 @@ Ask a question about a contract and get an answer that cites the exact supportin
 
 ## 1. What it is
 
-A retrieval-augmented question-answering service over 25 real commercial contracts (CUAD v1: supply, maintenance, service and outsourcing agreements, native PDFs). You select one contract, two contracts to compare, or none for a portfolio question. Single and comparison questions are answered from retrieved clauses. The model can only cite clauses it was shown, and deterministic checks confirm that every quote and number is really in the cited clause. Portfolio questions ("which contracts renew automatically?") are answered by SQL over an extracted contract register, never by top-k retrieval. When the evidence does not answer the question, the system abstains and returns the closest clauses instead of guessing.
+A retrieval-augmented question-answering service over 25 real commercial contracts (CUAD v1: supply, maintenance, service and outsourcing agreements, native PDFs). You select one contract, two contracts to compare, or none for a portfolio question. Single and comparison questions are answered from retrieved clauses. The model can only cite clauses it was shown, and deterministic checks confirm that every quote and number is really in the cited clause. Portfolio questions ("which contracts renew automatically?") are answered by SQL over an extracted contract register. When the evidence does not answer the question, the system abstains and returns the closest clauses instead of guessing.
+
+On top of that evaluated pipeline sits an agent that is used only when it is needed. A verifier checks each first answer against all the evidence. If it objects, or if there was no answer, a research agent (OpenAI Agents SDK) searches further, and its answer has to pass the same checks. The web app shows every step as it happens and highlights the cited words on the contract page. The same tools are available to other programs over MCP.
 
 **Real dev example** (Q138, contract C009, graded correct):
 
@@ -17,6 +19,10 @@ A retrieval-augmented question-answering service over 25 real commercial contrac
 Source: `evaluation/results/G0.2_dev/per_question.jsonl` (Q138).
 
 ## 2. Results
+
+**The agent is promising, not proven.** On the same 90 dev questions it turned 4 wrong answers into correct ones and broke none: 81 correct against 77, the same in two runs (p = 0.125). That is below this repo's bar of p < 0.05, and the score is optimistic, because the agent was improved after reading its first failures on these questions (`reports/A1_summary.md`, `reports/A2_summary.md`).
+
+The table below is the pipeline without the agent (G0.2). The test split was used once, before the agent existed, and is not run again.
 
 **Dev held up on unseen contracts; test ran once on a frozen split.**
 
@@ -42,28 +48,33 @@ Source: `reports/FINAL_test_results.md` (dev column: `R3b_dev_p210` and `G0.2_de
 
 ```mermaid
 flowchart LR
-    A[POST /ask<br/>question + contract_ids] --> B{Deterministic routing<br/>by number of IDs}
-    B -- "1: single" --> C[Hybrid retrieval<br/>dense + BM25, min-max fusion<br/>top 5 clause units]
-    B -- "2: comparison" --> C2[Hybrid retrieval<br/>top 5 per contract]
-    B -- "0: portfolio" --> P[LLM maps question to<br/>a fixed query template]
-    P -- fits --> S[SQL over contract_register]
-    P -- does not fit --> X[insufficient_evidence]
-    C --> G[Generate<br/>strict JSON schema,<br/>citations limited to evidence IDs]
-    C2 --> G
-    G --> V{Deterministic validation}
-    V -- pass --> R[Response: status, answer,<br/>claims with clause citations]
-    V -- fail --> T[One retry with the failure list]
-    T --> V2{Validate again}
-    V2 -- pass --> R
-    V2 -- fail --> AB[Abstain, return 3 closest clauses]
+    A[Question +<br/>contract IDs] --> B{How many IDs?}
+    B -- "1 or 2" --> C[Hybrid retrieval<br/>top 5 clause units<br/>per contract]
+    C --> G[First answer: G0.2<br/>generate, check quotes<br/>and numbers, retry once]
+    G -- answered --> V{Verifier<br/>sees all evidence}
+    V -- accepts --> R[Answer with<br/>clause citations]
+    V -- objects --> AG
+    G -- no answer --> AG[Research agent<br/>max 6 turns, $0.05]
+    AG -- "answer that passes the<br/>quote and number checks" --> V2{Verifier again}
+    V2 -- accepts --> R
+    V2 -- objects --> X[Abstain]
+    AG -- "no answer, or limit reached" --> X
+    B -- "0" --> P[Model writes a<br/>query plan]
+    P -- fits --> S[SQL over the<br/>contract register]
     S --> R
+    P -- "does not fit" --> AG
 ```
+
+- **Verifier.** One call that sees every retrieved clause, not only the cited ones. That is the difference from the entailment judge that failed its bar (G0.3), which could not notice that a neighbouring clause answers better.
+- **Research agent.** It can search again (without repeats), read a clause in full, look up definitions and follow "subject to Section 12" references. Its only way out is `submit_answer`, which runs the same deterministic quote and number checks as the first answer and returns the failures for it to fix. An answer the verifier rejects is never shown.
+- **Limits.** The tools refuse any contract outside the request, so scope does not depend on the prompt. Each question has a turn limit and a cost limit, and the last affordable turn offers only `submit_answer`, so the agent has to conclude. A ledger on disk refuses any call whose worst case would pass the total limit (`experiments/configs/A2.yaml`).
+- **Portfolio plans.** Up to three AND conditions, plus values to show for the matches and for the rest. This handles "which are governed by Delaware law, and what governs the others?", which the single template refused.
 
 - **Routing.** It is decided from the request, never by an LLM. One contract ID means single, two means comparison, none means portfolio. Contract IDs only ever come from the request, and unknown or hold-out IDs get a 422.
 - **Ingestion** (offline). PyMuPDF text, then header/footer removal, then a clause tree built from the numbering. Every clause has a stable ID such as `C019:9.1`. The unit that is retrieved is not necessarily the unit that is cited: citations always point at a real clause node.
 - **Retrieval (R3b).**
   - One unit per clause, prefixed with its heading path. Units under 40 tokens are merged and units over 500 are split.
-  - Dense search uses bge-base-en-v1.5 with exact FAISS. Sparse search is BM25 with a contract-aware tokeniser that keeps `14.2`, `£500,000` and `thirty (30)` intact.
+  - Dense search uses bge-base-en-v1.5 with exact inner product in numpy. Sparse search is BM25 with a contract-aware tokeniser that keeps `14.2`, `£500,000` and `thirty (30)` intact.
   - The two are combined by weighted min-max fusion (0.5 / 0.5), with no reranker.
 - **Generation (G0.2).** gpt-4.1-2025-04-14 at temperature 0 with a fixed seed. It returns a strict JSON schema whose `clause_id` field is an enum of the evidence IDs, so the model cannot cite a clause it was not shown.
 - **Validation,** in order:
@@ -74,8 +85,8 @@ flowchart LR
   5. The status is consistent.
   6. The absence rule: "not stated" is only allowed through the insufficient_evidence status.
 - **Retry and abstain.** One retry with the list of failures, then abstention with the 3 closest clauses. There is no retrieval-score threshold, because fused scores do not separate answerable from unanswerable questions (`reports/R4_summary.md`).
-- **Portfolio.** A fixed template `{field, operator, value}`, with operators equals, contains, is_none, is_unknown and list, is run as SQL over a 7-field register. Each register value carries its source clause and a verbatim quote.
-- **Serving.** LangGraph routes behind FastAPI `/ask` and `/health`. Every response carries the git SHA, config hash, index version and model IDs. Logs are JSON with IDs, scores and latency, never question or clause text.
+- **Register.** Portfolio plans use a fixed set of operators (equals, contains, is_none, is_unknown, list) and run as parameterised SQL over a 7-field register. Each register value carries its source clause and a verbatim quote.
+- **Serving.** FastAPI. `/ask/stream` sends each step as a server-sent event; `/ask` returns the answer at once. Every response carries the git SHA, config hash, index version and model IDs. Logs are JSON with IDs, scores and latency, never question or clause text.
 
 ## 4. How it was built
 
@@ -109,7 +120,8 @@ R3b was kept under a retention rule refined after seeing R2/R3: a significant ga
 - **Entailment judge (G0.3).** It sees only the cited clauses, so it cannot catch an answer that cites the wrong clause, which is the dangerous failure class here. It failed its own pre-set bar (`reports/G0_summary.md`). The code is kept, disabled.
 - **G1 parent context and G2 definition expansion.** Retrieval is near ceiling within a contract (R@10 0.963 on dev), and remaining errors are mostly citation selection and retrieval misses, not missing context. They were descoped before being built.
 - **Clause-type classification.** It was designed but is not needed by any evaluated path.
-- **UI beyond a demo.** A minimal Streamlit demo talks to the API over HTTP. Priorities were retrieval quality, clause grounding, citation correctness and abstention, in that order.
+- **LangGraph.** It was used for three fixed routes and a call. Plain functions do the same with less code, and the replay check still gives 90 of 90 identical answers.
+- **An agent for every question.** 77 of 90 first answers are already correct on dev. Sending all of them through an agent would add cost, latency and new ways to be wrong.
 
 ## 6. Evaluation method
 
@@ -132,75 +144,67 @@ R3b was kept under a retention rule refined after seeing R2/R3: a significant ga
   - Q125 (test, absent): the contract does not state the second-year fee. The absence rule caught the first attempt. On retry the model cited the fee clause itself and answered with the mechanism (first-year fee plus an unstated cost increase) as partially_answered. It is the only test question where the system answered instead of abstaining.
   - Source: `docs/LIMITATIONS.md` §11.
 - **Retrieval-miss abstentions.** On test, all 3 false abstentions (Q017, Q092, Q096) had the gold clause at rank 8 or 9. The generator correctly refused to answer from evidence that did not contain the answer. That is a safe failure, and the same pattern as dev Q053, Q098 and Q127. Source: `reports/FINAL_test_results.md`.
-- **Portfolio template mapper.** "Which are governed by Delaware law, and what law governs the others?" (Q153 dev, Q134 test) is refused. The mapper picks the right template, then sets `fits: false` because of its "one condition only" rule. The register itself answers Q153 correctly (20/20 by SQL). It was not fixed, because the only fix is a rule written for one question shape. Source: `docs/LIMITATIONS.md` §8, §12.
+- **Portfolio template mapper (baseline).** "Which are governed by Delaware law, and what law governs the others?" (Q153 dev, Q134 test) is refused. The mapper picks the right template, then sets `fits: false` because of its "one condition only" rule. The register itself answers Q153 correctly (20/20 by SQL). Query plans now express it, but Q153 shaped that design, so answering it is a regression check and not evidence of generalisation. Source: `docs/LIMITATIONS.md` §8, §12.
 - **Small absent set.** Test abstention rests on 3 absent questions and is indicative only. There are 13 on dev.
 - **Small data overall.** 25 contracts, and 51 generated test questions; one question moves test correctness by 2 points. Negation and comparison are thin, and there are 3 dev portfolio questions. Source: `docs/LIMITATIONS.md` §9.
 
 ## 8. Run it
 
-Prerequisites: Python 3.12+, [uv](https://docs.astral.sh/uv/), the prepared `data/` folder (contracts, parses, SQLite register; not in git), and an OpenAI key.
+You need Python 3.12 or 3.13, [uv](https://docs.astral.sh/uv/) and Node 22 or later. An OpenAI key is needed to ask questions, not to browse contracts.
+
+Prepare the data once. It is built from public CUAD and is not in git:
 
 ```bash
-uv sync --group demo
-echo "OPENAI_API_KEY=sk-..." > .env
+uv sync
+bash scripts/fetch_cuad.sh
+uv run python scripts/copy_contracts.py
+uv run python scripts/ingest.py --set main
+uv run python scripts/restore_register.py
 ```
 
-`.env` is gitignored. Start the API on its own:
-
-```bash
-uv run uvicorn contract_intel.api.app:app --port 8000
-```
-
-Or start the API and the Streamlit demo together (API on :8000, demo on http://localhost:8501):
+Put `OPENAI_API_KEY=...` in `.env` (gitignored), then start the app on http://localhost:8000:
 
 ```bash
 bash scripts/run_demo.sh
 ```
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/run_demo.ps1
-```
+You can upload your own PDF contract (native text, up to 20 MB and 200 pages). It stays in `data/uploads`, and its clauses are sent to OpenAI when you ask about it. It is not added to the register or to portfolio questions. The app has no sign-in and answers only to localhost.
 
-Swagger is at http://localhost:8000/docs. `GET /health` reports versions, index and register status.
-
-Single contract:
-
-```bash
-curl -s localhost:8000/ask -H "Content-Type: application/json" -d '{"question": "How much notice does a party need to give to stop the XIMAGE maintenance agreement from auto-renewing?", "contract_ids": ["C009"]}'
-```
-
-Comparison:
+**API.** Swagger is at http://localhost:8000/docs. `"mode": "baseline"` gives the first answer only.
 
 ```bash
 curl -s localhost:8000/ask -H "Content-Type: application/json" -d '{"question": "How is the liability limit measured in C014 versus C017?", "contract_ids": ["C014", "C017"]}'
 ```
 
-Portfolio:
+**MCP.** The contract tools for Claude Desktop, an IDE or another agent, over stdio. No API key needed:
 
 ```bash
-curl -s localhost:8000/ask -H "Content-Type: application/json" -d '{"question": "Which of the contracts renew automatically at the end of their term?", "contract_ids": []}'
+uv run python -m contract_intel.mcp_server
+# from a client that starts it in another folder:
+uv --directory /path/to/this/repo run python -m contract_intel.mcp_server
 ```
 
-The server loads only the 20 dev contracts, so hold-out IDs return 422. Without `data/` or a key, `/health` reports `degraded` and `/ask` returns 503.
+**Score the agent.** Dev only. It resumes where it stopped and stops before the spending limit. Run one paid process at a time, because reservations are not shared between processes:
 
-Tests and checks:
+```bash
+uv run python scripts/agent_eval.py
+```
+
+**Tests.** No network and no key: the agent runs against scripted models.
 
 ```bash
 uv run pytest
+cd web && npm test
 ```
 
-**Docker.** A `Dockerfile` and `docker-compose.yml` are provided. The image holds code and configs only; `data/` and the Hugging Face cache are mounted. The CI workflow (`.github/workflows/ci.yml`) builds the image and smoke-tests `/health`, alongside ruff, mypy, unit and mocked integration tests, and a retrieval eval against `metrics/baseline.json`. A local Docker build is optional:
-
-```bash
-docker compose up -d
-```
+**Docker.** `docker compose up -d` serves the same app, with `data/` and the Hugging Face cache mounted. CI builds the image and smoke-tests it.
 
 ## 9. Mapping to AWS (design only, not deployed)
 
 | Component | Here | On AWS |
 |-|-|-|
 | LLM | OpenAI behind a provider interface (an Anthropic provider also exists) | A Bedrock provider behind the same interface, re-evaluated on dev before use; schema and validation unchanged |
-| Vector + keyword search | FAISS (exact) + rank_bm25 in process | OpenSearch (k-NN + BM25 in one engine) or Postgres with pgvector plus full-text search |
+| Vector + keyword search | Exact numpy search + rank_bm25 in process | OpenSearch (k-NN + BM25 in one engine) or Postgres with pgvector plus full-text search |
 | Register and clause store | SQLite | RDS Postgres |
 | API | FastAPI (uvicorn) | ECS on Fargate behind an ALB, same container image |
 | Embeddings | Local bge-base, pinned | Same model in the container, or a SageMaker endpoint |
@@ -210,23 +214,23 @@ docker compose up -d
 
 ## 10. What I'd do next
 
-1. **Citation selection for wrong-source answers** (Q010, Q107, Q125). Benchmark offline a judge that sees all evidence units, not only the cited ones. Also benchmark a stricter rule for questions that ask for a value, so the answer must state the value or abstain rather than describe a mechanism. Each would be tested on dev against a bar set in advance.
-2. **Retrieval for rank 6 to 10 misses** (Q017, Q092, Q096 on test; Q053, Q098, Q127 on dev). These are safe abstentions today but cost answers. Try passing more units to the generator at a fixed token budget, or deterministic query normalisation, judged on dev with the same paired tests.
-3. **Portfolio question decomposition.** Split "subset and the rest" questions (Q153, Q134) into a filter plus a `list` of the remainder, instead of one template that must fit both parts. Add more dev portfolio questions first so the change can be measured on more than one question shape.
+1. **A stricter verifier.** It catches only 1 of 8 flawed first answers. Benchmark it offline on the stored answers first, against a bar set in advance.
+2. **New dev questions.** The current ones shaped the agent, so they can no longer confirm it.
+3. **More portfolio questions.** Query plans were designed around one question shape, and there are only 3 dev questions.
 
 ## 11. Repo map
 
 | Path | What is in it |
 |-|-|
-| `src/contract_intel/` | The system: `ingestion` (parser), `retrieval`, `generation`, `validation`, `providers`, `storage`, `graph` (LangGraph routes), `api` (FastAPI), `evaluation` |
-| `frontend/` | Streamlit demo (HTTP only, dev contracts only) |
-| `experiments/configs/` | One YAML per experiment rung (R0 to R4b, G0 to G0.3, registers) |
+| `src/contract_intel/` | The system: `ingestion` (parser), `retrieval`, `generation`, `validation`, `agent` (verifier, researcher, tools, budget), `serving` (routing and answering), `documents` (uploads, pages, highlights), `api` (FastAPI), `mcp_server.py`, `providers`, `storage`, `evaluation` |
+| `web/` | React and TypeScript app |
+| `experiments/configs/` | One YAML per experiment rung (R0 to R4b, G0 to G0.3, A1 and A2, registers) |
 | `evaluation/gold/` | Gold questions, the test freeze record and hash |
 | `evaluation/results/` | Run outputs, including `final_v1/` (the one test run) |
 | `reports/` | Written results: `FINAL_test_results.md`, ladder summaries, audits, grading |
 | `docs/` | `PROJECT_WALKTHROUGH.md` (how and why, step by step), `LIMITATIONS.md` |
 | `scripts/` | Ingest, eval, final-run, baseline-check and demo scripts |
-| `tests/` | Unit (parser golden tests), integration (mocked LLM), frontend helper tests |
+| `tests/` | Unit (parser golden tests), integration (scripted models, no network) |
 | `metrics/baseline.json` | Retrieval baseline that CI compares against |
 | `CLAUDE.md` | Working summary and standing rules for this repo |
 

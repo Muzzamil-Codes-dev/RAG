@@ -18,7 +18,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from contract_intel.domain.models import Clause
-from contract_intel.evaluation.gold import normalise_for_match
+from contract_intel.domain.text import normalise_for_match
 from contract_intel.providers.base import LLMProvider
 from contract_intel.validation.answer_checks import numbers_in, strip_references
 

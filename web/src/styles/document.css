@@ -1,0 +1,24 @@
+.document { position: sticky; top: 1rem; display: flex; flex-direction: column; align-self: start; height: calc(100dvh - 6.5rem); overflow: hidden; background: var(--desk-deep); border-radius: var(--round-l); animation: rise var(--settle); scroll-margin-top: 0.5rem; }
+.document header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1.5rem; padding: 1rem 1.25rem 1rem 1.5rem; }
+.document header > div:first-child { flex: 1 1 14rem; min-width: 0; }
+.document h2 { font-size: 1.0625rem; overflow-wrap: anywhere; }
+.document header p { color: var(--ink-soft); font-size: 0.9375rem; }
+.document-note { margin: 0 1.25rem 1rem; padding: 0.75rem 1rem; background: var(--marker-soft); border-radius: var(--round-s); }
+.document .soft-button, .document .round-button { background: var(--paper); }
+.document .round-button:disabled { background: none; }
+.to-answer { display: none; }
+.pager { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9375rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.page-scroll { flex: 1; overflow: auto; padding: 0 1.25rem 1.25rem; }
+.page { position: relative; max-width: 54rem; margin: 0 auto; overflow: hidden; background: var(--paper); border-radius: var(--round-s); box-shadow: var(--lift-low); }
+.page[data-loading="true"] { min-height: 40rem; }
+.page img { display: block; width: 100%; height: auto; transition: opacity 240ms ease-out; }
+.page[data-loading="true"] img { opacity: 0; }
+.page mark { position: absolute; background: var(--marker); border-radius: 2px; mix-blend-mode: multiply; animation: mark 600ms ease-out backwards; }
+
+@media (max-width: 60rem) {
+  .document { position: static; height: auto; }
+  .document[aria-busy="true"] { min-height: 30rem; }
+  .page-scroll { flex: none; max-height: 80dvh; padding: 0 0.75rem 0.75rem; }
+  .to-answer { display: inline-flex; }
+}

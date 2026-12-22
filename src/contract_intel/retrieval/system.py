@@ -22,8 +22,13 @@ from contract_intel.retrieval.index import VectorIndex
 
 class RetrievalV1:
     def __init__(
-        self, corpus: dict[str, CorpusContract], cfg: dict[str, Any], cache_dir: Path
+        self,
+        corpus: dict[str, CorpusContract],
+        cfg: dict[str, Any],
+        cache_dir: Path,
+        model: SentenceTransformerEmbedder | None = None,
     ) -> None:
+        """`model` shares an embedding model that is already loaded with a second index."""
         ch, em, ret = cfg["chunking"], cfg["embedding"], cfg["retrieval"]
         if (ch["strategy"], ret["method"], ret.get("query_normalisation", "none")) != (
             "clause",
@@ -34,7 +39,7 @@ class RetrievalV1:
                 "RetrievalV1 is clause units + min-max hybrid, no rerank or normalisation"
             )
         self.cfg = cfg
-        self._model = SentenceTransformerEmbedder(
+        self._model = model or SentenceTransformerEmbedder(
             em["model"], query_prefix=em["query_prefix"], batch_size=em["batch_size"]
         )
         embedder = CachedEmbedder(self._model, cache_dir)
@@ -56,6 +61,10 @@ class RetrievalV1:
         self._bm25 = BM25Index(self.chunks)
         self._pool = int(ret["candidates"])
         self._weight = float(ret["dense_weight"])
+
+    @property
+    def model(self) -> SentenceTransformerEmbedder:
+        return self._model
 
     @property
     def model_revision(self) -> str | None:

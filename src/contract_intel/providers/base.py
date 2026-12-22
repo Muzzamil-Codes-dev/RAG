@@ -7,6 +7,15 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 
+class ProviderError(RuntimeError):
+    """The model API failed. The message names the kind of failure and nothing else, because
+    provider messages can quote the request; the original is the __cause__."""
+
+
+class ProviderTimeout(ProviderError):
+    """No reply in time. The provider may still have run the call, and may bill for it."""
+
+
 @dataclass(frozen=True)
 class Usage:
     input_tokens: int
@@ -27,6 +36,8 @@ class StructuredResult:
 
 
 class LLMProvider(Protocol):
+    """Raises ProviderError when the API fails, whichever SDK is underneath."""
+
     model: str
 
     def generate_structured(

@@ -9,7 +9,7 @@ Baseline first, measure, analyse failures, add complexity only when evaluation s
 ## Priorities (never cut retrieval quality or evaluation to save time)
 
 1. Retrieval quality  2. Exact clause grounding  3. Citation correctness  4. Safe abstention
-Cut agents, UI and extra features first.
+V1 is finished and frozen. V2 (22 Dec 2026) adds an agent and a web app on top of it: see "V2".
 
 ## Hard rules (never break)
 
@@ -142,12 +142,27 @@ Generation: answer correctness, citation precision/recall, quote validity, unsup
 - Reranker: bge-reranker-base tested (R4/R4b), not retained; ms-marco-MiniLM comparison dropped.
 - LLMs behind the provider interface (swappable to Bedrock): generator gpt-4.1-2025-04-14; grader gpt-5.5-2026-04-23; entailment judge gpt-5.4-2026-03-05 (G0.3, disabled). Temperature 0 where supported, pinned dated snapshots in evals.
 
-## LangChain / LangGraph
+## V2: adaptive agent (22 Dec 2026)
+
+Design: docs/superpowers/specs/2026-12-22-agentic-rag-design.md. Where this section and an older one disagree (LangGraph, Streamlit, FAISS), this one is right.
+
+- G0.2 is unchanged and answers first (`serving/answering.py`, `baseline`). Replay parity is still 90/90: run `uv run python evaluation/baseline_parity.py replay` after touching retrieval, generation or serving (CI runs it too, and it exits 1 on a mismatch).
+- `agent/verifier.py` sees all evidence units. `agent/researcher.py` is the OpenAI Agents SDK agent. `agent/adaptive.py` holds the rules for which answer is shown. `agent/toolbox.py` holds the tools with no framework in them; the agent and `mcp_server.py` both wrap it.
+- Contract scope is enforced in the toolbox, not in a prompt. Keep it that way.
+- Every paid call goes through `agent/budget.py`. The limit is in experiments/configs/A2.yaml and the ledger is data/spend.jsonl. Do not add a paid call that skips it. Reservations are per process, so run one paid process at a time.
+- Production code never imports `evaluation` (tests/unit/test_architecture.py). Shared text matching lives in `domain/text.py`. Provider failures are `ProviderError`; only `researcher.py`, the OpenAI adapter, catches OpenAI types.
+- Held for a measured A3, because they change the scored system: evidence units found by one search share a label in the verifier prompt (`toolbox.py`), and agent cost estimates leave out the tool schemas (about $0.002 a turn).
+- Scored on dev. A1: 79 vs 77 (reports/A1_summary.md). A2, the current config, 81 vs 77 in two identical runs, 4 gained, 0 lost, p = 0.125 (reports/A2_summary.md). Still below the retention rule, and optimistic because A2 was designed from A1 failures. The verifier is the weak part (1 of 8 flawed answers caught).
+- `scripts/agent_eval.py` runs the comparison (dev only, resumable). Commit first: it refuses a dirty tree.
+- Removed: LangGraph, Streamlit, FAISS (it crashed with torch on macOS; numpy gives identical rankings).
+- web/ is the React app, served by the API from web/dist. Uploads get IDs U001 onwards, their own index, and never enter the evaluated corpus, the register or tracing.
+
+## LangChain / LangGraph (V1)
 
 LangChain only for model wrappers, structured output, embedding interface, and the RecursiveCharacterTextSplitter and SemanticChunker baselines. Own RRF, BM25, FAISS handling and the parser. No LangSmith by default.
 LangGraph only for routing, comparison fan-out and the single retry loop. Nodes are thin; logic lives in plain tested modules.
 
-## Serving layer (built 18 Oct 2026; report reports/serving_parity.md)
+## Serving layer (V1, built 18 Oct 2026; report reports/serving_parity.md)
 
 - Routing is deterministic from the request: 1 contract = single, 2 = comparison, 0 = portfolio. More than 2, or a repeated ID, gets a 422. Never an LLM. Retrieval unit != citation unit; citations are always a real clause node.
 - LangGraph (src/contract_intel/graph, langgraph==1.2.16): route -> contract_answer | portfolio. Nodes are thin.
@@ -169,7 +184,7 @@ LangGraph only for routing, comparison fan-out and the single retry loop. Nodes 
 
 ## Repo layout
 
-src/contract_intel/{domain,ingestion,storage,retrieval,generation,validation,providers,evaluation,graph,api}, experiments/configs, evaluation/{gold,results}, metrics/baseline.json, reports/, docs/LIMITATIONS.md, tests/{unit,integration,fixtures}, scripts/, data/ (gitignored except manifest and fixtures).
+src/contract_intel/{domain,ingestion,storage,retrieval,generation,validation,providers,evaluation,agent,serving,documents,api}, web/, experiments/configs, evaluation/{gold,results}, metrics/baseline.json, reports/, docs/LIMITATIONS.md, tests/{unit,integration,fixtures}, scripts/, data/ (gitignored except manifest and fixtures).
 
 ## Logging
 
@@ -219,5 +234,5 @@ G1 parent context, G2 definition expansion, R5 alternative embedding, synthetic 
 
 ## Not in V1
 
-Summaries, risk analysis, obligations register, agents, query rewriting, fine-tuning, OCR, multi-turn, auth (designed for only), custom UI, Kubernetes, Terraform.
+Summaries, risk analysis, obligations register, agents (added in V2), query rewriting, fine-tuning, OCR, multi-turn, auth (designed for only), custom UI, Kubernetes, Terraform.
 Query rewriting means generating a new query (LLM or paraphrase). Deterministic query normalisation is allowed: for within-contract search, removing the selected contract's own ID, title and party names, taken only from manifest/register data (approved by Ras for R0q, 16 Oct 2026).

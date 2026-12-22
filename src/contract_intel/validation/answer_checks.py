@@ -17,7 +17,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from contract_intel.evaluation.gold import normalise_for_match
+from contract_intel.domain.text import normalise_for_match
 from contract_intel.generation.schema import Answer
 
 _UNITS = {
@@ -46,7 +46,7 @@ _DIGITS = re.compile(r"\d[\d,]*(?:\.\d+)?")
 # numbers are extracted from the answer. Values stay checked: a reference list item followed
 # by a unit word ("Clause 4 and 30 days") is a duration, and a bare clause number used with
 # %, a currency sign or a magnitude word ("14.2%", "14.2 million") is a value.
-_CONTRACT_ID = re.compile(r"\bC\d{3}\b")
+_CONTRACT_ID = re.compile(r"\b[CU]\d{3}\b")
 _SUFFIX = r"(?:\((?:[a-z]{1,4}|[A-Z]|\d{1,2})\))"  # (b), (ii), (B), (1): no space before
 # Letters and roman numerals stay case-sensitive inside the case-insensitive pattern.
 _REF_ID = (
@@ -178,13 +178,13 @@ def _status_failures(ans: Answer) -> list[str]:
 # include taxes", "services not specified in Schedule A") is not caught.
 _DOC = (
     r"(?:agreement|contract|evidence|excerpts?|clauses?|sections?|provisions?|text|documents?"
-    r"|C\d{3}|it)"
+    r"|[CU]\d{3}|it)"
 )
 _STRONG = r"(?:stated|specified|mentioned|addressed|set\s+(?:out|forth)|indicated)"
 _WEAK = r"(?:provided|given|included|defined|found|contained|identified|disclosed)"
 _IN_DOC = (
     r"(?:in|by|within)\s+(?:the\s+)?(?:provided\s+|given\s+|available\s+|selected\s+)?"
-    r"(?:agreement|contract|evidence|excerpts?|clauses?|text|documents?|C\d{3})"
+    r"(?:agreement|contract|evidence|excerpts?|clauses?|text|documents?|[CU]\d{3})"
 )
 _ABSENCE = re.compile(
     "|".join(

@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+from contract_intel.domain.text import normalise_for_match
 from contract_intel.evaluation.gold import (
     TARGETS,
     category_counts,
@@ -9,7 +10,6 @@ from contract_intel.evaluation.gold import (
     check_split_rule,
     load_gold,
     map_gold,
-    normalise_for_match,
     validate_records,
 )
 from contract_intel.ingestion.extract import Line, build_text

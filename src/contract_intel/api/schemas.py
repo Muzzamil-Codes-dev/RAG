@@ -18,10 +18,14 @@ class AskRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     question: str = Field(min_length=1, max_length=4000)
     contract_ids: list[str] = Field(default_factory=list, max_length=2)
+    # adaptive: verify the first answer and research it further if needed (the default when an
+    # agent is configured). baseline: the G0.2 answer as evaluated.
+    mode: Literal["baseline", "adaptive"] | None = None
 
 
 class Validation(BaseModel):
-    # accepted | accepted_after_retry | abstained_by_validation | model_abstained | register
+    # accepted | accepted_after_retry | abstained_by_validation | model_abstained | register,
+    # or the verification path when an agent took over
     outcome: str
     passed_first_attempt: bool | None
     failures_first_attempt: list[str]  # failure categories only, never quoted text
@@ -32,8 +36,19 @@ class PortfolioInfo(BaseModel):
     template: dict[str, Any] | None
     # set when the model's template was rejected: fits, field, operator, value, reasons
     rejected_template: dict[str, Any] | None = None
+    plan: dict[str, Any] | None = None
+    matching: list[str] = Field(default_factory=list)
     split: str
     rows: list[dict[str, Any]]
+
+
+class Verification(BaseModel):
+    # accepted | unverified | agent_answered | agent_abstained | agent_rejected | agent_stopped
+    path: str
+    first_verdict: dict[str, Any] | None
+    agent_verdict: dict[str, Any] | None
+    agent_turns: int
+    agent_stopped: str | None
 
 
 class AskResponse(Answer):
@@ -49,3 +64,29 @@ class AskResponse(Answer):
     node_latency_ms: dict[str, float]
     versions: dict[str, Any]
     portfolio: PortfolioInfo | None = None
+    mode: Literal["baseline", "adaptive"] = "baseline"
+    verification: Verification | None = None
+    steps: list[dict[str, Any]] = Field(default_factory=list)
+    cost_usd: float = 0.0
+
+
+class ContractInfo(BaseModel):
+    contract_id: str
+    title: str
+    contract_type: str
+    parties: str
+    pages: int
+    uploaded: bool
+
+
+class ClauseInfo(BaseModel):
+    clause_id: str
+    heading: str
+    page_start: int
+    page_end: int
+    text: str
+
+
+class HighlightInfo(BaseModel):
+    page: int
+    rects: list[tuple[float, float, float, float]]

@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from contract_intel.domain.models import Clause
-from contract_intel.evaluation.gold import subtree_span
+from contract_intel.domain.text import subtree_span
 
 
 @dataclass(frozen=True)

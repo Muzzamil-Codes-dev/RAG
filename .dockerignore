@@ -5,4 +5,9 @@
 !README.md
 !src/
 !experiments/configs/
+!evaluation/results/G0.2_dev/metrics.json
+!evaluation/results/A2_dev/comparison.json
+!web/
+web/node_modules
+web/dist
 **/__pycache__
