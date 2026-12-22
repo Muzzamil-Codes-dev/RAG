@@ -13,7 +13,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from contract_intel.domain.models import Clause
-from contract_intel.evaluation.gold import normalise_for_match, subtree_span
+from contract_intel.domain.text import normalise_for_match, subtree_span
 from contract_intel.generation.context import EvidenceUnit, clause_texts, evidence_unit
 from contract_intel.generation.evidence import Retrieve
 from contract_intel.ingestion.register import FIELDS

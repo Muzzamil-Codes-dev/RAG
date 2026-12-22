@@ -19,7 +19,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from contract_intel.evaluation.gold import normalise_for_match
+from contract_intel.domain.text import normalise_for_match
 
 
 class ScopeError(ValueError):

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from contract_intel.domain.models import Clause
-from contract_intel.evaluation.gold import clause_for_span, quote_span, subtree_span
+from contract_intel.domain.text import clause_for_span, quote_span, subtree_span
 from contract_intel.evaluation.retrieval_metrics import (
     GoldTarget,
     Retrieved,

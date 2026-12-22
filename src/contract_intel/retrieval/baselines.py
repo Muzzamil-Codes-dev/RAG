@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
-from contract_intel.evaluation.gold import quote_span
+from contract_intel.domain.text import quote_span
 from contract_intel.retrieval.chunking import Chunk, Tokenizer
 from contract_intel.retrieval.embeddings import Embedder
 

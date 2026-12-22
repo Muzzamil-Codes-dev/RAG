@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterable
 from typing import Any
 
 from contract_intel.domain.models import Clause
-from contract_intel.evaluation.gold import clause_for_span, quote_spans
+from contract_intel.domain.text import clause_for_span, quote_spans
 from contract_intel.ingestion.extract import ExtractedText
 
 # CUAD category -> (register field, template question)

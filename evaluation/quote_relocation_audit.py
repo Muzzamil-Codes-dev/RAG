@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from contract_intel.domain.models import Clause
-from contract_intel.evaluation.gold import normalise_for_match
+from contract_intel.domain.text import normalise_for_match
 from contract_intel.generation.context import clause_texts
 from contract_intel.ingestion.extract import extract_pdf
 

@@ -17,7 +17,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from contract_intel.evaluation.gold import normalise_for_match
+from contract_intel.domain.text import normalise_for_match
 from contract_intel.generation.schema import Answer
 
 _UNITS = {
