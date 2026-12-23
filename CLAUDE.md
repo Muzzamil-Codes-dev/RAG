@@ -1,6 +1,6 @@
-# Contract Intelligence RAG (AJW-inspired)
+# Contract Intelligence RAG
 
-Portfolio project for AJW Group's AI Engineering leads. Answers questions about a selected contract and cites the exact supporting clause, abstaining when evidence is insufficient. Full design review lives in a Claude Doc ("Contract Intelligence RAG: Technical Design Review"). The learning walkthrough is docs/PROJECT_WALKTHROUGH.md. This file is the working summary and the standing rules. A fresh session must be able to continue from this file and the repo alone.
+Answers questions about a selected contract and cites the exact supporting clause, abstaining when evidence is insufficient. Full design review lives in a Claude Doc ("Contract Intelligence RAG: Technical Design Review"). The learning walkthrough is docs/PROJECT_WALKTHROUGH.md. This file is the working summary and the standing rules. A fresh session must be able to continue from this file and the repo alone.
 
 ## Engineering principle
 
@@ -196,7 +196,7 @@ Log IDs, ranks, scores, versions, tokens, latency per node, validation results, 
 
 ## CI and Docker (built 18 Oct 2026)
 
-.github/workflows/ci.yml, on every PR and push: lint-types (ruff, mypy core), tests (unit plus mocked integration), retrieval-eval (dev R3b vs metrics/baseline.json via scripts/check_baseline.py, at most 1 scored unit lost per scope; the baseline was refreshed to R3b_dev_p210), and docker (image build plus a /health smoke test). Test split never runs in CI. Remote: https://github.com/Muzzamil-Codes-dev/RAG-AJW (private, branch main). First run, 18 Oct 2026, green on all four jobs (https://github.com/Muzzamil-Codes-dev/RAG-AJW/actions/runs/39156626168): 495 unit and 19 integration tests; retrieval-eval rebuilt the dev corpus from public CUAD and matched metrics/baseline.json exactly (all deltas 0, 13.5 min); the Docker image built and the container answered /health as degraded (no data volume, no key), which is all that smoke test covers.
+.github/workflows/ci.yml, on every PR and push: lint-types (ruff, mypy core), tests (unit plus mocked integration), retrieval-eval (dev R3b vs metrics/baseline.json via scripts/check_baseline.py, at most 1 scored unit lost per scope; the baseline was refreshed to R3b_dev_p210), and docker (image build plus a /health smoke test). Test split never runs in CI. Remote: https://github.com/Muzzamil-Codes-dev/RAG (branch main). First run, 18 Oct 2026, green on all four jobs (https://github.com/Muzzamil-Codes-dev/RAG/actions/runs/39156626168): 495 unit and 19 integration tests; retrieval-eval rebuilt the dev corpus from public CUAD and matched metrics/baseline.json exactly (all deltas 0, 13.5 min); the Docker image built and the container answered /health as degraded (no data volume, no key), which is all that smoke test covers.
 Dockerfile (slim, uv, non-root, offline; data/ and the HF cache are mounted) plus docker-compose.yml. The image build is verified in CI only; it has not been built or run with real data locally (disk C: was full, Docker is not used locally). A container run against mounted data/ is untested. Originally also planned, now descoped: generation smoke on about 15 questions when generation code changes, and a nightly full generation eval.
 
 ## Human grading (done)

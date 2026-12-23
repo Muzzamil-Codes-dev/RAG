@@ -47,7 +47,7 @@ UI, agents and extra features are cut before any of these.
 
 ### Why CUAD
 
-CUAD (Contract Understanding Atticus Dataset) is about 500 real commercial contracts from SEC filings, with lawyer annotations for 41 clause types. It's public (CC BY 4.0), the PDFs are real (messy formatting, redactions, exhibits), and the annotations let us check our selection covers the fields we care about. We can't use AJW's real contracts, so this is the honest stand-in.
+CUAD (Contract Understanding Atticus Dataset) is about 500 real commercial contracts from SEC filings, with lawyer annotations for 41 clause types. It's public (CC BY 4.0), the PDFs are real (messy formatting, redactions, exhibits), and the annotations let us check our selection covers the fields we care about. Real company contracts are confidential, so this is the honest stand-in.
 
 ### The selection: 25 contracts
 
