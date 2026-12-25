@@ -1,0 +1,58 @@
+{
+  "baseline": "G0.2_dev",
+  "candidate": "A2_dev",
+  "questions": 90,
+  "verdict": "dont_ship",
+  "checks": [
+    {
+      "name": "correct_answers",
+      "label": "Correct answers",
+      "baseline": 77,
+      "candidate": 81,
+      "limit": "No more than 1 fewer",
+      "unit": "questions",
+      "status": "pass",
+      "reason": "4 more than the baseline."
+    },
+    {
+      "name": "wrong_refusals",
+      "label": "Wrong refusals (contract had the answer)",
+      "baseline": 4,
+      "candidate": 1,
+      "limit": "No more than 1 more",
+      "unit": "questions",
+      "status": "pass",
+      "reason": "3 fewer than the baseline."
+    },
+    {
+      "name": "missed_refusals",
+      "label": "Missed refusals (contract had no answer)",
+      "baseline": 0,
+      "candidate": 0,
+      "limit": "None more",
+      "unit": "questions",
+      "status": "pass",
+      "reason": "The same number."
+    },
+    {
+      "name": "average_cost",
+      "label": "Average cost per question",
+      "baseline": 0.006175,
+      "candidate": 0.014517,
+      "limit": "At most 2 times the baseline",
+      "unit": "usd",
+      "status": "fail",
+      "reason": "2.35 times the baseline."
+    },
+    {
+      "name": "p95_time",
+      "label": "p95 time",
+      "baseline": 2894.8,
+      "candidate": null,
+      "limit": "At most 1.5 times the baseline",
+      "unit": "ms",
+      "status": "not_measured",
+      "reason": "A2_dev: no time was recorded for 90 of 90 questions."
+    }
+  ]
+}

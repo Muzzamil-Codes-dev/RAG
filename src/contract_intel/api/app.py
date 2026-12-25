@@ -20,10 +20,11 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from contract_intel import __version__
-from contract_intel.api import ask, contracts, evaluation, summaries
+from contract_intel.api import ask, contracts, evaluation, summaries, usage
 from contract_intel.api.request_log import configure_logging
 from contract_intel.serving.answer_cache import ANSWER_CACHE, AnswerCache, CachedAnswerer
 from contract_intel.serving.services import Services
+from contract_intel.serving.usage import USAGE, UsageStore
 
 log = logging.getLogger("contract_intel.api")
 WEB_BUILD = Path("web/dist")
@@ -36,8 +37,10 @@ def create_app(
     services: Services | None = None,
     loader: Callable[[], Services] | None = None,
     cache: AnswerCache | None = None,
+    usage_store: UsageStore | None = None,
 ) -> FastAPI:
-    """Without a `cache`, every question is answered anew."""
+    """Without a `cache`, every question is answered anew. Without a `usage_store`, none is
+    counted."""
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -57,11 +60,13 @@ def create_app(
         yield
 
     app = FastAPI(title="Contract Intelligence", version=__version__, lifespan=lifespan)
+    app.state.usage = usage_store
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
     app.include_router(ask.router)
     app.include_router(contracts.router)
     app.include_router(evaluation.router)
     app.include_router(summaries.router)
+    app.include_router(usage.router)
 
     @app.get("/health")
     def health(request: Request) -> dict[str, Any]:
@@ -94,4 +99,4 @@ def create_app(
     return app
 
 
-app = create_app(cache=AnswerCache(ANSWER_CACHE))
+app = create_app(cache=AnswerCache(ANSWER_CACHE), usage_store=UsageStore(USAGE))

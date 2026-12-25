@@ -184,7 +184,7 @@ def test_leaving_the_stream_starts_nothing_new() -> None:
     )  # fmt: skip
 
     async def leave() -> None:
-        response = await ask_stream(AskRequest(**ASK), services, CachedAnswerer(services))
+        response = await ask_stream(AskRequest(**ASK), services, CachedAnswerer(services), None)
         stream = response.body_iterator
         assert "retrieve" in str(await anext(stream))
         await asyncio.to_thread(writing.wait, 5)

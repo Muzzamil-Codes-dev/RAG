@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getEvaluation } from "../lib/api";
 import type { Comparison, Evaluation, Grades } from "../lib/types";
+import { Fact } from "./Fact";
 import { Icon, type IconName } from "./Icon";
 
 const percent = (value: number | null) => (value === null ? "n/a" : `${Math.round(value * 100)}%`);
@@ -142,14 +143,5 @@ function GradeBar({ label, grades }: { label: string; grades: Grades }) {
         ))}
       </ul>
     </figure>
-  );
-}
-
-function Fact({ name, value }: { name: string; value: string }) {
-  return (
-    <div>
-      <dt>{name}</dt>
-      <dd>{value}</dd>
-    </div>
   );
 }

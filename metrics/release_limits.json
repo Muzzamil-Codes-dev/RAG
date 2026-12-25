@@ -1,0 +1,7 @@
+{
+  "correct_answers_max_fewer": 1,
+  "wrong_refusals_max_more": 1,
+  "missed_refusals_max_more": 0,
+  "average_cost_max_times": 2,
+  "p95_time_max_times": 1.5
+}

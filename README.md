@@ -69,6 +69,14 @@ It is one model call that reads the whole document, not an agent, because a summ
 
 You see the cost before you pay. In my six trial runs on four documents (4 to 60 pages) it cost 2 to 5 cents, took 7 to 9 seconds, and the estimate was within 20% of the real cost. I haven't scored the quality of the summaries. The checks show that a quote is real, not that the summary picked the right points.
 
+## Health page and release check
+
+The Health page shows what happened to the questions people asked: how many were answered, declined or failed, how long they took and what they cost. It keeps one row of numbers per question in `data/usage.sqlite`, and never the question, the contract or the answer.
+
+Below that it says whether a new version is ready. `scripts/release_check.py` compares two saved dev runs on correct answers, refusals, cost and time, against [limits](metrics/release_limits.json) I set before comparing any runs. A missing measurement never counts as a pass.
+
+**My own agent version does not pass.** It gets 4 more answers right and refuses fewer questions wrongly, but it costs 2.35 times as much per question ($0.0145 against $0.0062) and my limit is 2 times. Its time was never recorded for all 90 questions, so that check is open too. The app still uses the agent. I kept the limit where it was, because moving it after seeing the result would make the check worthless. To pass, the agent has to get cheaper and be timed on the full set.
+
 ## Decisions, and where I changed my mind
 
 I changed one thing at a time and compared the results question by question. If a change didn't clearly help, I left it out.
@@ -135,6 +143,12 @@ uv --directory /path/to/this/repo run python -m contract_intel.mcp_server
 
 ```bash
 uv run python scripts/agent_eval.py
+```
+
+**Compare two saved dev runs.** Free, and it exits 0 for ship, 1 for don't ship, 2 for not enough data:
+
+```bash
+uv run python scripts/release_check.py G0.2_dev A2_dev
 ```
 
 **Time the answers** with the app running. It costs about $0.01 a question:

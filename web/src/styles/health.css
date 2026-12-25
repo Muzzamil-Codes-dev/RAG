@@ -1,0 +1,41 @@
+.card-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; }
+.card-top .scopes { flex: 0 1 20rem; }
+.big-number { font-size: 2rem; font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; }
+.swatch.declined { background: var(--desk-deep); color: var(--ink); }
+.results .soft-button { justify-self: start; text-decoration: none; }
+.results .failed .soft-button { margin-top: 0.5rem; background: var(--paper); }
+.results dl div { flex-wrap: wrap; gap: 0 1.5rem; }
+.results dt { flex: 1; }
+.results dl .fact-note { flex-basis: 100%; color: var(--ink-soft); font-size: 0.9375rem; font-weight: 400; white-space: normal; }
+
+.nothing-yet { display: grid; justify-items: center; gap: 0.75rem; padding: 2rem 1rem; text-align: center; background: var(--desk); border-radius: var(--round-m); }
+.nothing-yet > .icon { width: 2.5rem; height: 2.5rem; color: var(--leaf); }
+.nothing-yet p { max-width: 28rem; }
+.results .nothing-yet .soft-button { justify-self: center; }
+
+/* One bar for each day. The failed part is striped, and named in the line below. */
+.day-bars { display: flex; height: 9rem; border-bottom: 2px solid var(--line); }
+.day-bars > div { flex: 1; display: flex; align-items: flex-end; min-width: 0; padding: 0 clamp(0px, 0.2vw, 0.5rem); border-radius: 0.375rem 0.375rem 0 0; transition: background var(--quick); }
+.day-bars > div[data-picked="true"] { background: var(--desk-deep); }
+.day-bars span { display: block; width: 100%; max-width: 3rem; margin: 0 auto; overflow: hidden; background: var(--leaf); border-radius: 0.25rem 0.25rem 0 0; transition: height var(--settle); }
+.day-bars i { display: block; background: repeating-linear-gradient(135deg, var(--clay) 0 4px, var(--clay-soft) 4px 7px); }
+.day-ends { display: flex; justify-content: space-between; margin-top: 0.375rem; color: var(--ink-soft); font-size: 0.9375rem; }
+.day-line { margin-top: 0.5rem; font-weight: 500; }
+.days table { font-variant-numeric: tabular-nums; }
+
+/* The release check: the verdict first, then each check behind it. */
+.verdict { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.25rem 1rem; padding: 1.25rem; border-radius: var(--round-m); background: var(--desk); }
+.verdict[data-verdict="ship"] { background: var(--leaf-soft); }
+.verdict[data-verdict="dont_ship"] { background: var(--clay-soft); }
+.verdict .swatch { width: 2.5rem; height: 2.5rem; }
+.verdict .swatch.declined { background: var(--paper); }
+.verdict .swatch .icon { width: 1.375rem; height: 1.375rem; }
+.verdict p:last-child { grid-column: 2; }
+.checks > li { display: grid; gap: 0.375rem; padding: 1.25rem 0; border-top: 1px solid var(--line); }
+.checks > li:last-child { padding-bottom: 0; }
+.check-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; }
+.check-status { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; }
+.results .checks dl { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-top: 0.25rem; }
+.results .checks dl div { display: block; padding: 0; border: 0; }
+.results .checks dt { color: var(--ink-soft); font-size: 0.9375rem; }
+.results .checks dd { white-space: normal; }
