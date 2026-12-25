@@ -1,4 +1,4 @@
-"""Request and response models for POST /ask.
+"""Request and response models, most of them for POST /ask.
 
 AskResponse is the standard answer schema (status, answer, claims with citations,
 missing_information) plus how the answer was produced: route, evidence clause IDs,
@@ -105,3 +105,37 @@ class SummaryEstimate(BaseModel):
 class HighlightInfo(BaseModel):
     page: int
     rects: list[tuple[float, float, float, float]]
+
+
+class Outcomes(BaseModel):
+    answered: int
+    partially_answered: int
+    declined: int
+    failed: int
+
+
+class Latency(BaseModel):
+    median: float | None
+    p95: float | None
+    measured: int  # questions behind the two times: every one that was not a saved answer
+
+
+class UsageCost(BaseModel):
+    total: float
+    per_1000: float | None  # over the questions whose cost is known
+
+
+class Day(BaseModel):
+    date: str
+    total: int
+    failed: int
+
+
+class UsageSummary(BaseModel):
+    days: int
+    total: int
+    outcomes: Outcomes
+    saved: int
+    latency_ms: Latency
+    cost_usd: UsageCost
+    by_day: list[Day]

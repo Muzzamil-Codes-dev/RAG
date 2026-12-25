@@ -10,6 +10,7 @@ from fastapi import Depends, HTTPException, Request
 from contract_intel.documents.library import ContractLibrary
 from contract_intel.serving.answer_cache import CachedAnswerer
 from contract_intel.serving.services import Services
+from contract_intel.serving.usage import UsageStore
 
 LOCAL_NAMES = {"localhost", "127.0.0.1", "::1"}
 
@@ -39,6 +40,12 @@ def get_library(services: Annotated[Services, Depends(get_services)]) -> Contrac
     return services.library
 
 
+def get_usage(request: Request) -> UsageStore | None:
+    store: UsageStore | None = request.app.state.usage
+    return store
+
+
 ServicesDep = Annotated[Services, Depends(get_services)]
 AnswererDep = Annotated[CachedAnswerer, Depends(get_answerer)]
+UsageDep = Annotated[UsageStore | None, Depends(get_usage)]
 LibraryDep = Annotated[ContractLibrary, Depends(get_library)]
