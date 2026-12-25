@@ -305,4 +305,7 @@ and [the full parse summary](../reports/parse/summary.md). No test-split evaluat
 - **Saved answers stay on this machine, but they are not encrypted.** `data/answer_cache.sqlite` keeps answers with their quotes, including quotes from uploads, and the searches behind them, which may repeat words from the question. The question itself is not stored. Delete the file to clear it. A repeat also returns the same mistake if the saved answer was wrong, until "Check again" replaces it.
 - **Summaries are checked, not scored.** Code confirms that each quote and its numbers are in the PDF. It cannot tell whether the wording is fair or an important point is missing, and the overview and unclear points only have their numbers checked. No quality was measured.
 - **A summary sends the whole PDF text to OpenAI.** The PDF and the Word file are not kept on the server.
+- **The Health page can undercount spending.** A question whose reader leaves before the end is not counted, and a failed one has no known cost, although both may have cost money. Summaries are not counted at all. `data/spend.jsonl` has the real total.
+- **The Health page's times include failed questions,** so quick failures make the app look faster.
+- **The release check uses average cost and stored grades.** It inherits the weaknesses of the model that graded them, and it says nothing about uploads or summaries. The agent version fails it on cost, and its time was never measured on all 90 questions.
 - **Local use only.** There is no sign-in. The server accepts localhost only.
