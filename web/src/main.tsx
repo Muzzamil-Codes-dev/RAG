@@ -9,6 +9,7 @@ import "./styles/answer.css";
 import "./styles/document.css";
 import "./styles/results.css";
 import "./styles/summary.css";
+import "./styles/health.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

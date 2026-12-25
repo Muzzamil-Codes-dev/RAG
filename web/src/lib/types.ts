@@ -153,3 +153,18 @@ export interface Comparison {
   cost_usd: number;
   changed: { question_id: string; before: string; after: string; path: string }[];
 }
+
+/** Live use over the last `days`. A null was not measured, or on too few questions to say. */
+export interface Usage {
+  days: number;
+  total: number;
+  outcomes: { answered: number; partially_answered: number; declined: number; failed: number };
+  /** Answers that were saved earlier and shown again. */
+  saved: number;
+  /** Without saved answers. */
+  latency_ms: { median: number | null; p95: number | null; measured: number };
+  /** Known costs only. `per_1000` is null when none is known. */
+  cost_usd: { total: number; per_1000: number | null };
+  /** Every day in UTC, oldest first. */
+  by_day: { date: string; total: number; failed: number }[];
+}

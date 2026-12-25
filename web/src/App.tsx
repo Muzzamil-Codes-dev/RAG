@@ -1,11 +1,17 @@
 import { useEffect, useState } from "react";
 import { AskPage } from "./components/AskPage";
 import { EvaluationPage } from "./components/EvaluationPage";
+import { HealthPage } from "./components/HealthPage";
 import { SummaryPage } from "./components/SummaryPage";
 import { getHealth } from "./lib/api";
 import type { Health } from "./lib/types";
 
-const PAGES = { "#/": "Ask", "#/summary": "Summarise", "#/evaluation": "Results" } as const;
+const PAGES = {
+  "#/": "Ask",
+  "#/summary": "Summarise",
+  "#/evaluation": "Results",
+  "#/health": "Health",
+} as const;
 type Page = keyof typeof PAGES;
 const current = (): Page => (location.hash in PAGES ? (location.hash as Page) : "#/");
 
@@ -62,6 +68,7 @@ export function App() {
         <SummaryPage ready={health?.status === "ok"} onSpent={refreshHealth} />
       </div>
       {page === "#/evaluation" && <EvaluationPage />}
+      {page === "#/health" && <HealthPage />}
     </>
   );
 }

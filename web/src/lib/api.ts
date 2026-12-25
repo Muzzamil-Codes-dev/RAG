@@ -1,4 +1,14 @@
-import type { Answer, Clause, Contract, Evaluation, FirstAnswer, Health, Highlight, Step } from "./types";
+import type {
+  Answer,
+  Clause,
+  Contract,
+  Evaluation,
+  FirstAnswer,
+  Health,
+  Highlight,
+  Step,
+  Usage,
+} from "./types";
 
 export type Mode = "adaptive" | "baseline";
 
@@ -20,6 +30,7 @@ async function problem(response: Response): Promise<string> {
 export const getHealth = () => fetch("/health").then(json<Health>);
 export const getContracts = () => fetch("/contracts").then(json<Contract[]>);
 export const getEvaluation = () => fetch("/evaluation").then(json<Evaluation>);
+export const getUsage = (url: string) => fetch(url).then(json<Usage>);
 
 export const contractOf = (clauseId: string) => clauseId.split(":", 1)[0] ?? "";
 export const clauseLabel = (clauseId: string) => clauseId.slice(clauseId.indexOf(":") + 1);

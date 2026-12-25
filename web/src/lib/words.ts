@@ -137,8 +137,12 @@ export function describeStep(step: Step): { title: string; note: string } {
   }
 }
 
+export const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+export const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+export const dollars = (usd: number) =>
+  usd > 0 && usd < 0.01 ? "Under $0.01" : `$${usd.toFixed(2)}`;
 const count = (value: unknown, noun: string) => {
   const n = Array.isArray(value) ? value.length : 0;
-  return n === 0 ? `no ${noun}s` : `${n} ${noun}${n === 1 ? "" : "s"}`;
+  return n === 0 ? `no ${noun}s` : plural(n, noun);
 };
 const sentence = (s: string) => (s.charAt(0).toUpperCase() + s.slice(1)).trim();
