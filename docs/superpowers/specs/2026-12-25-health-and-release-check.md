@@ -53,7 +53,18 @@ GET /release-check
 
 `uv run python scripts/release_check.py BASELINE CANDIDATE` prints a table and exits 0 ship, 1 don't ship, 2 not enough data, 3 bad input (different questions, not a dev run, missing files). CI runs it on `G0.2_dev` against `G0.2_dev_rerun`, using committed files.
 
+With `--write` the script also saves its result to `evaluation/results/release_check.json`. `GET /release-check` serves that file, because the run files stay out of the Docker image. A test recomputes it from the stored runs and fails if it differs.
+
+An agent run replays the first answers of `baseline_run` in its config, and its rows hold only the cost that the verifier and the agent added. The check adds the recorded cost of the first answer (and its time, where the agent's own time was recorded), because a user of that version pays for both.
+
 Known in advance: verifier and agent times were not recorded in A2, so the agent's speed cannot be passed from stored data. Report that, and do not estimate it.
+
+## Where the contract was silent
+
+- Status codes: 503 with a plain `detail` when `/usage` or `/release-check` cannot read its file, 422 for `days` outside 1 to 90.
+- A failed question has no known cost, so `per_1000` covers only questions whose cost is known.
+- `conflicting_evidence` counts as `partially_answered`, so the outcomes add up to `total`.
+- A question whose reader left before the answer has no outcome and is not counted.
 
 ## Tasks and owners
 

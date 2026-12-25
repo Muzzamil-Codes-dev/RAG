@@ -7,6 +7,7 @@
 !experiments/configs/
 !evaluation/results/G0.2_dev/metrics.json
 !evaluation/results/A2_dev/comparison.json
+!evaluation/results/release_check.json
 !web/
 web/node_modules
 web/dist

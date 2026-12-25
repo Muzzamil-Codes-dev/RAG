@@ -139,3 +139,22 @@ class UsageSummary(BaseModel):
     latency_ms: Latency
     cost_usd: UsageCost
     by_day: list[Day]
+
+
+class ReleaseCheckItem(BaseModel):
+    name: str
+    label: str
+    baseline: float | None
+    candidate: float | None
+    limit: str
+    unit: Literal["questions", "usd", "ms"]
+    status: Literal["pass", "fail", "not_measured"]
+    reason: str
+
+
+class ReleaseCheck(BaseModel):
+    baseline: str
+    candidate: str
+    questions: int
+    verdict: Literal["ship", "dont_ship", "not_enough_data"]
+    checks: list[ReleaseCheckItem]
