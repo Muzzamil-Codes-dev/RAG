@@ -28,13 +28,17 @@ const quiet: Usage = {
 const broken = (detail: string) => Response.json({ detail }, { status: 500 });
 
 let sent: string[];
+let release: () => Response;
 let usage: (days: number) => Response | Promise<Response>;
 
 beforeEach(() => {
   sent = [];
   usage = () => Response.json(busy);
+  release = () =>
+    Response.json({ baseline: "G0.2_dev", candidate: "A2_dev", questions: 90, verdict: "ship", checks: [] });
   vi.stubGlobal("fetch", async (url: string) => {
     sent.push(url);
+    if (url === "/release-check") return release();
     return usage(Number(new URL(url, "http://x").searchParams.get("days")));
   });
 });
@@ -141,4 +145,18 @@ test("a failed request says so and can be tried again", async () => {
   await userEvent.click(live().getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("30 questions")).toBeTruthy();
   expect(screen.queryByText("The usage file could not be read.")).toBeNull();
+});
+
+test("live use and the release check load on their own, so one can fail without the other", async () => {
+  release = () => broken("The saved run could not be read.");
+  const { unmount } = render(<HealthPage />);
+  expect(await screen.findByText("The saved run could not be read.")).toBeTruthy();
+  expect(await screen.findByText("30 questions")).toBeTruthy();
+  unmount();
+  release = () =>
+    Response.json({ baseline: "a", candidate: "b", questions: 90, verdict: "ship", checks: [] });
+  usage = () => broken("The usage file could not be read.");
+  render(<HealthPage />);
+  expect(await screen.findByText("The usage file could not be read.")).toBeTruthy();
+  expect(await screen.findByText("Ready to ship")).toBeTruthy();
 });

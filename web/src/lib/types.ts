@@ -168,3 +168,23 @@ export interface Usage {
   /** Every day in UTC, oldest first. */
   by_day: { date: string; total: number; failed: number }[];
 }
+
+/** One measure of two saved runs. A null was not recorded in that run. */
+export interface ReleaseCheckItem {
+  name: string;
+  label: string;
+  baseline: number | null;
+  candidate: number | null;
+  limit: string;
+  unit: "questions" | "usd" | "ms";
+  status: "pass" | "fail" | "not_measured";
+  reason: string;
+}
+
+export interface ReleaseCheck {
+  baseline: string;
+  candidate: string;
+  questions: number;
+  verdict: "ship" | "dont_ship" | "not_enough_data";
+  checks: ReleaseCheckItem[];
+}

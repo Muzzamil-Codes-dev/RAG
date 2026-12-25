@@ -6,6 +6,8 @@ import { dollars, plural, seconds } from "../lib/words";
 import { DayChart } from "./DayChart";
 import { Fact } from "./Fact";
 import { Icon, type IconName } from "./Icon";
+import { LoadFailed } from "./LoadFailed";
+import { ReleaseCheck } from "./ReleaseCheck";
 
 const PERIODS = [7, 30, 90];
 const P95_NEEDS = 20; // Below this the server sends no p95.
@@ -18,6 +20,7 @@ export function HealthPage() {
         <p>What happened to the questions people asked. The questions themselves are not kept here.</p>
       </header>
       <LiveUse />
+      <ReleaseCheck />
     </main>
   );
 }
@@ -88,7 +91,7 @@ function Numbers({ usage }: { usage: Usage }) {
         <Fact
           name="Usual time to answer"
           value={time.median === null ? "Not timed yet" : seconds(time.median)}
-          note="Answers reused from earlier are left out of the times."
+          note="Times include failed questions, but not answers reused from earlier."
         />
         <Fact
           name="19 in 20 answers arrive within"
@@ -108,17 +111,5 @@ function Numbers({ usage }: { usage: Usage }) {
         />
       </dl>
     </>
-  );
-}
-
-function LoadFailed({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return (
-    <div className="failed" role="alert">
-      <p>This could not be loaded</p>
-      <p>{message}</p>
-      <button type="button" className="soft-button" onClick={onRetry}>
-        Try again
-      </button>
-    </div>
   );
 }

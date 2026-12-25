@@ -6,6 +6,7 @@ import type {
   FirstAnswer,
   Health,
   Highlight,
+  ReleaseCheck,
   Step,
   Usage,
 } from "./types";
@@ -31,6 +32,7 @@ export const getHealth = () => fetch("/health").then(json<Health>);
 export const getContracts = () => fetch("/contracts").then(json<Contract[]>);
 export const getEvaluation = () => fetch("/evaluation").then(json<Evaluation>);
 export const getUsage = (url: string) => fetch(url).then(json<Usage>);
+export const getReleaseCheck = (url: string) => fetch(url).then(json<ReleaseCheck>);
 
 export const contractOf = (clauseId: string) => clauseId.split(":", 1)[0] ?? "";
 export const clauseLabel = (clauseId: string) => clauseId.slice(clauseId.indexOf(":") + 1);
