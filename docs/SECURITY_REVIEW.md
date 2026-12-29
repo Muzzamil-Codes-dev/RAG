@@ -23,9 +23,16 @@ Everything ran on one computer, with a stand-in for the captcha, the mail and th
 5. **A body could arrive forever.** One byte at a time kept a request open without end. Now the whole body has 30 seconds, or 5 minutes for a PDF.
 6. **An upload ID could be used again while the server ran,** if someone removed the file by hand. A question in progress could then have read the new owner's text. Now an ID that is still loaded is not given out.
 
+A code review of the whole change came after that, and found more:
+
+7. **Code guesses had no limit per address.** Each new ticket gave 5 more tries, so many networks together could have guessed a reset code in the end. Now an address gets 100 tries a day for each kind of code.
+8. **Quotes from contracts reached the server's log.** They were part of the address of a request, and addresses are logged. This was so before there were accounts. Now they are sent in the body.
+9. **`APP_URL` had to be typed exactly as a browser writes it.** A capital letter or `:443` would have blocked every form. Now it is put in order at the start.
+10. **A reset accepted your own email address as the password.** Now it refuses it, like signing up does.
+
 ## What is still open, most important first
 
-1. **Someone with many networks can keep you from signing in.** It takes 1,000 tries a day at your address, and one network can make only 960. A reset opens the address again, but an address gets only 5 letters an hour, and the attacker can ask for those too. Open sessions still work.
+1. **Someone with many networks can keep you from signing in.** It takes 1,000 tries a day at your address, and one network can make only 960. A reset opens the address again, but an address gets only 5 letters an hour, and the attacker can ask for those too. Open sessions still work. Resets are easier to block: 100 wrong codes close them for that address for a day, and one network can send those.
    *Next: remember a browser that signed in before, and give it its own limit.*
 2. **The proxy set-up is untested.** The app cannot see whether the proxy handles the address header well.
    *Next: before going public, send a forged header through the real proxy and check that the limit still counts.*

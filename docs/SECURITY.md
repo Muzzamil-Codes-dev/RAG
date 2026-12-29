@@ -11,7 +11,7 @@ What protects the app, why I chose it, and what is still missing.
 | Danger | What stops it |
 | --- | --- |
 | Guessing a password | 10 tries in 15 minutes for each address and network, 1,000 a day for each address whatever the network, a captcha, and the code from the email |
-| Guessing a code | 5 tries, 10 minutes, and a secret ticket that only that browser has |
+| Guessing a code | 5 tries, 10 minutes, a secret ticket that only that browser has, and 100 tries a day for each address over all its tickets |
 | A stolen database | scrypt for passwords, hashes for sessions, tickets and codes |
 | Finding out who has an account | The same reply and the same database work either way, and letters go out after the reply |
 | Another website using your session | A SameSite=Strict cookie, and an origin check on every change |
@@ -19,7 +19,7 @@ What protects the app, why I chose it, and what is still missing.
 | Reading someone's upload | One rule, `may_see`, on every route that takes a contract ID |
 | Running up the bill | Limits per person, on top of the spending limit for the whole app |
 | Filling the memory | A size limit before a body is read, a time limit while it is read, and 4 password checks at a time |
-| A forgotten setting | A public server does not start without HTTPS, captcha keys and mail, or if it trusts every proxy |
+| A forgotten setting | A public server does not start without HTTPS, captcha keys and mail, or if it trusts every proxy. It knows that it is public from `APP_URL`, so without that it starts for your own machine and says so in the log |
 
 ## What the proxy must do
 
