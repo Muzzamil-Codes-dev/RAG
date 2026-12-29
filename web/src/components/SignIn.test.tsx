@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "../App";
@@ -74,6 +74,28 @@ test("a refused sign-in keeps the email, says why, and gets a new captcha token"
   expect(bodies("/auth/login").map((b) => b.captcha)).toEqual(["token-1", "token-2"]);
 });
 
+test("pressing the button before the captcha is done does not start it again", async () => {
+  let finish = (_: string) => {};
+  const reset = vi.fn();
+  vi.stubGlobal("turnstile", {
+    render: (_: Element, options: { callback: (token: string) => void }) => {
+      finish = options.callback;
+      return "widget";
+    },
+    reset,
+    remove: () => {},
+  });
+  replies["/auth/login"] = [200, { ticket: "t1" }];
+  render(<App />);
+  await fillIn();
+  await userEvent.click(await button("Sign in"));
+  expect((await screen.findByRole("alert")).textContent).toContain("still checking");
+  expect(reset).not.toHaveBeenCalled();
+  act(() => finish("late-token"));
+  await userEvent.click(await button("Sign in"));
+  expect(await screen.findByLabelText("Code from the email")).toBeTruthy();
+});
+
 test("a new account is made with the code", async () => {
   replies["/auth/register"] = [200, { ticket: "t2" }];
   render(<App />);
@@ -126,6 +148,15 @@ test("signing out", async () => {
   await userEvent.click(await button("Sign out"));
   expect(await button("Sign in")).toBeTruthy();
   expect(bodies("/auth/logout")).toHaveLength(1);
+});
+
+test("signing out everywhere works when the session has already ended", async () => {
+  replies["/auth/me"] = [200, ME];
+  replies["/auth/logout-everywhere"] = [401, { detail: "Sign in to go on." }];
+  render(<App />);
+  await userEvent.click(await screen.findByText("ada@example.com"));
+  await userEvent.click(await button("Sign out on every device"));
+  expect(await button("Sign in")).toBeTruthy();
 });
 
 test("a server that is down is not mistaken for being signed out", async () => {

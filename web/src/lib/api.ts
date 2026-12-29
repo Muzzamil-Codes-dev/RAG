@@ -31,7 +31,7 @@ export async function problem(response: Response): Promise<string> {
 export const SIGNED_OUT = "signed-out";
 
 /** Like fetch, but a session that has ended is announced, and App goes back to signing in. */
-async function send(url: string, init?: RequestInit): Promise<Response> {
+export async function send(url: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(url, init);
   if (response.status === 401) dispatchEvent(new Event(SIGNED_OUT));
   return response;
@@ -53,10 +53,13 @@ export const getClause = (clauseId: string) =>
     json<Clause>,
   );
 
-export const getHighlights = (clauseId: string, quote: string) => {
-  const query = new URLSearchParams({ clause_id: clauseId, quote });
-  return send(`/contracts/${contractOf(clauseId)}/highlights?${query}`).then(json<Highlight[]>);
-};
+/** A POST, so that the quote is not part of an address that ends up in a log. */
+export const getHighlights = (clauseId: string, quote: string) =>
+  send(`/contracts/${contractOf(clauseId)}/highlights`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ clause_id: clauseId, quote }),
+  }).then(json<Highlight[]>);
 
 const sendPdf = (path: string, file: File) => {
   const body = new FormData();

@@ -102,6 +102,12 @@ class SummaryEstimate(BaseModel):
     cost_usd: float
 
 
+class HighlightRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    clause_id: str = Field(max_length=200)
+    quote: str = Field(max_length=6000)
+
+
 class HighlightInfo(BaseModel):
     page: int
     rects: list[tuple[float, float, float, float]]

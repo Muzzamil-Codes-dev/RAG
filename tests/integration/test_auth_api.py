@@ -361,9 +361,13 @@ def test_an_upload_does_not_exist_for_anybody_else(role: Any) -> None:
     options = shared_app(access, llm)
     with signed_in(role, access, "eve@example.com", **options) as c:
         assert "U001" not in c.get("/contracts").text
-        for path in ("pages/1", "clauses/C001:1", "highlights?clause_id=C001:1&quote=a"):
-            there = c.get(f"/contracts/U001/{path}")
-            missing = c.get(f"/contracts/U999/{path}")
+        quote = {"clause_id": "C001:1", "quote": "a"}
+        for method, path in (
+            ("GET", "pages/1"), ("GET", "clauses/C001:1"), ("POST", "highlights"),
+        ):  # fmt: skip
+            body = quote if method == "POST" else None
+            there = c.request(method, f"/contracts/U001/{path}", json=body)
+            missing = c.request(method, f"/contracts/U999/{path}", json=body)
             assert there.status_code == missing.status_code == 404
             assert there.text.replace("U001", "U999") == missing.text
         for ids in (["U001"], ["C001", "U001"]):

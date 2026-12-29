@@ -122,7 +122,7 @@ function EmailForm({ form, email, onEmail, siteKey, onTicket, onForm }: EmailFor
   const { lead, button } = FORMS[form];
 
   const send = () => {
-    if (!captcha) throw new Error("One moment: we are still checking that you are a person.");
+    if (!captcha) throw new NotSent("One moment: we are still checking that you are a person.");
     if (form === "forgot") return forgot({ email, captcha });
     return (form === "login" ? signIn : signUp)({ email, password, captcha });
   };
@@ -326,7 +326,10 @@ const Problem = ({ text }: { text: string }) =>
     </p>
   ) : null;
 
-/** One request at a time, with its error. `tries` counts the ones that failed. */
+/** Nothing reached the server, so the captcha token was not used. */
+class NotSent extends Error {}
+
+/** One request at a time, with its error. `tries` counts the ones that the server refused. */
 function useSubmit() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -340,7 +343,7 @@ function useSubmit() {
       await send();
     } catch (error) {
       setProblem((error as Error).message);
-      setTries((n) => n + 1);
+      if (!(error instanceof NotSent)) setTries((n) => n + 1);
     }
     setBusy(false);
   };

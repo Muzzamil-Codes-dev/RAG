@@ -68,8 +68,9 @@ def test_an_upload_can_be_listed_viewed_and_highlighted(client: TestClient) -> N
     assert [c["contract_id"] for c in client.get("/contracts").json()] == ["U001"]
     page = client.get("/contracts/U001/pages/1")
     assert page.headers["content-type"] == "image/png" and page.content.startswith(b"\x89PNG")
-    params = {"clause_id": "U001:3", "quote": "ninety (90) days notice"}
-    [hit] = client.get("/contracts/U001/highlights", params=params).json()
+    # In the body and not in the address, because addresses are logged.
+    wanted = {"clause_id": "U001:3", "quote": "ninety (90) days notice"}
+    [hit] = client.post("/contracts/U001/highlights", json=wanted).json()
     x0, y0, x1, y1 = hit["rects"][0]
     assert hit["page"] == 1 and 0 < x0 < x1 < 1 and 0 < y0 < y1 < 1
 

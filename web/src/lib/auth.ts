@@ -1,5 +1,5 @@
 /** Signing in and out. The session itself is a cookie that this code cannot read. */
-import { json, problem } from "./api";
+import { json, problem, send } from "./api";
 
 export interface Me {
   email: string;
@@ -11,8 +11,8 @@ export interface AuthConfig {
 }
 type Ticket = { ticket: string };
 
-async function post(path: string, body: object = {}): Promise<Response> {
-  const response = await fetch(`/auth/${path}`, {
+async function post(path: string, body: object = {}, by: typeof send = fetch): Promise<Response> {
+  const response = await by(`/auth/${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -37,4 +37,6 @@ export const forgot = (form: WithEmail) => post("forgot", form).then(json<Ticket
 export const verify = (form: Ticket & { code: string }) => post("verify", form).then(json<Me>);
 export const reset = (form: Ticket & { code: string; password: string }) => post("reset", form);
 export const resend = (ticket: string) => post("resend", { ticket });
-export const signOut = (everywhere: boolean) => post(everywhere ? "logout-everywhere" : "logout");
+/** Through `send`, so that a session that has already ended counts as signed out. */
+export const signOut = (everywhere: boolean) =>
+  post(everywhere ? "logout-everywhere" : "logout", {}, send);

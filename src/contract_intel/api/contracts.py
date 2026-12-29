@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from starlette.concurrency import run_in_threadpool
 
 from contract_intel.accounts.store import Account
 from contract_intel.api.deps import AccountDep, LibraryDep, may_see, spends
-from contract_intel.api.schemas import ClauseInfo, ContractInfo, HighlightInfo
+from contract_intel.api.schemas import ClauseInfo, ContractInfo, HighlightInfo, HighlightRequest
 from contract_intel.documents.library import (
     MAX_UPLOAD_BYTES,
     ContractEntry,
@@ -67,21 +67,19 @@ def clause(
     )
 
 
-@router.get("/{contract_id}/highlights")
+@router.post("/{contract_id}/highlights")
 def highlights(
-    contract_id: str,
-    library: LibraryDep,
-    account: AccountDep,
-    clause_id: str,
-    quote: Annotated[str, Query(max_length=6000)],
+    contract_id: str, wanted: HighlightRequest, library: LibraryDep, account: AccountDep
 ) -> list[HighlightInfo]:
-    """Where a quote sits. Looks on the clause's own pages, then one page past them, because
-    a clause record ends before its sub-clauses do."""
+    """Where a quote sits. The quote comes in the body, because addresses are logged.
+
+    Looks on the clause's own pages, then one page past them, because a clause record ends
+    before its sub-clauses do."""
     entry = _entry(library, contract_id, account)
-    info = clause(contract_id, clause_id, library, account)
+    info = clause(contract_id, wanted.clause_id, library, account)
     own = range(info.page_start, info.page_end + 1)
-    found = locate_quote(entry.pdf, quote, own) or locate_quote(
-        entry.pdf, quote, [info.page_end + 1]
+    found = locate_quote(entry.pdf, wanted.quote, own) or locate_quote(
+        entry.pdf, wanted.quote, [info.page_end + 1]
     )
     return [HighlightInfo(page=h.page, rects=h.rects) for h in found]
 
