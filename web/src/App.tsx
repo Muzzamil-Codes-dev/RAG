@@ -1,9 +1,14 @@
 import { useEffect, useState } from "react";
+import { AccountMenu } from "./components/AccountMenu";
 import { AskPage } from "./components/AskPage";
+import { Brand } from "./components/Brand";
 import { EvaluationPage } from "./components/EvaluationPage";
 import { HealthPage } from "./components/HealthPage";
+import { LoadFailed } from "./components/LoadFailed";
+import { SignIn } from "./components/SignIn";
 import { SummaryPage } from "./components/SummaryPage";
-import { getHealth } from "./lib/api";
+import { getHealth, SIGNED_OUT } from "./lib/api";
+import { getMe, type Me } from "./lib/auth";
 import type { Health } from "./lib/types";
 
 const PAGES = {
@@ -15,8 +20,37 @@ const PAGES = {
 type Page = keyof typeof PAGES;
 const current = (): Page => (location.hash in PAGES ? (location.hash as Page) : "#/");
 
+type Visitor = { state: "looking" } | { state: "down"; message: string } | { state: "known"; me: Me | null };
+
+/** Someone who is not signed in sees only the sign-in page. The server checks this again. */
 export function App() {
-  const [page, setPage] = useState<Page>(current);
+  const [visitor, setVisitor] = useState<Visitor>({ state: "looking" });
+  const know = (me: Me | null) => setVisitor({ state: "known", me });
+  const look = () =>
+    void getMe().then(know, (e: Error) => setVisitor({ state: "down", message: e.message }));
+
+  useEffect(look, []);
+  useEffect(() => {
+    const onSignedOut = () => know(null);
+    addEventListener(SIGNED_OUT, onSignedOut);
+    return () => removeEventListener(SIGNED_OUT, onSignedOut);
+  }, []);
+
+  if (visitor.state === "looking") return null;
+  if (visitor.state === "down")
+    return (
+      <main className="notice">
+        <LoadFailed message={visitor.message} onRetry={look} />
+      </main>
+    );
+  if (!visitor.me) return <SignIn onSignedIn={know} />;
+  return <Workspace key={visitor.me.email} me={visitor.me} onSignedOut={() => know(null)} />;
+}
+
+function Workspace({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
+  const pages = (Object.keys(PAGES) as Page[]).filter((p) => p !== "#/health" || me.role === "admin");
+  const [wanted, setPage] = useState<Page>(current);
+  const page = pages.includes(wanted) ? wanted : "#/";
   const [health, setHealth] = useState<Health | null>(null);
   const [offline, setOffline] = useState(false);
 
@@ -39,21 +73,17 @@ export function App() {
   return (
     <>
       <header className="top">
-        <a className="brand" href="#/">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 2h10l4 4v16H5z" />
-            <path d="M8 10h8M8 17h5" />
-            <path d="M8 13.5h8" />
-          </svg>
-          Contract Intelligence
-        </a>
-        <nav aria-label="Pages">
-          {(Object.keys(PAGES) as Page[]).map((hash) => (
-            <a key={hash} href={hash} aria-current={page === hash ? "page" : undefined}>
-              {PAGES[hash]}
-            </a>
-          ))}
-        </nav>
+        <Brand />
+        <div className="top-end">
+          <nav aria-label="Pages">
+            {pages.map((hash) => (
+              <a key={hash} href={hash} aria-current={page === hash ? "page" : undefined}>
+                {PAGES[hash]}
+              </a>
+            ))}
+          </nav>
+          <AccountMenu me={me} onSignedOut={onSignedOut} />
+        </div>
       </header>
       <Notice health={health} offline={offline} />
       {/* Kept mounted, so what is running survives a look at another page. */}
@@ -77,9 +107,9 @@ function Notice({ health, offline }: { health: Health | null; offline: boolean }
   let message = "";
   if (offline) message = "I can't reach the server. Start it, then reload this page.";
   else if (health?.status === "degraded")
-    message = `The server started without its data: ${health.error ?? "unknown reason"}`;
+    message = `The server started without its data. ${health.error ?? "Tell whoever runs this app."}`;
   else if (health && !health.api_key_set)
-    message = "No API key is set. You can browse contracts, but questions need OPENAI_API_KEY in .env.";
+    message = "You can browse the contracts, but questions are switched off: this server has no API key.";
   return message ? (
     <p className="notice" role="status">
       {message}

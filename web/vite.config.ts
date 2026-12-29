@@ -2,7 +2,9 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 const API = "http://localhost:8000";
-const PATHS = ["/ask", "/contracts", "/evaluation", "/health", "/release-check", "/summaries", "/usage"];
+const PATHS = [
+  "/ask", "/auth", "/contracts", "/evaluation", "/release-check", "/status", "/summaries", "/usage",
+];
 
 export default defineConfig({
   plugins: [react()],

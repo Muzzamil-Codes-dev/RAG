@@ -13,12 +13,12 @@ import type {
 
 export type Mode = "adaptive" | "baseline";
 
-async function json<T>(response: Response): Promise<T> {
+export async function json<T>(response: Response): Promise<T> {
   if (!response.ok) throw new Error(await problem(response));
   return (await response.json()) as T;
 }
 
-async function problem(response: Response): Promise<string> {
+export async function problem(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as { detail?: unknown };
     if (typeof body.detail === "string") return body.detail;
@@ -28,11 +28,20 @@ async function problem(response: Response): Promise<string> {
   return `The server answered with an error (${response.status}).`;
 }
 
-export const getHealth = () => fetch("/health").then(json<Health>);
-export const getContracts = () => fetch("/contracts").then(json<Contract[]>);
-export const getEvaluation = () => fetch("/evaluation").then(json<Evaluation>);
-export const getUsage = (url: string) => fetch(url).then(json<Usage>);
-export const getReleaseCheck = (url: string) => fetch(url).then(json<ReleaseCheck>);
+export const SIGNED_OUT = "signed-out";
+
+/** Like fetch, but a session that has ended is announced, and App goes back to signing in. */
+async function send(url: string, init?: RequestInit): Promise<Response> {
+  const response = await fetch(url, init);
+  if (response.status === 401) dispatchEvent(new Event(SIGNED_OUT));
+  return response;
+}
+
+export const getHealth = () => send("/status").then(json<Health>);
+export const getContracts = () => send("/contracts").then(json<Contract[]>);
+export const getEvaluation = () => send("/evaluation").then(json<Evaluation>);
+export const getUsage = (url: string) => send(url).then(json<Usage>);
+export const getReleaseCheck = (url: string) => send(url).then(json<ReleaseCheck>);
 
 export const contractOf = (clauseId: string) => clauseId.split(":", 1)[0] ?? "";
 export const clauseLabel = (clauseId: string) => clauseId.slice(clauseId.indexOf(":") + 1);
@@ -40,19 +49,19 @@ export const clauseLabel = (clauseId: string) => clauseId.slice(clauseId.indexOf
 export const pageUrl = (contractId: string, page: number) => `/contracts/${contractId}/pages/${page}`;
 
 export const getClause = (clauseId: string) =>
-  fetch(`/contracts/${contractOf(clauseId)}/clauses/${encodeURIComponent(clauseId)}`).then(
+  send(`/contracts/${contractOf(clauseId)}/clauses/${encodeURIComponent(clauseId)}`).then(
     json<Clause>,
   );
 
 export const getHighlights = (clauseId: string, quote: string) => {
   const query = new URLSearchParams({ clause_id: clauseId, quote });
-  return fetch(`/contracts/${contractOf(clauseId)}/highlights?${query}`).then(json<Highlight[]>);
+  return send(`/contracts/${contractOf(clauseId)}/highlights?${query}`).then(json<Highlight[]>);
 };
 
 const sendPdf = (path: string, file: File) => {
   const body = new FormData();
   body.append("file", file);
-  return fetch(path, { method: "POST", body });
+  return send(path, { method: "POST", body });
 };
 
 export const uploadContract = (file: File) => sendPdf("/contracts", file).then(json<Contract>);
@@ -95,7 +104,7 @@ export async function ask(
   onFirst: (answer: FirstAnswer) => void,
   signal: AbortSignal,
 ): Promise<Answer> {
-  const response = await fetch("/ask/stream", {
+  const response = await send("/ask/stream", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(request),
