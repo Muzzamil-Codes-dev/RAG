@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import statistics
 import sys
 import time
@@ -66,7 +67,11 @@ def main() -> int:
         raise SystemExit("this script times dev questions only")
 
     rows = []
-    with httpx.Client(base_url=args.url, timeout=120) as client:
+    # A session from: python -m contract_intel.accounts.admin token <email of an admin>
+    session = os.environ.get("CONTRACT_SESSION", "")
+    if not session:
+        raise SystemExit("set CONTRACT_SESSION first, see the README")
+    with httpx.Client(base_url=args.url, timeout=120, cookies={"session": session}) as client:
         for q in wanted:
             rows.append(
                 {"question_id": q}

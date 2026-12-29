@@ -8,11 +8,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from contract_intel.agent.budget import BudgetExceeded
-from contract_intel.api.app import create_app
 from contract_intel.providers.base import ProviderError
 from contract_intel.serving.answer_cache import AnswerCache
 from contract_intel.serving.services import Services
 from contract_intel.serving.usage import UsageStore
+from tests.accounts_fakes import signed_in
 from tests.agent_fakes import (
     CORPUS,
     NO_ANSWER,
@@ -42,8 +42,9 @@ def client(path: Path, *first: Any, verdicts: tuple[Any, ...] = (), **options: A
         ledger=ledger, public_contract_ids=frozenset(CORPUS),
         versions={"git_sha": "abc", "git_dirty": False},
     )  # fmt: skip
-    app = create_app(services=services, usage_store=UsageStore(path), **options)
-    return TestClient(app, raise_server_exceptions=False)
+    return signed_in(
+        services=services, usage_store=UsageStore(path), raise_server_exceptions=False, **options
+    )
 
 
 def usage(c: TestClient, days: int = 7) -> dict[str, Any]:
@@ -121,7 +122,7 @@ def _no_services() -> Services:
 
 
 def test_a_server_without_data_still_serves_usage(path: Path) -> None:
-    with TestClient(create_app(loader=_no_services, usage_store=UsageStore(path))) as c:
+    with signed_in(loader=_no_services, usage_store=UsageStore(path)) as c:
         assert c.post("/ask", json=ASK).status_code == 503
         assert usage(c)["total"] == 0
     assert not path.exists()

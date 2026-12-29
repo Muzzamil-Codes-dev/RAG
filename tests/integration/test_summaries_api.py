@@ -10,10 +10,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from contract_intel.agent.budget import BudgetExceeded, Price
-from contract_intel.api.app import create_app
 from contract_intel.providers.base import ProviderError
 from contract_intel.serving.services import Services
 from contract_intel.summary.summariser import Summariser
+from tests.accounts_fakes import signed_in
 from tests.agent_fakes import CORPUS, Replies, register, retrieve
 from tests.integration.test_documents_api import LINES, make_pdf
 from tests.unit.test_summary import item, reply, words_of
@@ -39,7 +39,7 @@ def client(model: Replies) -> Iterator[TestClient]:
         register=register(), portfolio_prompt="",
         summariser=Summariser(model, Price(2.0, 8.0), 0.25),
     )  # fmt: skip
-    with TestClient(create_app(services=services)) as c:
+    with signed_in(services=services) as c:
         yield c
 
 

@@ -16,10 +16,19 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
+from contract_intel.accounts.access import Access
+from contract_intel.accounts.store import Account
 from contract_intel.agent.adaptive import ABSTAIN
 from contract_intel.agent.budget import BudgetExceeded
 from contract_intel.agent.events import Emit, StepEvent, ignore
-from contract_intel.api.deps import AnswererDep, ServicesDep, UsageDep
+from contract_intel.api.deps import (
+    AccessDep,
+    AccountDep,
+    AnswererDep,
+    ServicesDep,
+    UsageDep,
+    may_see,
+)
 from contract_intel.api.errors import explain
 from contract_intel.api.request_log import categories, log_request, request_record
 from contract_intel.api.schemas import (
@@ -43,9 +52,14 @@ router = APIRouter()
 
 @router.post("/ask", response_model=AskResponse)
 async def ask(
-    req: AskRequest, services: ServicesDep, answerer: AnswererDep, usage: UsageDep
+    req: AskRequest,
+    services: ServicesDep,
+    answerer: AnswererDep,
+    usage: UsageDep,
+    account: AccountDep,
+    access: AccessDep,
 ) -> AskResponse:
-    _check_contracts(req, services)
+    await _admit(req, services, account, access)
     try:
         return await _counted(req, services, answerer, usage)
     except (BudgetExceeded, ProviderError) as err:
@@ -55,11 +69,16 @@ async def ask(
 
 @router.post("/ask/stream")
 async def ask_stream(
-    req: AskRequest, services: ServicesDep, answerer: AnswererDep, usage: UsageDep
+    req: AskRequest,
+    services: ServicesDep,
+    answerer: AnswererDep,
+    usage: UsageDep,
+    account: AccountDep,
+    access: AccessDep,
 ) -> StreamingResponse:
     """Server-sent events: `step` for each step, at most one `first_answer` (not checked yet),
     then exactly one `answer` or `error`."""
-    _check_contracts(req, services)
+    await _admit(req, services, account, access)
     loop = asyncio.get_running_loop()
     queue: asyncio.Queue[tuple[str, dict[str, Any]]] = asyncio.Queue()
 
@@ -100,8 +119,20 @@ async def ask_stream(
     )
 
 
-def _check_contracts(req: AskRequest, services: Services) -> None:
-    unknown = [c for c in req.contract_ids if c not in services.corpus]
+async def _admit(req: AskRequest, services: Services, account: Account, access: Access) -> None:
+    """A question that cannot be answered does not count against the person's share."""
+    _check_contracts(req, services, account)
+    await asyncio.to_thread(access.spend, account, "question")
+
+
+def _check_contracts(req: AskRequest, services: Services, account: Account) -> None:
+    """Someone else's upload is as unknown as an ID that was never used."""
+    entries = services.library.entries if services.library else {}
+    unknown = [
+        c
+        for c in req.contract_ids
+        if c not in services.corpus or (c in entries and not may_see(account, entries[c]))
+    ]
     if unknown:
         raise HTTPException(422, f"unknown contract IDs: {unknown}")
     try:

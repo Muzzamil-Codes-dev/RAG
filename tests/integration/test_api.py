@@ -9,12 +9,12 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from contract_intel.api.app import create_app
 from contract_intel.domain.models import Clause
 from contract_intel.providers.base import StructuredResult, Usage
 from contract_intel.retrieval.chunking import Chunk
 from contract_intel.serving.services import Services
 from contract_intel.storage.repository import ContractRepository
+from tests.accounts_fakes import signed_in
 
 TEXTS = {
     "C001": "1. Term. Two years.\n2. Payment. Payable within thirty (30) days.\n",
@@ -126,7 +126,7 @@ def services(llm: FakeLLM) -> Services:
 
 
 def client(llm: FakeLLM) -> TestClient:
-    return TestClient(create_app(services=services(llm)))
+    return signed_in(services=services(llm))
 
 
 def test_single_route_answers_with_g02_validation() -> None:
@@ -231,7 +231,7 @@ def test_unknown_contracts_or_bad_counts_are_422(ids: list[str]) -> None:
 
 def test_health_reports_versions_index_and_register_counts() -> None:
     with client(FakeLLM()) as c:
-        body = c.get("/health").json()
+        body = c.get("/status").json()
     assert body["status"] == "ok" and body["index_loaded"] is True
     assert body["register_rows"] == {"dev": 4} and body["versions"]["git_sha"] == "test"
 
@@ -240,11 +240,11 @@ def test_degraded_start_still_answers_health_and_refuses_ask() -> None:
     def broken() -> Services:
         raise FileNotFoundError("data/parsed missing")
 
-    with TestClient(create_app(loader=broken)) as c:
+    with signed_in(loader=broken) as c:
         health = c.get("/health")
         ask = c.post("/ask", json={"question": "Q?", "contract_ids": []})
     assert health.status_code == 200 and health.json()["status"] == "degraded"
-    assert "data/parsed missing" in health.json()["error"]
+    assert "data/parsed missing" in c.get("/status").json()["error"]
     assert ask.status_code == 503
 
 

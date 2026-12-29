@@ -39,6 +39,7 @@ class ContractEntry:
     pages: int
     parties: str = ""
     uploaded: bool = False
+    owner: str = ""  # the account that uploaded it
 
 
 class ContractLibrary:
@@ -68,38 +69,42 @@ class ContractLibrary:
         for pdf in sorted(self._dir.glob("U*.pdf")):
             if not UPLOAD_ID.match(pdf.stem):
                 continue
-            title_file = pdf.with_suffix(".title.txt")
-            title = title_file.read_text(encoding="utf-8") if title_file.exists() else pdf.stem
+            title, owner = _note(pdf, "title") or pdf.stem, _note(pdf, "owner")
             try:
-                self._register(pdf.stem, pdf, title)
+                self._register(pdf.stem, pdf, title, owner)
             except (UploadError, RuntimeError, ValueError):
                 failed.append(pdf.name)
         return failed
 
-    def add_upload(self, data: bytes, filename: str) -> ContractEntry:
+    def add_upload(self, data: bytes, filename: str, owner: str = "") -> ContractEntry:
         check_bytes(data)
         title = clean_title(filename)
         with self._lock:
             self._dir.mkdir(parents=True, exist_ok=True)
             contract_id = self._next_id()
             pdf = self._dir / f"{contract_id}.pdf"
-            pdf.write_bytes(data)
+            notes = {"title": title, "owner": owner}
             try:
-                entry = self._register(contract_id, pdf, title)
+                # Whose it is comes first, so that it never exists without its owner.
+                for name, text in notes.items():
+                    _note_file(pdf, name).write_text(text, encoding="utf-8")
+                pdf.write_bytes(data)
+                return self._register(contract_id, pdf, title, owner)
             except BaseException:
-                pdf.unlink(missing_ok=True)
+                for path in (pdf, *(_note_file(pdf, name) for name in notes)):
+                    path.unlink(missing_ok=True)
                 raise
-            pdf.with_suffix(".title.txt").write_text(title, encoding="utf-8")
-            return entry
 
     def _next_id(self) -> str:
-        used = [int(m[1]) for p in self._dir.glob("U*.pdf") if (m := UPLOAD_ID.match(p.stem))]
+        """Counts what is loaded as well, in case someone removed a file by hand."""
+        names = {p.stem for p in self._dir.glob("U*.pdf")} | set(self.entries)
+        used = [int(m[1]) for name in names if (m := UPLOAD_ID.match(name))]
         number = max(used, default=0) + 1
         if number > 999:
             raise UploadError("There is no room for more uploads.")
         return f"U{number:03d}"
 
-    def _register(self, contract_id: str, pdf: Path, title: str) -> ContractEntry:
+    def _register(self, contract_id: str, pdf: Path, title: str, owner: str) -> ContractEntry:
         check_pdf(pdf)
         parsed = parse_contract(contract_id, pdf, "uploaded")
         if len(parsed.clauses) < MIN_CLAUSES:
@@ -108,13 +113,24 @@ class ContractLibrary:
             contract_id, extract_pdf(pdf).content, parsed.clauses, parsed.to_json()
         )
         retrieve = self._index(contract)
-        self.corpus[contract_id] = contract
-        self._uploads[contract_id] = retrieve
         entry = ContractEntry(
-            contract_id, title, "uploaded", pdf, parsed.contract.page_count, uploaded=True
-        )
+            contract_id, title, "uploaded", pdf, parsed.contract.page_count,
+            uploaded=True, owner=owner,
+        )  # fmt: skip
+        # The entry says who may see it, so it is there before the text is.
         self.entries[contract_id] = entry
+        self._uploads[contract_id] = retrieve
+        self.corpus[contract_id] = contract
         return entry
+
+
+def _note_file(pdf: Path, name: str) -> Path:
+    return pdf.with_suffix(f".{name}.txt")
+
+
+def _note(pdf: Path, name: str) -> str:
+    path = _note_file(pdf, name)
+    return path.read_text(encoding="utf-8") if path.exists() else ""
 
 
 def check_bytes(data: bytes) -> None:

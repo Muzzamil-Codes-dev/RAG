@@ -17,11 +17,11 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from contract_intel.api.app import create_app
 from contract_intel.providers.base import ProviderError
 from contract_intel.serving import answer_cache
 from contract_intel.serving.answer_cache import AnswerCache
 from contract_intel.serving.services import Services
+from tests.accounts_fakes import signed_in
 from tests.agent_fakes import (
     CORPUS,
     NO_ANSWER,
@@ -66,7 +66,7 @@ def client(
         adaptive=improver, ledger=ledger, public_contract_ids=frozenset(CORPUS),
         versions=dict(VERSIONS),
     )  # fmt: skip
-    return TestClient(create_app(services=replace(services, **changed), cache=AnswerCache(path)))
+    return signed_in(services=replace(services, **changed), cache=AnswerCache(path))
 
 
 def post(c: TestClient, **changes: Any) -> dict[str, Any]:

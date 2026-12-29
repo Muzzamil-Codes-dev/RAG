@@ -7,9 +7,9 @@ import pymupdf
 import pytest
 from fastapi.testclient import TestClient
 
-from contract_intel.api.app import create_app
 from contract_intel.documents.library import ContractLibrary
 from contract_intel.serving.services import Services
+from tests.accounts_fakes import signed_in
 from tests.agent_fakes import Replies, register
 
 LINES = [
@@ -50,7 +50,7 @@ def client(library: ContractLibrary) -> TestClient:
         corpus=library.corpus, retrieve=library.retrieve, generator=Replies(), system_prompt="",
         register=register(), portfolio_prompt="", library=library,
     )  # fmt: skip
-    with TestClient(create_app(services=services)) as c:
+    with signed_in(services=services) as c:
         yield c
 
 
@@ -103,6 +103,14 @@ def test_another_website_cannot_upload_or_rebind(client: TestClient) -> None:
     assert upload(client, make_pdf(), origin="https://evil.example").status_code == 403
     assert client.get("/health", headers={"host": "evil.example"}).status_code == 400
     assert upload(client, make_pdf(), origin="http://localhost:5173").status_code == 201
+
+
+def test_an_id_is_not_used_again_while_the_server_still_has_it(library: ContractLibrary) -> None:
+    """Someone removed the file by hand. Its text is still loaded, and may be in use."""
+    first = library.add_upload(make_pdf(), "a.pdf", "ada")
+    first.pdf.unlink()
+    assert library.add_upload(make_pdf(), "b.pdf", "eve").contract_id == "U002"
+    assert library.entries["U001"].owner == "ada"
 
 
 def test_uploads_use_their_own_index_and_survive_a_restart(

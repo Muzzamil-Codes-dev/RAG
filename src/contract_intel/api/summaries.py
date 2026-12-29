@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFil
 from starlette.concurrency import run_in_threadpool
 
 from contract_intel.agent.budget import BudgetExceeded
-from contract_intel.api.deps import ServicesDep, local_only
+from contract_intel.api.deps import ServicesDep, get_account, spends
 from contract_intel.api.errors import explain
 from contract_intel.api.request_log import log_request
 from contract_intel.api.schemas import SummaryEstimate
@@ -21,7 +21,7 @@ from contract_intel.summary.document import SourceDocument, read_document
 from contract_intel.summary.summariser import Summariser, Summary, SummaryError, TooExpensive
 from contract_intel.summary.word import to_docx
 
-router = APIRouter(prefix="/summaries", dependencies=[Depends(local_only)])
+router = APIRouter(prefix="/summaries", dependencies=[Depends(get_account)])
 WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
@@ -43,7 +43,7 @@ DocumentDep = Annotated[SourceDocument, Depends(_document)]
 SummariserDep = Annotated[Summariser, Depends(_summariser)]
 
 
-@router.post("/estimate")
+@router.post("/estimate", dependencies=[Depends(spends("estimate"))])
 def estimate(summariser: SummariserDep, document: DocumentDep) -> SummaryEstimate:
     """What a summary would cost. Free."""
     try:
@@ -53,7 +53,12 @@ def estimate(summariser: SummariserDep, document: DocumentDep) -> SummaryEstimat
     return SummaryEstimate(title=document.title, pages=len(document.pages), cost_usd=round(usd, 4))
 
 
-@router.post("", response_class=Response, responses={200: {"content": {WORD: {}}}})
+@router.post(
+    "",
+    response_class=Response,
+    responses={200: {"content": {WORD: {}}}},
+    dependencies=[Depends(spends("summary"))],
+)
 def summarise(summariser: SummariserDep, document: DocumentDep) -> Response:
     start = time.perf_counter()
     try:

@@ -10,11 +10,12 @@ import json
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
+from contract_intel.api.deps import get_account
 from contract_intel.api.schemas import ReleaseCheck
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(get_account)])
 RESULTS = Path("evaluation/results")
 BASELINE_RUN, AGENT_RUN = "G0.2_dev", "A2_dev"
 RELEASE_CHECK = RESULTS / "release_check.json"

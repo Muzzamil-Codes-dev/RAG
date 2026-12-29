@@ -11,12 +11,12 @@ from agents.testing import ScriptedModel
 from fastapi.testclient import TestClient
 
 from contract_intel.agent.budget import BudgetExceeded
-from contract_intel.api.app import create_app
 from contract_intel.api.ask import ask_stream
 from contract_intel.api.schemas import AskRequest
 from contract_intel.providers.base import ProviderError
 from contract_intel.serving.answer_cache import CachedAnswerer
 from contract_intel.serving.services import Services
+from tests.accounts_fakes import add_account, make_access, signed_in
 from tests.agent_fakes import (
     CORPUS,
     NO_ANSWER,
@@ -43,7 +43,7 @@ def client(model: ScriptedModel, verdicts: list[Any], *first: Any) -> TestClient
         register=register(LAWS), portfolio_prompt="p", top_units=1, adaptive=answerer,
         ledger=ledger, public_contract_ids=frozenset(CORPUS), versions={"git_sha": "t"},
     )  # fmt: skip
-    return TestClient(create_app(services=services))
+    return signed_in(services=services)
 
 
 def events(text: str) -> list[tuple[str, dict[str, Any]]]:
@@ -183,8 +183,13 @@ def test_leaving_the_stream_starts_nothing_new() -> None:
         register=register(), portfolio_prompt="p", top_units=2, adaptive=answerer,
     )  # fmt: skip
 
+    access = make_access()
+    account = add_account(access)
+
     async def leave() -> None:
-        response = await ask_stream(AskRequest(**ASK), services, CachedAnswerer(services), None)
+        response = await ask_stream(
+            AskRequest(**ASK), services, CachedAnswerer(services), None, account, access
+        )
         stream = response.body_iterator
         assert "retrieve" in str(await anext(stream))
         await asyncio.to_thread(writing.wait, 5)
@@ -199,7 +204,9 @@ def test_leaving_the_stream_starts_nothing_new() -> None:
 def test_a_failing_provider_is_a_bad_gateway() -> None:
     with client(scripted(), [], ProviderError("APIConnectionError")) as c:
         response = c.post("/ask", json=ASK)
-    assert response.status_code == 502 and "APIConnectionError" in response.json()["detail"]
+    detail = response.json()["detail"]
+    assert response.status_code == 502 and "did not answer" in detail
+    assert "APIConnectionError" not in detail  # that is for the log
 
 
 def test_uploads_stay_out_of_tracing_and_portfolio_scope() -> None:
