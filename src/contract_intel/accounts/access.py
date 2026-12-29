@@ -17,12 +17,13 @@ from contract_intel.accounts.captcha import Captcha, Turnstile
 from contract_intel.accounts.mail import LocalOutbox, Mailer, SmtpMailer
 from contract_intel.accounts.passwords import Passwords, check_new_password
 from contract_intel.accounts.settings import Settings, read_settings
-from contract_intel.accounts.store import DAY_S, Account, AccountStore, Pending
+from contract_intel.accounts.store import DAY_S, Account, AccountStore, Pending, Purpose
 
 log = logging.getLogger(__name__)
 QUARTER_HOUR_S, HOUR_S = 15 * 60, 3600
 # One network can make 960 tries a day, so it cannot use up an address by itself.
 GUESSES_PER_NETWORK, GUESSES_A_DAY = 10, 1000
+CODES_A_DAY = 100  # for one address and one kind of code, over all its tickets
 
 Paid = Literal["question", "summary", "estimate", "upload"]
 # How many, in how many seconds.
@@ -119,7 +120,7 @@ class Access:
 
     def verify(self, ticket: str, code: str) -> tuple[str, Account]:
         """A right code for a sign-up or a sign-in. Returns the session token."""
-        pending = self.store.use_code(ticket, code, ("register", "login"))
+        pending = self._use_code(ticket, code, ("register", "login"))
         account = pending and self._account(pending)
         if not account:
             event("code_refused")
@@ -128,15 +129,26 @@ class Access:
         return self.store.start_session(account.id), account
 
     def reset(self, ticket: str, code: str, password: str) -> Letter:
-        check_new_password(password, "")  # before the code is used up
+        found = self.store.find_ticket(ticket)
+        check_new_password(password, found.email if found else "")  # before the code is used up
         hashed = self.passwords.hash(password)
-        pending = self.store.use_code(ticket, code, ("reset",))
+        pending = self._use_code(ticket, code, ("reset",))
         if pending is None or not self.store.set_password(pending.email, hashed):
             event("code_refused")
             raise CodeRefused
         self.store.forget(_guesses(pending.email))  # they were about the old password
         event("password_reset")
         return Letter(pending.email, "Your password was changed", _CHANGED)
+
+    def _use_code(self, ticket: str, code: str, purposes: tuple[Purpose, ...]) -> Pending | None:
+        """A new ticket gives new tries, so the tries for an address are counted as well. Each
+        kind counts alone: only someone with the password can use up the sign-in codes."""
+        found = self.store.find_ticket(ticket)
+        if found and not self.store.allow(
+            f"codes:{found.purpose}:{found.email}", CODES_A_DAY, DAY_S
+        ):
+            raise TooMany("Too many codes were tried for this address today. Come back tomorrow.")
+        return self.store.use_code(ticket, code, purposes)
 
     def _account(self, pending: Pending) -> Account | None:
         if pending.purpose == "register" and pending.password:
@@ -158,10 +170,8 @@ class Access:
             return
         for limit, window in PER_PERSON[what]:
             if not self.store.allow(f"{what}:{window}:{account.id}", limit, window):
-                when = (
-                    "today. Come back tomorrow" if window == DAY_S else "in a minute. Wait a little"
-                )
-                raise TooMany(f"You can send {limit} {what}s {when}.")
+                when = "day. Come back tomorrow." if window == DAY_S else "minute. Wait a little."
+                raise TooMany(f"You can send {limit} {_PLURAL[what]} a {when}")
 
     # Mail
 
@@ -185,6 +195,12 @@ class Access:
 def open_access() -> Access:
     """From the environment. Raises SettingsError if the server must not start like this."""
     settings = read_settings(os.environ)
+    if settings.is_local:
+        log.warning(
+            "sign-in is set up for this computer only: a captcha that lets robots in unless you"
+            " set your own keys, and codes in data/outbox without a mail server. A server that"
+            " others can reach needs APP_URL."
+        )
     mailer = SmtpMailer(settings.smtp) if settings.smtp else LocalOutbox()
     captcha = Turnstile(settings.turnstile_secret, settings.host)
     return Access(settings, AccountStore(), captcha, mailer)

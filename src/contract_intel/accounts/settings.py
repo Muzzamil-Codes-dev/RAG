@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from urllib.parse import urlsplit
+from urllib.parse import SplitResult, urlsplit
 
 from contract_intel.accounts.captcha import TEST_SECRET, TEST_SITE_KEY
 
@@ -61,10 +61,10 @@ def read_settings(env: Mapping[str, str]) -> Settings:
     def get(name: str) -> str:
         return env.get(name, "").strip()
 
-    url = (get("APP_URL") or Settings.app_url).rstrip("/")
-    parts = urlsplit(url)
+    parts = urlsplit((get("APP_URL") or Settings.app_url).rstrip("/"))
     if parts.scheme not in ("http", "https") or not parts.hostname or parts.path or parts.query:
         raise SettingsError("APP_URL must look like https://contracts.example.com")
+    url = _origin(parts)
     names = ("TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY")
     mail_names = ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM")
     if parts.hostname not in LOCAL_HOSTS:
@@ -91,6 +91,19 @@ def read_settings(env: Mapping[str, str]) -> Settings:
             get("SMTP_HOST"), int(port), get("SMTP_USER"), get("SMTP_PASSWORD"), get("SMTP_FROM")
         )
     return Settings(url, get(names[0]) or TEST_SITE_KEY, get(names[1]) or TEST_SECRET, smtp)
+
+
+def _origin(parts: SplitResult) -> str:
+    """The address the way a browser writes it, because the gate compares the two: lower case,
+    and no port if it is the usual one."""
+    try:
+        port = parts.port
+    except ValueError as err:
+        raise SettingsError("APP_URL has a port that is not a number") from err
+    host = parts.hostname or ""
+    host = f"[{host}]" if ":" in host else host
+    usual = {"https": 443, "http": 80}[parts.scheme]
+    return f"{parts.scheme}://{host}" + (f":{port}" if port and port != usual else "")
 
 
 def clean_email(text: str) -> str | None:

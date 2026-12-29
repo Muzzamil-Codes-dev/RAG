@@ -22,6 +22,7 @@ from contract_intel.accounts.access import (
     CodeRefused,
     SignInRefused,
     TooMany,
+    open_access,
 )
 from contract_intel.accounts.passwords import PasswordProblem, Passwords, check_new_password
 from contract_intel.accounts.settings import SettingsError, clean_email, read_settings
@@ -83,6 +84,23 @@ def test_a_public_server_does_not_believe_everyone_about_addresses(trusted: str)
         read_settings({**PUBLIC, "FORWARDED_ALLOW_IPS": trusted})
     assert read_settings({**PUBLIC, "FORWARDED_ALLOW_IPS": "10.0.0.1,10.1.0.0/16"})
     assert read_settings({"FORWARDED_ALLOW_IPS": trusted}).is_local
+
+
+@pytest.mark.parametrize(
+    "url", ["https://Contracts.Example.com/", "HTTPS://contracts.example.com:443"]
+)
+def test_the_address_is_kept_the_way_a_browser_writes_it(url: str) -> None:
+    settings = read_settings({**PUBLIC, "APP_URL": url})
+    assert settings.app_url == "https://contracts.example.com"
+    assert settings.cookie == "__Host-session"
+
+
+def test_a_server_without_an_address_says_that_it_is_for_this_computer_only(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.delenv("APP_URL", raising=False)
+    open_access()
+    assert "APP_URL" in caplog.text
 
 
 def test_secrets_do_not_show_when_settings_are_printed() -> None:
@@ -191,6 +209,29 @@ def test_a_new_code_does_not_give_new_tries() -> None:
     access.deliver(access.resend(ticket))
     with pytest.raises(CodeRefused):
         access.verify(ticket, outbox(access).code)
+
+
+def test_code_guesses_for_one_address_are_limited_over_all_tickets(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("contract_intel.accounts.access.CODES_A_DAY", 20)
+    access = make_access()
+    add_account(access)
+    messages = set()
+    for email in (EMAIL, "nobody@example.com"):
+        for _ in range(4):  # a new ticket gives new tries, but not without end
+            ticket, _ = access.forgot(email)
+            for _ in range(CODE_TRIES):
+                with pytest.raises(CodeRefused):
+                    access.reset(ticket, "wrong!", "a brand new phrase")
+        with pytest.raises(TooMany) as error:
+            access.reset(access.forgot(email)[0], "wrong!", "a brand new phrase")
+        messages.add(str(error.value))
+    assert len(messages) == 1
+    # Someone who only knows the address cannot use up the codes for signing in.
+    ticket, letter = access.login(EMAIL, PASSWORD, "1.1.1.1")
+    access.deliver(letter)
+    access.verify(ticket, outbox(access).code)
 
 
 def test_an_old_code_stops_working(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -310,6 +351,15 @@ def test_a_reset_lets_the_owner_in_after_a_stranger_used_up_the_guesses() -> Non
     access.login(EMAIL, "a brand new phrase", "1.1.1.1")
 
 
+def test_the_daily_limit_is_explained_in_plain_words() -> None:
+    access = make_access()
+    account = add_account(access)
+    for _ in range(5):
+        access.spend(account, "summary")
+    with pytest.raises(TooMany, match="5 summaries a day"):
+        access.spend(account, "summary")
+
+
 def test_a_disabled_account_is_out_at_once() -> None:
     access = make_access()
     account = add_account(access)
@@ -334,6 +384,16 @@ def test_a_reset_changes_the_password_and_ends_every_session() -> None:
     assert access.account_for(token) is None
     assert "changed" in outbox(access).sent[-1][2]
     access.login(EMAIL, "a brand new phrase", "1.1.1.1")
+
+
+def test_a_reset_refuses_your_address_as_the_password_and_keeps_the_code() -> None:
+    access = make_access()
+    add_account(access, "ada.lovelace@example.com")
+    ticket, letter = access.forgot("ada.lovelace@example.com")
+    access.deliver(letter)
+    with pytest.raises(PasswordProblem, match="email address"):
+        access.reset(ticket, outbox(access).code, "ada.lovelace@example.com")
+    access.reset(ticket, outbox(access).code, "a brand new phrase")
 
 
 def test_a_reset_for_an_unknown_address_sends_nothing_and_says_nothing() -> None:

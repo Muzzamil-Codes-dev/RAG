@@ -61,7 +61,7 @@ class Account:
 
 @dataclass(frozen=True)
 class Pending:
-    """What a right code was for."""
+    """What a ticket and its code are for."""
 
     purpose: Purpose
     email: str
@@ -160,6 +160,16 @@ class AccountStore:
                 (_hash(ticket + code), now + CODE_LIFE_S, _hash(ticket), now, CODE_TRIES),
             ).fetchone()
         return (Pending(*row), code) if row else None
+
+    def find_ticket(self, ticket: str) -> Pending | None:
+        """What a ticket is for, while it still has tries. The code is not checked."""
+        with self._read() as db:
+            row = db.execute(
+                "SELECT purpose, email, password FROM codes"
+                " WHERE ticket = ? AND expires_at >= ? AND tries < ?",
+                (_hash(ticket), self.now(), CODE_TRIES),
+            ).fetchone()
+        return Pending(*row) if row else None
 
     def use_code(self, ticket: str, code: str, purposes: tuple[Purpose, ...]) -> Pending | None:
         """What the code was for, once. Every call counts as a try."""
