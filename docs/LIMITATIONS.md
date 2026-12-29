@@ -308,4 +308,4 @@ and [the full parse summary](../reports/parse/summary.md). No test-split evaluat
 - **The Health page can undercount spending.** A question whose reader leaves before the end is not counted, and a failed one has no known cost, although both may have cost money. Summaries are not counted at all. `data/spend.jsonl` has the real total.
 - **The Health page's times include failed questions,** so quick failures make the app look faster.
 - **The release check uses average cost and stored grades.** It inherits the weaknesses of the model that graded them, and it says nothing about uploads or summaries. The agent version fails it on cost, and its time was never measured on all 90 questions.
-- **Local use only.** There is no sign-in. The server accepts localhost only.
+- **Not tested on a public address.** There are accounts now, but accounts and limits live in one SQLite file, so this is for one server. The known gaps are in SECURITY.md.

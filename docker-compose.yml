@@ -4,7 +4,7 @@
 #   docker compose up -d
 #   curl localhost:8000/health
 #
-# .env must hold OPENAI_API_KEY (never committed, never baked into the image).
+# .env must hold OPENAI_API_KEY; a public address needs more, see .env.example (never committed, never baked into the image).
 # HF_CACHE_DIR points at a host Hugging Face cache that holds BAAI/bge-base-en-v1.5
 # (default ~/.cache/huggingface); the container reads it offline.
 
@@ -17,7 +17,7 @@ services:
     image: contract-intel:latest
     env_file: .env
     ports:
-      - "127.0.0.1:8000:8000"  # local only: the API has no sign-in
+      - "127.0.0.1:8000:8000"  # local only: put a proxy with HTTPS in front for others
     volumes:
       - ./data:/app/data
       - ${HF_CACHE_DIR:-~/.cache/huggingface}:/home/app/.cache/huggingface:ro

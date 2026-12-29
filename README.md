@@ -99,7 +99,8 @@ The [project walkthrough](docs/PROJECT_WALKTHROUGH.md) covers the rest, includin
 - **It misses clauses.** On the test, 3 answerable questions got "not enough evidence" because the right clause ranked 8th or 9th and the model only sees the top 5.
 - **Questions across all contracts are barely tested.** I have 3 in dev and 1 in test, and the system without the agent refused the test one. The newer query plans can express that kind of question, but I designed them after seeing a similar one fail, so that isn't evidence that they generalise.
 - **The data is small.** It's 25 contracts, and only 3 unanswerable questions in the test. AI agents drafted some of the questions from the PDFs, and I reviewed them before adding them.
-- **It's a local app.** There is no sign-in and no support for scanned PDFs. I haven't measured accuracy on uploaded contracts.
+- **It hasn't been on the public internet.** It has accounts and passes my own attack tests, but nobody outside has tested it. What I know is missing is in [SECURITY.md](docs/SECURITY.md).
+- **Uploads are less certain.** Scanned PDFs don't work, and I haven't measured accuracy on uploaded contracts.
 
 Next, I'd test a stricter verifier on stored answers against a bar set in advance, then write new dev questions, because the current ones shaped the agent. The full list of known problems is in [LIMITATIONS.md](docs/LIMITATIONS.md).
 
@@ -123,12 +124,19 @@ Put `OPENAI_API_KEY=...` in `.env` (gitignored), then start the app on http://lo
 bash scripts/run_demo.sh
 ```
 
-Uploads can be up to 20 MB and 200 pages, with selectable text. They stay in `data/uploads`, but clauses are sent to OpenAI when you ask about them. A PDF you summarise is sent to OpenAI in full and isn't kept. Saved answers stay on your machine in `data/answer_cache.sqlite`.
-
-**API.** Swagger is at http://localhost:8000/docs. Add `"mode": "baseline"` to get the first answer only.
+**Your first account.** Choose "Create an account". Without a mail server, the letter with your code is written to a file in `data/outbox`. To see the Health page, make yourself an admin:
 
 ```bash
-curl -s localhost:8000/ask -H "Content-Type: application/json" -d '{"question": "How is the liability limit measured in C014 versus C017?", "contract_ids": ["C014", "C017"]}'
+uv run python -m contract_intel.accounts.admin promote you@example.com
+```
+
+Uploads can be up to 20 MB and 200 pages, with selectable text. Only the person who uploaded one can see it. They stay in `data/uploads`, but clauses are sent to OpenAI when you ask about them. A PDF you summarise is sent to OpenAI in full and isn't kept. Saved answers stay on your machine in `data/answer_cache.sqlite`.
+
+**API.** Every call needs a session. The admin command prints one for an account, and it works like a password, so keep it out of files and chats. Add `"mode": "baseline"` to get the first answer only.
+
+```bash
+export CONTRACT_SESSION=$(uv run python -m contract_intel.accounts.admin token you@example.com)
+curl -s localhost:8000/ask -b "session=$CONTRACT_SESSION" -H "Content-Type: application/json" -d '{"question": "How is the liability limit measured in C014 versus C017?", "contract_ids": ["C014", "C017"]}'
 ```
 
 **MCP.** This gives the contract tools to Claude Desktop, an IDE or another agent. No API key needed:
@@ -151,7 +159,7 @@ uv run python scripts/agent_eval.py
 uv run python scripts/release_check.py G0.2_dev A2_dev
 ```
 
-**Time the answers** with the app running. It costs about $0.01 a question:
+**Time the answers** with the app running and `CONTRACT_SESSION` set as above. It costs about $0.01 a question:
 
 ```bash
 uv run python scripts/time_answers.py --only Q031,Q136
@@ -165,6 +173,17 @@ cd web && npm test
 ```
 
 **Docker.** `docker compose up -d` serves the same app, with `data/` and the Hugging Face cache mounted. CI builds the image and checks that it starts. I haven't run it with the real data mounted yet.
+
+## Signing in, and what protects the app
+
+You sign up with an email and a password, pass a Cloudflare Turnstile check, and type a six-digit code from your email. Signing in asks for a code too.
+
+- **Every page is closed unless it's on a short public list.** One test asks every route for an answer without a session and expects a refusal.
+- **Passwords are stored with scrypt.** Codes and sessions are stored only as hashes, and a code stops working after 5 wrong tries or 10 minutes.
+- **An upload belongs to one person.** For anyone else, admins too, it doesn't exist.
+- **There are daily limits per person,** because every question costs money.
+
+A public address needs HTTPS, your own Turnstile keys and a mail server. The server refuses to start without them. The settings are in [.env.example](.env.example), and the reasons and known gaps are in [SECURITY.md](docs/SECURITY.md).
 
 ## Moving it to AWS
 

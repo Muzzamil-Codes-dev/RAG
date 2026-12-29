@@ -188,7 +188,11 @@ LangGraph only for routing, comparison fan-out and the single retry loop. Nodes 
 
 ## Repo layout
 
-src/contract_intel/{domain,ingestion,storage,retrieval,generation,validation,providers,evaluation,agent,serving,documents,summary,api}, web/, experiments/configs, evaluation/{gold,results}, metrics/baseline.json, reports/, docs/LIMITATIONS.md, tests/{unit,integration,fixtures}, scripts/, data/ (gitignored except manifest and fixtures).
+src/contract_intel/{domain,ingestion,storage,retrieval,generation,validation,providers,evaluation,agent,serving,documents,summary,accounts,api}, web/, experiments/configs, evaluation/{gold,results}, metrics/baseline.json, reports/, docs/LIMITATIONS.md, tests/{unit,integration,fixtures}, scripts/, data/ (gitignored except manifest and fixtures).
+
+## Accounts and access
+
+accounts/ holds the rules and knows nothing about HTTP. api/gate.py closes every path that is not on its public list, and api/auth.py has the sign-in routes. A new route is private by itself: do not add it to the public list without a reason, and use `may_see` for anything that can be an upload. Never log an address, password, code, ticket or session. Tests sign in with tests/accounts_fakes.py. Decisions and known gaps: docs/SECURITY.md.
 
 ## Logging
 
